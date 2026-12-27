@@ -3751,16 +3751,23 @@ function breathe(g, c, x, y, phase = 0) { // top half dips by a pixel, as if bre
   const d = !CALM && (tick + phase) % 64 < 32 ? 1 : 0, cut = Math.floor(c.height * .62); x = Math.round(x); y = Math.round(y);
   g.drawImage(c, 0, 0, c.width, cut, x, y + d, c.width, cut); g.drawImage(c, 0, cut, c.width, c.height - cut, x, y + cut, c.width, c.height - cut);
 }
+// ---- looking for a beast: by name, kind, type or the place where it lives. Beasts you have not met stay a secret. ----
+const plain = s => s.toLowerCase().replace(/[^a-z]/g, ''), findC = {};
+const fits = (id, q) => S_.seen[id] && (findC[id] ||= [DEX[id].name, DEX[id].kind, ...DEX[id].type, DEX[id].ultimate ? 'Ultimate' : DEX[id].legend ? 'Legendary' : '', ...Object.values(MAPS).filter(m => m.wild?.some(w => w[0] === id)).map(m => m.name)].map(plain)).some(t => t.includes(plain(q)));
+async function searchFor(was, ids) { // what to look for: '' for everything, or what it was before when backed out
+  const r = await typeKeys({ title: 'Search', hint_: 'Name, type or place...', max: 14, start: was, empty: 1, foot: q => { if (!q) return ['Type part of a name, a type such as Ember, or a place. OK with nothing typed shows everything.']; const L = ids.filter(id => fits(id, q)); return L.length ? [`${L.length} found: ${L.slice(0, 5).map(id => DEX[id].name).join(', ')}`, TEAL] : ['Nobody by that name yet.']; } }); return r === null ? was : r;
+}
 async function fieldbook() {
-  const ids = Object.keys(DEX); let sel = 0;
+  const all = Object.keys(DEX); let sel = 0, ids = all, find = ''; const look = async () => { const was = find; Sound.fx('ok'); find = await searchFor(find, all); if (find !== was) { ids = find ? all.filter(id => fits(id, find)) : all; sel = 0; } };
   await new Promise(res => {
     const open = () => { if (!S_.seen[ids[sel]]) { Sound.fx('bump'); return; } Sound.fx('ok'); entry(ids[sel]); };
     const l = push({
-      full: true, key(k) { if (k === 'b') { Sound.fx('back'); drop(l); return res(); } if (k === 'a') return open(); const o = sel; if (k === 'left') sel--; if (k === 'right') sel++; if (k === 'up') sel -= 7; if (k === 'down') sel += 7; if (k === 'start') sel = (sel + 105) % ids.length; if (sel < 0 || sel >= ids.length) sel = o; if (o !== sel) Sound.fx('move'); },
+      full: true, hunt: () => look(), key(k) { if (k === 'b') { Sound.fx('back'); if (find) { sel = Math.max(0, all.indexOf(ids[sel])); find = ''; ids = all; return; } drop(l); return res(); } if (k === 'start') return void look(); if (!ids.length) return; if (k === 'a') return open(); const o = sel; if (k === 'left') sel--; if (k === 'right') sel++; if (k === 'up') sel -= 7; if (k === 'down') sel += 7; if (sel < 0 || sel >= ids.length) sel = o; if (o !== sel) Sound.fx('move'); },
       draw(g) {
-        const top = clamp((sel / 7 | 0) - 1, 0, Math.ceil(ids.length / 7) - 3); page(g, 'Fieldbook', `Tamed ${Object.keys(S_.tamed).length}  Seen ${Object.keys(S_.seen).length}`); taps.push([190, 0, 50, 17, () => key('b')]);
+        const top = clamp((sel / 7 | 0) - 1, 0, Math.max(0, Math.ceil(ids.length / 7) - 3)); page(g, find ? 'Found' : 'Fieldbook', find ? `${ids.length} found   Clear` : `Tamed ${Object.keys(S_.tamed).length}  Seen ${Object.keys(S_.seen).length}`); taps.push([190, 0, 50, 17, () => key('b')]); { const s = find ? clip_(find, 60) : 'Search', x = find ? 40 : 62, w = textW(s) + 20; pill(g, x, 2, w, 13, PAPER); g.strokeStyle = CORAL; g.lineWidth = 1; g.strokeRect(x + 4.5, 4.5, 4, 4); rect(g, x + 9, 9, 1, 1, CORAL); rect(g, x + 10, 10, 2, 2, CORAL); text(g, s, x + 15, 5, INK); taps.push([x - 4, 0, w + 8, 21, () => key('start')]); }
+        if (!ids.length) { textC(g, 'Nobody by that name yet.', 120, 76, PAPER, '#0f5450'); textC(g, 'You can only find beasts you have met.', 120, 90, PAPER, '#0f5450'); return; }
         ids.forEach((id, i) => { const r = (i / 7 | 0) - top; if (r < 0 || r > 2) return; const x = 1 + i % 7 * 33 | 0, y = 24 + r * 40, s = S_.seen[id]; panel(g, x, y, 32, 36, i === sel ? '#ffe2a0' : s ? PAPER : '#a9cfc6', i === sel ? CORAL : INK); const c = sprite(id, 'mini'); g.drawImage(s ? c : silhouette(c, '#4a8a84'), x + 2, y + 5); if (S_.tamed[id]) { rect(g, x + 25, y + 4, 4, 4, CORAL); rect(g, x + 26, y + 5, 2, 2, GOLD); } taps.push([x, y, 32, 36, () => { if (sel === i) return open(); sel = i; Sound.fx('move'); }]); });
-        const n = Math.ceil(ids.length / 7); rect(g, 233, 24, 6, 116, '#176f69'); rect(g, 233, Math.round(24 + top / n * 108), 6, Math.max(8, Math.round(116 * 3 / n)), GOLD); for (let q = 0; q < 29; q++) taps.push([231, 24 + q * 4, 22, 4, () => { sel = clamp(Math.round(q / 28 * (n - 1)) * 7, 0, ids.length - 1); Sound.fx('move'); }]); const id = ids[sel]; panel(g, 4, 146, 232, 26); text(g, S_.seen[id] ? `${DEX[id].name}: ${DEX[id].kind}` : 'Not met yet', 12, 151); text(g, whereabouts(id), 12, 161, '#8a6a78');
+        const n = Math.max(3, Math.ceil(ids.length / 7)); rect(g, 233, 24, 6, 116, '#176f69'); rect(g, 233, Math.round(24 + top / n * 108), 6, Math.max(8, Math.round(116 * 3 / n)), GOLD); for (let q = 0; q < 29; q++) taps.push([231, 24 + q * 4, 22, 4, () => { sel = clamp(Math.round(q / 28 * (n - 1)) * 7, 0, ids.length - 1); Sound.fx('move'); }]); const id = ids[sel]; panel(g, 4, 146, 232, 26); text(g, S_.seen[id] ? `${DEX[id].name}: ${DEX[id].kind}` : 'Not met yet', 12, 151); text(g, whereabouts(id), 12, 161, '#8a6a78');
       },
     });
   });
@@ -4024,7 +4031,8 @@ async function playerTurn() {
 async function offerSwap(n) { const b = await say(`${B.tamer.name} is about to send out ${DEX[n.id].name}. Swap beasts?`, { keep: true }), r = await choose(['Stay in', 'Swap'], { y: 94 }); drop(b); return r === 1; }
 
 // ---- the battle itself. Returns 'win', 'lose', 'tamed' or 'ran'. ----
-async function battle({ foes, tamer, boss, bg = 'meadow', song, keep }) {
+async function battle(o) { return GROUP && !o.solo ? groupBattle(o) : battle_(o); }
+async function battle_({ foes, tamer, boss, bg = 'meadow', song, keep }) {
   Sound.play(song || (boss || tamer?.warden ? 'warden' : 'battle')); Sound.fx('start'); if (!CALM) for (let i = 0; i < 2; i++) { fadeStyle = 'white'; await tween(90, t => fade = t); await tween(90, t => fade = 1 - t); } await fadeOut('battle', 480);
   B = { bg, tamer, boss, keep, team: foes, fx: [], shake: 0, dark: 0, flash: 0, last: 0, calm: false, tries: 0, wit: tamer?.warden || boss ? .92 : tamer ? .7 : .25, met: new Set(), grow: new Set(), foe: fighter(null, true), me: fighter(null, false), salves: tamer?.warden ? 2 : 0 };
   const prev = scene; scene = 'battle'; const me = B.me, foe = B.foe; const far = 190 + VX; me.person = { look: LOOK.you, x: far }; if (tamer) foe.person = { look: tamer.look, x: far }; else { Object.assign(foe, fighter(foes[0], true)); foe.x = far - 60; foe.tint = '#3a2450'; }
@@ -4151,15 +4159,18 @@ async function shop(name = 'Lodge shop') {
 }
 async function sanctuary() {
   if (S_.party.length + S_.box.length < 2) return say('The sanctuary is out back. Once you have more beasts than you can walk with, I will look after them.', { who: 'Marlo' });
+  let find = '', at = 0;
   for (;;) {
-    const back = push({ full: true, draw(g) { page(g, 'Sanctuary', `${S_.box.length} resting`); if (S_.box.length > 24) text(g, 'Left and right jump further.', 14, 163, PAPER, '#0f5450'); if (!S_.box.length) textC(g, 'Nobody is resting here right now.', 120, 70, PAPER, '#0f5450'); } });
-    const i = await choose([...S_.box.map(b => ({ t: DEX[b.id].name, r: 'Lv' + b.lv, icon: null })), { t: 'Leave one here', off: S_.party.length < 2 }], { x: 12, y: 24, w: 126, rows: 8, frame: (g, s) => { const b = S_.box[s]; if (!b) return; panel(g, 144, 24, 92, 112, '#cfeadf'); breathe(g, sprite(b.id), 154, 28); typeChips(g, b.id, 149, 104); text(g, `HP ${stat(b, 'hp')}  At ${stat(b, 'atk')}`, 151, 119); } }); drop(back);
-    if (i < 0) return; if (i === S_.box.length) { const j = await pickBeast('Leave who?', { allow: b => S_.party.filter(q => q !== b && q.hp > 0).length > 0 || 'You need one that can fight.' }); if (j >= 0) { const [b] = S_.party.splice(j, 1); mend(b); S_.box.push(b); } continue; }
-    const b = S_.box[i], w = await choose([S_.party.length < 6 ? 'Bring along' : 'Swap in', 'Look closer'], { x: 144, y: 138 }); if (w === 1) { await summary(S_.box, i); continue; } if (w < 0) continue;
+    const L = S_.box.map((b, i) => i).filter(i => !find || fits(S_.box[i].id, find)), top = S_.box.length > 5 ? 1 : 0, back = push({ full: true, draw(g) { page(g, 'Sanctuary', find ? `${L.length} of ${S_.box.length}` : `${S_.box.length} resting`); if (L.length > 24) text(g, 'Left and right jump further.', 14, 163, PAPER, '#0f5450'); if (!S_.box.length) textC(g, 'Nobody is resting here right now.', 120, 70, PAPER, '#0f5450'); } });
+    const n = await choose([...(top ? [{ t: find ? 'Search: ' + find.toLowerCase() : 'Search...' }] : []), ...L.map(i => ({ t: DEX[S_.box[i].id].name, r: 'Lv' + S_.box[i].lv, icon: null })), find ? { t: 'Show everybody' } : { t: 'Leave one here', off: S_.party.length < 2 }], { x: 12, y: 24, w: 126, rows: 8, at: at || top, frame: (g, s) => { const b = S_.box[L[s - top]]; if (!b) return; panel(g, 144, 24, 92, 112, '#cfeadf'); breathe(g, sprite(b.id), 154, 28); typeChips(g, b.id, 149, 104); text(g, `HP ${stat(b, 'hp')}  At ${stat(b, 'atk')}`, 151, 119); } }); drop(back);
+    if (n < 0) { if (!find) return; find = ''; at = 0; continue; } at = n; if (top && n === 0) { find = await searchFor(find, [...new Set(S_.box.map(b => b.id))]); at = 0; continue; }
+    if (n === L.length + top) { if (find) { find = ''; at = 0; continue; } const j = await pickBeast('Leave who?', { allow: b => S_.party.filter(q => q !== b && q.hp > 0).length > 0 || 'You need one that can fight.' }); if (j >= 0) { const [b] = S_.party.splice(j, 1); mend(b); S_.box.push(b); } continue; }
+    const i = L[n - top], b = S_.box[i], w = await choose([S_.party.length < 6 ? 'Bring along' : 'Swap in', 'Look closer'], { x: 144, y: 138 }); if (w === 1) { await summary(S_.box, i); continue; } if (w < 0) continue;
     if (S_.party.length < 6) { S_.box.splice(i, 1); S_.party.push(b); } else { const j = await pickBeast('Swap with who?'); if (j < 0) continue; const o = S_.party[j]; mend(o); S_.party[j] = b; S_.box[i] = o; } Sound.fx('ok');
   }
 }
-async function fight(n) {
+async function fight(n) { return n.id && !F_()['won_' + n.id] && matters(n.id) ? gather({ t: 'fight', n: n.id }, () => fight_(n)) : fight_(n); }
+async function fight_(n) {
   if (F_()['won_' + n.id]) return say(n.after, { who: n.name }); if (typeof n.hi !== 'function') await say(n.hi, { who: n.name });
   if (typeof n.hi === 'function') await n.hi(); const team = (typeof n.team === 'function' ? n.team() : n.team).map(([id, lv]) => makeBeast(id, lv, n.warden ? [11, 11, 11, 11] : [6, 6, 6, 6])); const r = await battle({ foes: team, tamer: { name: n.name, look: n.look, coins: n.coins, lose: n.lose, last: n.last, warden: n.warden || n.big }, bg: MAPS[S_.map].bg });
   if (r === 'lose') return blackout(); F_()['won_' + n.id] = 1; await backToWorld();
@@ -4190,7 +4201,8 @@ async function legendTalk(id) {
 const legendAt = (id, x, y, when) => ({ x, y, dir: 'down', beast: id, name: DEX[id].name, when: () => !S_.tamed[id] && when(), talk: () => legendTalk(id) });
 NPCS.meadow.push(legendAt('thalassor', 28, 20, () => F_().crest2)); NPCS.wood.push(legendAt('ursylva', 9, 4, () => F_().crest3)); NPCS.ridge.push(legendAt('phoenara', 8, 7, () => F_().aurora)); NPCS.summit.push(legendAt('nocturay', 13, 12, () => F_().aurora));
 const allFive = () => F_().aurora && LEGENDS.every(l => S_.tamed[l]); NPCS.ridge.push(legendAt('macelet', 8, 7, allFive)); NPCS.wood.push(legendAt('doomlet', 9, 4, () => allFive() && S_.tamed.macelet)); NPCS.summit.push(legendAt('voidkit', 9, 4, () => allFive() && S_.tamed.macelet));
-async function summitTalk() {
+async function summitTalk() { return F_().aurora || !F_().won_vesper ? summitTalk_() : gather({ t: 'summit' }, summitTalk_); }
+async function summitTalk_() {
   if (!F_().won_vesper) return say('It is watching the jar. It does not seem to see you at all.');
   await say(F_().aurora ? ['Auroryx dips its horns to you. The light in its mane ripples, like a question.'] : ['Auroryx turns, wild-eyed. Lightning crawls along its horns.', 'It is not angry. You know this look. You have seen it in the mirror, on night one, and night ten, and night thirty.', 'It thinks you have come to take something else away.']);
   if (!await ask(F_().aurora ? 'Ask it to walk with you?' : 'Step closer?')) return;
@@ -4273,7 +4285,8 @@ async function partnerTalk() {
 </script>
 <script>
 // Cheat codes: Menu, then Cheat codes. Switches stay on in the save until the same code is entered again.
-const cheat = k => S_?.cheat?.[k];
+// In a room with friends they do nothing, unless you are the admin.
+const cheat = k => (!NET.on && !S_?.room || ADMIN.on) && S_?.cheat?.[k];
 function joins(id, lv) { // straight to the team, or to the Lodge when the team is full
   const b = makeBeast(id, lv, [14, 14, 14, 14]); S_.seen[id] = S_.tamed[id] = S_.seen[DEX[id].root] = S_.tamed[DEX[id].root] = 1; const team = S_.party.length < 6; (team ? S_.party : S_.box).push(b); return `${DEX[id].name}, Lv ${lv}, ${team ? 'joined your team' : 'is waiting at the Lodge sanctuary'}!`;
 }
@@ -4315,30 +4328,40 @@ const CODES = {
 const MAXCODE = Math.max(...Object.keys(CODES).map(c => c.length));
 const LIT = [['NEVERFALL', 'guard'], ['BOOPSNOOT', 'boop'], ['TRUSTME', 'trust'], ['GHOSTFOOT', 'ghost'], ['ZOOMIES', 'zoom'], ['OPENROAD', 'gates'], ['THEENDS', 'ends']];
 async function useCode(c) {
-  if (!S_.party.length) return say('Cheat codes need a partner first. Isolde has one waiting in the Hall.'); const f = CODES[c]; if (!f) { Sound.fx('bump'); return say(`"${c}"? Nothing happens. Somewhere, a goat laughs.`); }
-  S_.cheated = 1; Sound.fx('crest'); const r = await f(); await say(r); saveGame();
+  if ((NET.on || S_.room) && !ADMIN.on) return say('Cheat codes do not work in multiplayer.');
+  if (!S_.party.length) return say('Cheat codes need a partner first. Isolde has one waiting in the Hall.'); const f = Object.hasOwn(CODES, c) && CODES[c]; if (!f && c.length === ADMIN.LEN && await ADMIN.enter(c)) { await say('Welcome, admin!'); return allCheats(); } if (!f) { Sound.fx('bump'); return say(`"${c}"? Nothing happens. Somewhere, a goat laughs.`); }
+  if (ADMIN.on) S_.admin = 1; else S_.cheated = 1; Sound.fx('crest'); const r = await f(); await say(r); saveGame();
+}
+// ---- the keyboard, laid out like a real one ----
+const KEYB = [['QWERTYUIOP', 4, 48], ['ASDFGHJKL', 15, 74], ['ZXCVBNM', 4, 100]].flatMap(([r, x, y]) => [...r].map((k, i) => ({ k, x: x + i * 23.2, y, w: 23.2 }))).concat({ k: 'DEL', x: 167, y: 100, w: 34 }, { k: 'OK', x: 201, y: 100, w: 35 });
+function keyHop(sel, d) { // the nearest key in that direction
+  const a = KEYB[sel], [u, v] = DIR[d], mid_ = q => q.x + q.w / 2; let best = -1, far = 1e9; KEYB.forEach((q, i) => { const dx = mid_(q) - mid_(a), dy = q.y - a.y; if (u ? dy || dx * u <= 0 : dy !== v * 26) return; if (Math.abs(dx) < far) { far = Math.abs(dx); best = i; } }); return best;
+}
+// Asks for letters. Resolves with what was typed, or null when backed out.
+function typeKeys({ title, hint_, foot, max, start = '', small, empty }) {
+  let code = start, sel = start ? KEYB.length - 1 : 0;
+  return new Promise(res => {
+    const end = v => { drop(l); res(v); }, put = k => { if (k === 'OK') { if (code.trim() || empty) end(code.trim()); else Sound.fx('bump'); } else if (k === 'DEL') { code = code.slice(0, -1); Sound.fx('back'); } else if (KEYB.some(q => q.k === k) && code.length < max) { code += small && code ? k.toLowerCase() : k; Sound.fx('move'); } else Sound.fx('bump'); };
+    const l = push({
+      full: true, typed(k) { put(k === 'Enter' ? 'OK' : k === 'Backspace' ? 'DEL' : k.toUpperCase()); },
+      key(k) { if (k === 'a') return put(KEYB[sel].k); if (k === 'b') { Sound.fx('back'); return end(null); } const n = DIR[k] ? keyHop(sel, k) : -1; if (n >= 0) { sel = n; Sound.fx('move'); } },
+      draw(g) {
+        page(g, title, 'Back'); taps.push([190, 0, 50, 17, () => key('b')]); panel(g, 4, 22, 232, 22); text(g, code || hint_, 13, 30, code ? INK : '#a8949c'); if (code && tick % 40 < 24) rect(g, 15 + textW(code), 29, 1, 9, CORAL);
+        KEYB.forEach(({ k, x, y, w }, i) => { const on = i === sel, X = Math.round(x), W_ = Math.round(x + w) - X - 1; panel(g, X, y, W_, 24, on ? '#ffe2a0' : k.length > 1 ? '#cfeadf' : PAPER, on ? CORAL : INK); textC(g, k, X + (W_ >> 1), y + 8); taps.push([X, y, w, 26, () => { sel = i; put(k); }]); });
+        panel(g, 4, 131, 232, 42); const f = foot(code); wrap(f[0], 214).slice(0, 2).forEach((r, i) => text(g, r, 13, 141 + i * 12, f[1] || '#8a6a78'));
+      },
+    });
+  });
 }
 async function cheatPage() {
-  const K = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'DEL', 'OK']; let code = '', sel = 0;
   for (;;) {
-    const c = await new Promise(res => {
-      const end = v => { drop(l); res(v); }, put = k => { if (k === 'OK') { if (code) end(code); else Sound.fx('bump'); } else if (k === 'DEL') { code = code.slice(0, -1); Sound.fx('back'); } else if (code.length < MAXCODE) { code += k; Sound.fx('move'); } else Sound.fx('bump'); };
-      const l = push({
-        full: true, typed(k) { put(k === 'Enter' ? 'OK' : k === 'Backspace' ? 'DEL' : k.toUpperCase()); },
-        key(k) { if (k === 'a') return put(K[sel]); if (k === 'b') { Sound.fx('back'); return end(null); } const d = { left: -1, right: 1, up: -7, down: 7 }[k]; if (d && K[sel + d]) { sel += d; Sound.fx('move'); } },
-        draw(g) {
-          page(g, 'Cheat codes', 'Back'); taps.push([190, 0, 50, 17, () => key('b')]); panel(g, 4, 22, 232, 22); text(g, code || 'Type a code...', 13, 30, code ? INK : '#a8949c'); if (code && tick % 40 < 24) rect(g, 15 + textW(code), 29, 1, 9, CORAL);
-          K.forEach((k, i) => { const x = 4 + i % 7 * 33 + (i % 7 > 0 ? 1 : 0), y = 48 + (i / 7 | 0) * 22, on = i === sel; panel(g, x, y, 32, 20, on ? '#ffe2a0' : k.length > 1 ? '#cfeadf' : PAPER, on ? CORAL : INK); textC(g, k, x + 16, y + 6); taps.push([x, y, 33, 22, () => { sel = i; put(k); }]); });
-          panel(g, 4, 139, 232, 34); const on = LIT.filter(([, k]) => cheat(k)).map(q => q[0]); wrap(on.length ? 'On: ' + on.join(', ') : 'No switches are on. Enter a switch code again to turn it off.', 214).slice(0, 2).forEach((r, i) => text(g, r, 13, 146 + i * 11, on.length ? TEAL : '#8a6a78'));
-        },
-      });
-    });
-    if (c === null) return; code = ''; await useCode(c); if (turned) return;
+    const c = await typeKeys({ title: 'Cheat codes', hint_: 'Type a code...', max: MAXCODE, foot: () => { const on = LIT.filter(([, k]) => cheat(k)).map(q => q[0]); return on.length ? ['On: ' + on.join(', '), TEAL] : ['No switches are on. Enter a switch code again to turn it off.']; } });
+    if (c === null) return; await useCode(c); if (turned) return;
   }
 }
 
 // ---- the ending for cheats. Auroryx gets back up, and the save is erased for real. ----
-const cheated = () => !!(S_.cheated || S_.cheat && Object.keys(S_.cheat).length);
+const cheated = () => !(ADMIN.on && S_.admin) && !!(S_.cheated || S_.cheat && Object.keys(S_.cheat).length);
 const auraBall = (g, x, y, r, c) => { for (let j = -r | 0; j <= r; j++) { const w = Math.sqrt(Math.max(0, r * r - j * j)); rect(g, x - w, y + j, w * 2, 1, c); } };
 function lying(c) { const o = mk(c.height, c.width), g = o.g || o.getContext('2d'); g.translate(c.height, 0); g.rotate(Math.PI / 2); g.drawImage(c, 0, 0); return o; }
 async function antiCheat(how) {
@@ -4511,7 +4534,7 @@ async function grandLoss(o) {
 }
 // A fight against yourself: the same team, just as strong, led by somebody with your face.
 async function selfDuel() {
-  const foes = S_.party.map(b => makeBeast(b.id, b.lv, [12, 12, 12, 12])).reverse(), r = await battle({ foes, tamer: { name: 'You', look: LOOK.you, coins: 0, lose: 'Oh. So that is what I look like when I am trying.', last: 'You know this one.', big: 1 }, bg: 'dream', song: 'warden' });
+  const foes = S_.party.map(b => makeBeast(b.id, b.lv, [12, 12, 12, 12])).reverse(), r = await battle({ foes, tamer: { name: 'You', look: LOOK.you, coins: 0, lose: 'Oh. So that is what I look like when I am trying.', last: 'You know this one.', big: 1 }, bg: 'dream', song: 'warden', solo: 1 });
   if (r === 'lose') { await blackout(); throw new Halt(); } lastFight = 'won'; await backToWorld();
 }
 // Everybody sings. Each line comes up over the people who sing it: !sing Name, Name | line | backdrop
@@ -4538,7 +4561,10 @@ async function duel(n) {
   if (r === 'lose') { S_.fell[n.id] = (S_.fell[n.id] || 0) + 1; await blackout(); throw new Halt(); } delete S_.fell[n.id]; F_()['won_' + n.id] = 1; lastFight = 'won'; await backToWorld(); if (n.warden) await crestTime(n); else if (n.gift) await give(...n.gift);
 }
 // Plays the beat the story has reached, then any that follow straight on.
-async function runBeat(b, sub) {
+async function runBeat(b, sub) { return playing ? undefined : gather({ t: 'beat', b: b.book, i: b.id, s: sub || '' }, () => runBeat_(b, sub)); }
+async function lightBeat(b) { const r = await legendTalk(b.a[0]); if (r === 'tamed' || r === 'win') { lastFight = r === 'tamed' ? 'tamed' : 'won'; await runBeat_(b); } }
+async function trainerBeat(b, n) { await fight_(n); if (F_()['won_' + n.id]) await runBeat_(b); }
+async function runBeat_(b, sub) {
   if (playing) return; playing = b; const key = `${b.book}.${b.id}${sub ? '/' + sub : ''}`, ops = sub ? b.subs[sub] : b.ops; let from = 0;
   if (S_.redo === key) { const i = ops.findIndex(o => o.cmd === 'battle' || o.cmd === 'legend'); if (i > 0) { let c = -1; for (let j = 0; j < i; j++) if (ops[j].cmd === 'cut') c = j; else if (ops[j].cmd === 'end') c = -1; if (c >= 0) await DO.cut(ops[c]); from = i; await say(pick(['You are back, and ready to try that again.', 'Once more, from the hard part.', 'You know how this goes now. So do your beasts.'])); } }
   try { S_.redo = key; if (b.kind === 'enter' && b.i === 0 && !F_()['title_' + b.book]) { F_()['title_' + b.book] = 1; await bookCard(b.book); } await perform(ops, from); S_.redo = null; await endCut(); nightfallCheck(); if (sub) { F_()[`did_${b.book}_${b.id}_${sub}`] = 1; if (pending(b).length) { saveGame(); return; } if (b.ops.length) await perform(b.ops); await endCut(); } S_.bt = b.i + 1; S_.bk = b.book; if (S_.bt >= BOOKS[b.book].beats.length) { S_.bk = b.book + 1; S_.bt = 0; } wantK = ''; saveGame(); }
@@ -4550,7 +4576,7 @@ async function taleEnter() { const b = F_().aurora && beatNow(); if (b && !playi
 function taleStep(x, y) { const b = F_().aurora && beatNow(); if (!b || playing || b.kind !== 'near' || b.a[0] !== S_.map) return false; const [u, v] = spotOf(M, b.a[1]), r = +b.a[2] || 2; if (Math.abs(u - x) > r || Math.abs(v - y) > r) return false; script(() => runBeat(b)); return true; }
 // Talking to somebody from the books. Returns true when it was handled here.
 async function taleTalk(n) {
-  const b = F_().aurora && beatNow(); if (b && !playing) { if (b.kind === 'talk' && b.a[0] === idOf(n) && here(b)) { await runBeat(b); return true; } if (b.kind === 'each' && pending(b).includes(idOf(n)) && b.subs[idOf(n)]) { await runBeat(b, idOf(n)); return true; } if (b.kind === 'light' && n.id === 'light_' + b.a[0]) { const r = await legendTalk(b.a[0]); if (r === 'tamed' || r === 'win') { lastFight = r === 'tamed' ? 'tamed' : 'won'; await runBeat(b); } return true; } if (b.kind === 'beat' && b.a[0] === n.id && n.team) { await fight(n); if (F_()['won_' + n.id]) await runBeat(b); return true; } }
+  const b = F_().aurora && beatNow(); if (b && !playing) { if (b.kind === 'talk' && b.a[0] === idOf(n) && here(b)) { await runBeat(b); return true; } if (b.kind === 'each' && pending(b).includes(idOf(n)) && b.subs[idOf(n)]) { await runBeat(b, idOf(n)); return true; } if (b.kind === 'light' && n.id === 'light_' + b.a[0]) { await gather({ t: 'light', b: b.book, i: b.id }, () => lightBeat(b)); return true; } if (b.kind === 'beat' && b.a[0] === n.id && n.team) { await gather({ t: 'trainer', b: b.book, i: b.id, n: n.id }, () => trainerBeat(b, n)); return true; } }
   if (n.team || n.beast || !n.sets) return false; const L = setsFor(n.sets, n.book); if (!L.length) return false; n.k = ((n.k ?? -1) + 1) % L.length; await say(L[n.k].p, { who: n.thing || n.mini ? undefined : n.name }); return true;
 }
 // Lines tagged with a later part of the story replace the earlier ones once it has happened.
@@ -11762,51 +11788,56 @@ const NET = (() => {
   async function heard(b) {
     if (!key || b.length < 29 || b.length > 40000) return; let m; try { m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))); } catch { return; }
     if (!N.on || !m || typeof m.i !== 'string' || !/^[a-z0-9]{12}$/.test(m.i) || m.i === N.id || typeof m.k !== 'string' || typeof m.n !== 'number') return;
-    if (m.to && m.to !== N.id) return; if (m.k === 'ok') { wait_.delete(m.d); return; } if (m.s) raw({ i: N.id, k: 'ok', n: ++seq, to: m.i, d: m.i + m.n });
-    const id = m.i + m.n; if (seen.has(id)) return; seen.add(id); if (seen.size > 900) seen = new Set([...seen].slice(-500)); let p = N.peers.get(m.i);
-    if (m.k === 'bye') { if (p) { N.peers.delete(m.i); N.hear.left?.(p); } return; } if (m.k === 'at' && !settled && (m.d?.in || +m.d?.since < since || +m.d?.since === since && m.i < N.id)) early.add(m.i); if (!p) { if (m.k !== 'at') return; if (N.peers.size >= MAXP - 1) { if (!m.d?.in) turn = Math.min(turn, Date.now() - 2300); return; } p = { id: m.i, t: 0 }; }
+    if (m.to && m.to !== N.id) return; if (m.k === 'ok') { wait_.delete(m.d); return; } if (m.s && m.k !== 'order' && !N.peers.has(m.i)) return; // not met yet: they will say it again
+    if (m.s) raw({ i: N.id, k: 'ok', n: ++seq, to: m.i, d: m.i + m.n });
+    if (m.k === 'at' && N.refuse?.(m.i, m.d)) return; const id = m.i + m.n; if (seen.has(id)) return; seen.add(id); if (seen.size > 900) seen = new Set([...seen].slice(-500)); let p = N.peers.get(m.i);
+    if (m.k === 'bye') { if (p) { N.peers.delete(m.i); N.hear.left?.(p); } return; } if (m.k === 'at' && !settled && (m.d?.in || +m.d?.since < since || +m.d?.since === since && m.i < N.id)) early.add(m.i); if (!p && m.k === 'order') return void N.hear.order?.({ id: m.i }, m.d); if (!p) { if (m.k !== 'at') return; if (N.peers.size >= MAXP - 1) { if (!m.d?.in) turn = Math.min(turn, Date.now() - 2300); return; } p = { id: m.i, t: 0 }; }
     p.t = Date.now(); if (m.k === 'at') { const d = m.d || {}, fresh_ = !N.peers.has(p.id); N.peers.set(p.id, p); N.hear.at?.(p, d, fresh_); if (fresh_) turn = 0; return; }
     N.hear[m.k]?.(p, m.d || {});
   }
   // sure: said again and again until the other side has nodded, or has gone.
   N.sure = (to, k, d) => { if (to === N.id) { setTimeout(() => N.on && N.hear[k]?.({ id: N.id, me: 1 }, structuredClone(d))); return; } const o = { i: N.id, k, n: ++seq, to, s: 1, d }; wait_.set(N.id + o.n, { o, at: Date.now() }); raw(o); };
   N.all = (k, d) => { for (const id of N.peers.keys()) N.sure(id, k, d); };
+  N.tell = (to, k, d) => { if (N.on) raw({ i: N.id, k, n: ++seq, to, d }); };
+  N.cut = id => { const p = N.peers.get(id); if (p) { N.peers.delete(id); N.hear.left?.(p, 1); } };
   N.at = () => { turn = Date.now(); if (N.on && N.hear.where) raw({ i: N.id, k: 'at', n: ++seq, d: { ...N.hear.where(), since, in: settled ? 1 : 0 } }); };
   N.up = () => links.some(l => l.up);
-  N.join = async code => { N.leave(); if (!globalThis.crypto?.subtle || !globalThis.WebSocket) return 'none'; N.id = rid(12); const topic = await lock(code); N.on = true; early.clear(); settled = false; N.code = code; since = Date.now(); links = (N.relays || RELAYS).map(u => link(u, topic, heard, () => N.at())); const end = Date.now() + 15000; while (Date.now() < end && !N.up()) await new Promise(r => setTimeout(r, 100));
-    if (!N.up()) { N.leave(); return 'offline'; } N.at(); await new Promise(r => setTimeout(r, 2600)); if (early.size >= MAXP) { N.leave(); return 'full'; } settled = true; N.at(); return 'ok'; };
-  N.leave = () => { if (N.on) raw({ i: N.id, k: 'bye', n: ++seq, d: 0 }); const old = links; links = []; setTimeout(() => old.forEach(l => l.stop()), 400); const k = key; if (N.on && k) { const iv = crypto.getRandomValues(new Uint8Array(12)); crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(JSON.stringify({ i: N.id, k: 'bye', n: ++seq, d: 0 }))).then(e => old.forEach(l => l.send(cat(iv, new Uint8Array(e))))); } N.on = false; key = null; N.peers.clear(); wait_.clear(); seen.clear(); };
+  N.join = async code => { N.leave(); if (!globalThis.crypto?.subtle || !globalThis.WebSocket) return 'none'; N.id = rid(12); const topic = await lock(code); N.on = true; early.clear(); settled = false; N.code = code; N.why = ''; since = Date.now(); links = (N.relays || RELAYS).map(u => link(u, topic, heard, () => N.at())); const end = Date.now() + 15000; while (N.on && Date.now() < end && !N.up()) await new Promise(r => setTimeout(r, 100)); if (!N.on) return N.why || 'offline';
+    if (!N.up()) { N.leave(); return 'offline'; } N.at(); await new Promise(r => setTimeout(r, 2600)); if (!N.on) return N.why || 'offline'; if (N.barred?.()) { N.leave(); return 'ban'; } if (early.size >= MAXP) { N.leave(); return 'full'; } settled = true; N.at(); return 'ok'; };
+  N.leave = why => { N.why = why || ''; if (N.on) raw({ i: N.id, k: 'bye', n: ++seq, d: 0 }); const old = links; links = []; setTimeout(() => old.forEach(l => l.stop()), 400); const k = key; if (N.on && k) { const iv = crypto.getRandomValues(new Uint8Array(12)); crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(JSON.stringify({ i: N.id, k: 'bye', n: ++seq, d: 0 }))).then(e => old.forEach(l => l.send(cat(iv, new Uint8Array(e))))); } N.on = false; key = null; N.peers.clear(); wait_.clear(); seen.clear(); };
   setInterval(() => { if (!N.on) return; const now = Date.now(); if (now - turn > 2500) N.at(); for (const [id, w] of wait_) { if (!N.peers.has(w.o.to)) wait_.delete(id); else if (now - w.at > 1300) { w.at = now; raw(w.o); } } for (const p of [...N.peers.values()]) if (now - p.t > GONE) { N.peers.delete(p.id); N.hear.left?.(p); } }, 400);
   return N;
 })();
 </script>
 <script>
 'use strict';
-// ---- Play together: rooms, friends in the world, trades, friendly battles and adventures ----
+// ---- Play together: rooms, friends in the world, trades, friendly battles, and the whole story side by side ----
 const EVEN = 50, COATS = [['Red', '#e2503f', '#f4b41a'], ['Blue', '#3a7ac8', '#f4f0e0'], ['Green', '#4a9a5a', '#f4d35a'], ['Purple', '#7a5ac0', '#74e0c0'], ['Pink', '#e87aa8', '#fff0d0'], ['Orange', '#e8803a', '#3a5a8c'], ['White', '#f0eef4', '#5ab0e0'], ['Black', '#3a3648', '#e2503f']];
 const friendLook = COATS.map(([, c, a]) => ({ ...LOOK.you, coat: c, hat: c, scarf: a, acc: a }));
 const PHRASES = ['Hi!', 'Follow me!', 'Wait for me!', 'Nice one!', 'Look at this!', 'Thank you!', 'Oh no!', 'Ha ha!', 'Ready?', 'Yes!', 'No, thanks!', 'Bye for now!'];
 const cleanName = s => String(s ?? '').replace(/[^A-Za-z ]/g, '').replace(/ +/g, ' ').trim().slice(0, 10) || 'Friend', num = (v, a, b, d = a) => Number.isFinite(+v) ? clamp(Math.round(+v), a, b) : d;
-let calls = [], VEN = null, bubble = null; const bare = () => Object.create(null), fights = bare(), refs = bare(), trades = bare(), invites = bare(), isBeast = k => typeof k === 'string' && Object.hasOwn(DEX, k), isMove = k => typeof k === 'string' && Object.hasOwn(MOVES, k); // things to do when you are next free; the adventure you are on
-const me_ = () => S_.mp ||= { name: '', coat: 0 }, friends = () => [...NET.peers.values()], hereWith = p => S_ && p.m === S_.map && (!M?.room || p.o === (S_.out?.map || '')) && p.px !== undefined;
+let calls = [], bubble = null; const bare = () => Object.create(null), fights = bare(), refs = bare(), trades = bare(), invites = bare(), isBeast = k => typeof k === 'string' && Object.hasOwn(DEX, k), isMove = k => typeof k === 'string' && Object.hasOwn(MOVES, k); // things to do when you are next free; the adventure you are on
+let ME_ = null; try { ME_ = JSON.parse(localStorage.getItem('tamewild.me')); } catch {} if (!ME_ || typeof ME_ !== 'object') ME_ = { name: '', coat: 0 }; ME_.name = ME_.name ? cleanName(ME_.name) : ''; ME_.coat = num(ME_.coat, 0, COATS.length - 1);
+const me_ = () => ME_, saveMe = () => { try { localStorage.setItem('tamewild.me', JSON.stringify(ME_)); } catch {} }, friends = () => [...NET.peers.values()], hereWith = p => S_ && p.m === S_.map && (!M?.room || p.o === (S_.out?.map || '')) && p.px !== undefined;
 const atFriend = (x, y) => NET.on && friends().find(p => hereWith(p) && p.x === x && p.y === y), busyNow = () => !!(busy || UI.length || scene !== 'world' || calls.length);
 const toast = []; const tell = s => { toast.push({ s, t: 200 }); if (toast.length > 3) toast.shift(); };
 
-NET.hear.where = () => ({ name: me_().name, coat: me_().coat, m: S_.map, o: M?.room ? S_.out?.map || '' : '', x: YOU.x, y: YOU.y, d: YOU.dir, run: YOU.run ? 1 : 0, lead: S_.party[0]?.id || '', lv: Math.max(1, ...S_.party.map(b => b.lv)), busy: busyNow() ? 1 : 0, v: VEN ? VEN.id : '' });
+NET.barred = () => ADMIN.banned(ADMIN.dev);
+NET.hear.where = () => ({ dev: ADMIN.dev, b: ADMIN.banned(ADMIN.dev) ? 1 : 0, name: me_().name, coat: me_().coat, m: S_.map, o: M?.room ? S_.out?.map || '' : '', x: YOU.x, y: YOU.y, d: YOU.dir, run: YOU.run ? 1 : 0, lead: S_.party[0]?.id || '', lv: Math.max(1, ...S_.party.map(b => b.lv)), busy: busyNow() ? 1 : 0 });
 NET.hear.at = (p, d, fresh_) => {
-  const was = p.m; Object.assign(p, { name: cleanName(d.name), coat: num(d.coat, 0, COATS.length - 1), m: String(d.m || '').slice(0, 40), o: String(d.o || '').slice(0, 40), x: num(d.x, 0, 200), y: num(d.y, 0, 200), dir: ['up', 'down', 'left', 'right'].includes(d.d) ? d.d : 'down', run: !!d.run, lead: isBeast(d.lead) ? d.lead : '', lv: num(d.lv, 1, 100), busy: !!d.busy, v: String(d.v || '').slice(0, 20) });
-  if (was !== p.m || p.px === undefined || Math.abs(p.px - p.x * 16) + Math.abs(p.py - p.y * 16) > 80) { p.px = p.x * 16; p.py = p.y * 16; } if (fresh_) { Sound.fx('item'); tell(`${p.name} is here!`); }
+  const was = p.m; Object.assign(p, { dev: /^[a-z0-9]{16}$/.test(d.dev) ? d.dev : p.dev || p.id, name: cleanName(d.name), coat: num(d.coat, 0, COATS.length - 1), m: String(d.m || '').slice(0, 40), o: String(d.o || '').slice(0, 40), x: num(d.x, 0, 200), y: num(d.y, 0, 200), dir: ['up', 'down', 'left', 'right'].includes(d.d) ? d.d : 'down', run: !!d.run, lead: isBeast(d.lead) ? d.lead : '', lv: num(d.lv, 1, 100), busy: !!d.busy });
+  if (was !== p.m || p.px === undefined || Math.abs(p.px - p.x * 16) + Math.abs(p.py - p.y * 16) > 80) { p.px = p.x * 16; p.py = p.y * 16; } if (fresh_) { Sound.fx('item'); tell(`${p.name} is here!`); if (S_?.room && !S_.joining) NET.sure(p.id, 'tale', taleNow()); } if (S_?.room) (S_.pals ||= {})[p.dev] = p.name;
 };
-NET.hear.left = p => { tell(`${p.name} has gone.`); for (const f of Object.values(refs)) f.drop(p.id); for (const t of Object.values(trades)) if (t.with === p.id) t.off = 1; };
+NET.hear.left = (p, quiet) => { if (!quiet) tell(`${p.name} has gone.`); for (const f of Object.values(refs)) f.drop(p.id); for (const t of Object.values(trades)) if (t.with === p.id) t.off = 1; };
 NET.hear.say = (p, d) => { const s = PHRASES[num(d.i, 0, PHRASES.length - 1)]; p.says = s; p.sayT = 260; Sound.fx('talk'); if (!hereWith(p)) tell(`${p.name}: ${s}`); };
 
 // Once a tick, from the main loop.
 let sentK = '';
 function togetherTick() {
-  for (const t of toast) t.t--; while (toast[0]?.t <= 0) toast.shift(); if (bubble && --bubble.t <= 0) bubble = null; YOU.look = NET.on && S_ && scene !== 'title' ? friendLook[me_().coat] : LOOK.you; if (!NET.on) return; if (!S_ || scene === 'title') { NET.leave(); calls = []; VEN = null; return; }
+  for (const t of toast) t.t--; while (toast[0]?.t <= 0) toast.shift(); if (bubble && --bubble.t <= 0) bubble = null; YOU.look = NET.on && S_ && scene !== 'title' ? friendLook[me_().coat] : LOOK.you; if (outWhy && S_ && scene === 'world' && !busy && !UI.length && !fade) { const w = outWhy; outWhy = ''; calls = []; script(async () => { await say(OUT[w]); await toTitle(); }); } if (!NET.on) return; if (!S_) { NET.leave(); calls = []; return; } if (scene === 'title') return;
   const k = `${S_.map}.${YOU.x}.${YOU.y}.${YOU.dir}.${busyNow()}`; if (k !== sentK && scene !== 'title') { sentK = k; NET.at(); }
   for (const p of friends()) { if (p.sayT) p.sayT--; const dx = p.x * 16 - p.px, dy = p.y * 16 - p.py, far = Math.abs(dx) + Math.abs(dy), v = far > 34 ? 4 : p.run ? 2.2 : 1.35; p.go = far > 0; if (dx) { p.px += Math.sign(dx) * Math.min(v, Math.abs(dx)); } else if (dy) p.py += Math.sign(dy) * Math.min(v, Math.abs(dy)); p.step = p.go ? (p.step || 0) + v : 0; }
-  if (calls.length && scene === 'world' && !busy && !UI.length && !fade && !YOU.moving && !turned) script(calls.shift());
+  if (calls.length && scene === 'world' && !busy && !UI.length && !fade && !YOU.moving && !turned) script(calls.shift()); else if (inbox && scene === 'world' && !busy && !UI.length && !fade && !YOU.moving && !turned) { const s = inbox; inbox = null; if (hearTale(s)) tell('The story has moved on!'); }
 }
 const later = fn => calls.push(fn);
 // Friends stand in the world like anybody else, with their names over their heads.
@@ -11818,50 +11849,66 @@ function friendLayers(g, L, person_) {
 function drawToasts(g) { toast.forEach((t, i) => { const w = textW(t.s) + 16; panel(g, W + VX - w - 5, 5 + i * 19, w, 17); text(g, t.s, W + VX - w + 3, 10 + i * 19); }); }
 
 // ---- typing a name or a code ----
-function typeWord(title, hintText, foot, max, start = '', space) {
-  const K = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'DEL', 'OK']; let code = start, sel = 27; if (!start) sel = 0;
-  return new Promise(res => {
-    const end = v => { drop(l); res(v); }, put = k => { if (k === 'OK') { if (code.trim()) end(code.trim()); else Sound.fx('bump'); } else if (k === 'DEL') { code = code.slice(0, -1); Sound.fx('back'); } else if (K.includes(k) && code.length < max) { code += space && code.length && !code.endsWith(' ') ? k.toLowerCase() : k; Sound.fx('move'); } else Sound.fx('bump'); };
-    const l = push({ full: true, typed(k) { put(k === 'Enter' ? 'OK' : k === 'Backspace' ? 'DEL' : k.toUpperCase()); }, key(k) { if (k === 'a') return put(K[sel]); if (k === 'b') { Sound.fx('back'); return end(null); } const d = { left: -1, right: 1, up: -7, down: 7 }[k]; if (d && K[sel + d]) { sel += d; Sound.fx('move'); } },
-      draw(g) { page(g, title, 'Back'); taps.push([190, 0, 50, 17, () => key('b')]); panel(g, 4, 22, 232, 22); text(g, code || hintText, 13, 30, code ? INK : '#a8949c'); if (code && tick % 40 < 24) rect(g, 15 + textW(code), 29, 1, 9, CORAL);
-        K.forEach((k, i) => { const x = 4 + i % 7 * 33 + (i % 7 > 0 ? 1 : 0), y = 48 + (i / 7 | 0) * 22, on = i === sel; panel(g, x, y, 32, 20, on ? '#ffe2a0' : k.length > 1 ? '#cfeadf' : PAPER, on ? CORAL : INK); textC(g, k, x + 16, y + 6); taps.push([x, y, 33, 22, () => { sel = i; put(k); }]); }); panel(g, 4, 139, 232, 34); wrap(foot, 214).slice(0, 2).forEach((r, i) => text(g, r, 13, 146 + i * 11, '#8a6a78')); } });
-  });
-}
+const typeWord = (title, hint_, foot, max, start = '', small) => typeKeys({ title, hint_, foot: () => [foot], max, start, small });
 async function whoAmI() {
   const n = await typeWord('Your name', 'Type a name...', 'Friends in your room will see this. Use a nickname, not your real name.', 10, me_().name, 1); if (n === null) return false; me_().name = cleanName(n);
-  const l = push({ draw(g) { panel(g, 4, 22, 92, 112, '#cfeadf'); g.drawImage(tamerArt(friendLook[sel_]), 14, 34); } }); let sel_ = me_().coat; const i = await choose(COATS.map(c => c[0]), { x: 104, y: 22, w: 100, rows: 8, at: sel_, title: 'Your coat', onMove: s => sel_ = s }); drop(l); if (i >= 0) me_().coat = i; saveGame(); NET.at(); return true;
+  const l = push({ draw(g) { panel(g, 4, 22, 92, 112, '#cfeadf'); g.drawImage(tamerArt(friendLook[sel_]), 14, 34); } }); let sel_ = me_().coat; const i = await choose(COATS.map(c => c[0]), { x: 104, y: 22, w: 100, rows: 8, at: sel_, title: 'Your coat', onMove: s => sel_ = s }); drop(l); if (i >= 0) me_().coat = i; saveMe(); if (NET.on) NET.at(); return true;
 }
 
 // ---- the menu ----
 let closeMenu = 0; // set when something has started in the world, so the menus should fold away
 const shut = v => { if (v) closeMenu = 1; return v; };
-// While an adventure is on, what gets saved is you, standing where you left from.
-const homeSave = () => { const s = structuredClone(S_), b = VEN.back; Object.assign(s, { map: b.map, x: b.x, y: b.y, dir: b.dir }); if (b.out) s.out = b.out; for (const id of VEN.made) for (const k in s.flags) if (k.includes(id)) delete s.flags[k]; return s; };
+// The page for your room: who is here, and what you can do together.
 async function togetherMenu() {
-  if (!F_().starter) return say('You need a partner before you can play with friends. Isolde has one waiting in the Hall.');
   for (;;) {
-    if (!NET.on) {
-      const back = push({ full: true, draw(g) { page(g, 'Multiplayer', 'Back'); panel(g, 4, 96, 232, 78); wrap('Up to four friends can share a room. One of you makes it and reads out the code. The others type it in. You need to be online.', 214).forEach((r, i) => text(g, r, 13, 104 + i * 11)); } }), i = await choose(['Make a room', 'Join a room', 'My name and coat'], { x: 20, y: 24, w: 200, lh: 18 }); drop(back); if (i < 0) return;
-      if (i === 2) { await whoAmI(); continue; } if (!me_().name && !await whoAmI()) continue; let code; if (i === 0) code = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'BCDFGHJKLMNPRSTVWXYZ'[b % 20]).join(''); else { code = await typeWord('Join a room', 'Type the room code...', 'Six letters. Ask the friend who made the room.', 6); if (!code) continue; code = code.toUpperCase(); if (code.length < 6) { await say('A room code has six letters.'); continue; } }
-      const b = push({ key() {}, draw(g) { panel(g, 50, 74, 140, 24); textC(g, 'Connecting' + '.'.repeat(1 + (tick >> 4) % 3), 120, 83); } }), r = await NET.join(code); drop(b); sentK = '';
-      if (r === 'full') { await say('That room is full. Four friends is the most.'); continue; } if (r !== 'ok') { await say(r === 'none' ? 'This device cannot play online.' : 'Could not connect. Check that you are online, then try again.'); continue; } Sound.fx('crest');
-      if (i === 0) await say(`Your room code is ${code}. Tell your friends!`); else await say(friends().length ? `You are in! ${friends().map(p => p.name).join(', ')} ${friends().length > 1 ? 'are' : 'is'} here.` : 'You are in, but nobody else is here yet. Check the code if you expected somebody.'); continue;
-    }
-    const P_ = friends(), back = push({ full: true, draw(g) { page(g, `Room ${NET.code}`, NET.up() ? 'Back' : 'Reconnecting...'); panel(g, 128, 22, 108, 128); [{ name: me_().name + ' (you)', coat: me_().coat, m: S_.map, lv: Math.max(...S_.party.map(b => b.lv)) }, ...friends()].forEach((p, i) => { const y = 27 + i * 30; g.drawImage(person(friendLook[p.coat]).down[0], 133, y + 1); text(g, p.name, 153, y); text(g, `Lv ${p.lv}`, 153, y + 9, TEAL); text(g, clip_(MAPS[p.m]?.name || 'On the road', 78), 153, y + 18, '#8a6a78'); }); } });
-    const L = [...(VEN ? ['Leave adventure'] : ['Adventure']), ...P_.map(p => p.name), 'Say something', 'My name and coat', 'Leave room'], i = await choose(L, { x: 4, y: 22, w: 120, rows: 8, lh: 15 }); drop(back); if (i < 0) return; const c = i === 0 ? L[0] : i <= P_.length ? P_[i - 1] : L[i];
-    if (c === 'Adventure') { if (shut(await callAdventure())) return; continue; } if (c === 'Leave adventure') { if (await ask('Leave the adventure and go back to where you were?', 'Leave', 'Stay')) { await endVenture(); closeMenu = 1; return; } continue; }
-    if (typeof c === 'object') { if (shut(await friendMenu(c))) return; continue; } if (c === 'Say something') { if (shut(await sayMenu())) return; continue; } if (c === 'My name and coat') { await whoAmI(); continue; }
-    if (await ask('Leave the room?', 'Leave', 'Stay')) { if (VEN) await endVenture(); NET.leave(); calls = []; Sound.fx('back'); await say('You left the room.'); return; }
+    if (!NET.on) { if (!await ask('You are not connected to your friends right now.', 'Reconnect', 'Go back')) return; const r = await connecting(S_.room); if (r !== 'ok') { outWhy = ''; await say(JOINSAY[r] || JOINSAY.offline); if (r === 'ban') { closeMenu = 1; await toTitle(); } return; } continue; }
+    const P_ = friends(), back = push({ full: true, draw(g) { page(g, `Room ${NET.code}`, NET.up() ? 'Back' : 'Reconnecting...'); panel(g, 128, 22, 108, 128); [{ name: me_().name + ' (you)', coat: me_().coat, m: S_.map, lv: Math.max(1, ...S_.party.map(b => b.lv)) }, ...friends()].forEach((p, i) => { const y = 27 + i * 30; g.drawImage(person(friendLook[p.coat]).down[0], 133, y + 1); text(g, p.name, 153, y); text(g, `Lv ${p.lv}`, 153, y + 9, TEAL); text(g, clip_(MAPS[p.m]?.name || 'On the road', 78), 153, y + 18, '#8a6a78'); }); } });
+    const L = [...P_.map(p => p.name), 'Say something', 'My name and coat', ADMIN.on ? 'Admin tools' : 'Admin code', 'Room code'], i = await choose(L, { x: 4, y: 22, w: 120, rows: 8, lh: 15 }); drop(back); if (i < 0) return; if (i < P_.length) { if (shut(await friendMenu(P_[i]))) return; continue; } const c = L[i];
+    if (c === 'Say something') { if (shut(await sayMenu())) return; } if (c === 'My name and coat') await whoAmI(); if (c === 'Admin tools') { await adminTools(); if (turned) { closeMenu = 1; return; } } if (c === 'Admin code') await adminCode(); if (c === 'Room code') await say(`Your room code is ${S_.room}. Friends type it in from the main menu, under Multiplayer.`);
   }
+}
+async function goTo(p) { if (!Object.hasOwn(MAPS, p.m) || !NET.peers.has(p.id)) { await say(`You can't get to ${p.name} right now.`); return true; } await travel(p.m, p.x, p.y, p.o && Object.hasOwn(MAPS, p.o) ? { map: p.o, x: 6, y: 8 } : null); return true; }
+async function travel(map, x, y, out) { await fadeOut(); if (out) S_.out = out; place(map, x, y); syncPos(); await fadeIn(); }
+
+// ---- the main menu ----
+// Every room is an adventure of its own, with its own team. Your solo game is never touched.
+const ROOMK = 'tamewild.room.', roomSaves = () => { const L = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(ROOMK)) { const s = readSave(localStorage.getItem(k)); if (s?.room && s.party.length) L.push(s); } } } catch {} return L.sort((a, b) => b.t - a.t); };
+function saveRoom() { S_.at_ = undefined; let ok = false; if (F_().starter) try { localStorage.setItem(ROOMK + S_.room, JSON.stringify(S_)); ok = true; } catch {} shareTale(); return ok; }
+const JOINSAY = { full: 'That room is full. Four friends is the most.', none: 'This device cannot play online.', offline: 'Could not connect. Check that you are online, then try again.', get ban() { return OUT.ban; }, get kick() { return OUT.kick; } };
+async function connecting(code) { const b = push({ key() {}, draw(g) { panel(g, 50, 74, 140, 24); textC(g, 'Connecting' + '.'.repeat(1 + (tick >> 4) % 3), 120, 83); } }); inbox = null; sentTale = ''; const r = await NET.join(code); drop(b); sentK = ''; return r; }
+async function toTitle() { if (F_().starter) saveGame(); if (NET.on) NET.leave(); calls = []; inbox = null; await fadeOut(); cutS = null; S_ = null; scene = 'title'; void title(); await fadeIn(); }
+async function multiTitle() { // true once a game is under way
+  let at = 0; for (;;) {
+    const R = roomSaves().slice(0, 20), back = push({ full: true, draw(g) { page(g, 'Multiplayer', 'Back'); panel(g, 4, 130, 232, 42); wrap('Play the whole story with up to three friends. Your solo game stays as it is.', 214).forEach((r, i) => text(g, r, 13, 139 + i * 12)); } });
+    const L = [{ t: 'New adventure' }, { t: 'Join with a code' }, ...R.map(s => ({ t: `Room ${s.room}`, r: clip_(Object.values(s.pals || {}).join(', ') || DEX[s.party[0].id].name, 100) })), { t: 'My name and coat' }, { t: ADMIN.on ? 'Admin: signed in' : 'Admin code' }], i = await choose(L, { x: 20, y: 22, w: 200, rows: 6, lh: 16, at }); drop(back); if (i < 0) return false; at = i;
+    if (i === L.length - 2) { await whoAmI(); continue; } if (i === L.length - 1) { if (!ADMIN.on) await adminCode(); else await say('Start a game, then open Menu and Admin tools.'); continue; } if (!me_().name && !await whoAmI()) continue;
+    if (i === 0) { const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'BCDFGHJKLMNPRSTVWXYZ'[b % 20]).join(''); if (await openRoom(code, null, true)) return true; continue; }
+    if (i === 1) { const c = (await typeWord('Join with a code', 'Type the room code...', 'Six letters. Ask the friend who made the room.', 6))?.toUpperCase(); if (!c) continue; if (c.length < 6) { await say('A room code has six letters.'); continue; } if (await openRoom(c, roomSaves().find(s => s.room === c) || null, false)) return true; continue; }
+    const s = R[i - 2], k = await choose(['Continue', 'Delete'], { x: 80, y: 60, w: 80 }); if (k === 0 && await openRoom(s.room, s, false)) return true; if (k === 1 && await ask(`Delete your team in room ${s.room}? This cannot be undone.`, 'Delete', 'Keep it')) try { localStorage.removeItem(ROOMK + s.room); } catch {}
+  }
+}
+async function openRoom(code, save, fresh) {
+  S_ = save ? structuredClone(save) : newSave(); S_.room = code; S_.joining = 1; const r = await connecting(code), quit = async s => { if (NET.on) NET.leave(); S_ = null; outWhy = ''; if (s) await say(s); return false; };
+  if (r !== 'ok') { if (r !== 'offline' || !save) return quit(JOINSAY[r] || JOINSAY.offline); if (!await ask('Could not reach your friends. Play on by yourself for now?', 'Play', 'Go back')) return quit(); }
+  delete S_.joining; Sound.fx('crest'); if (save) { if (inbox) { hearTale(inbox); inbox = null; } if (NET.on && friends().length) await say(`${friends().map(p => p.name).join(', ')} ${friends().length > 1 ? 'are' : 'is'} here!`); shareTale(); await fadeOut(); resume(); await fadeIn(); script(taleEnter); return true; }
+  if (fresh) { await say(`Your room code is ${code}. Tell your friends! You can see it again under Menu, Friends.`); await prologue(); return true; }
+  if (!friends().length) return quit('Nobody is in that room right now. Check the code, and ask your friend to open the room first.'); const end = Date.now() + 5000; while (!inbox && Date.now() < end && NET.on) await new Promise(q => setTimeout(q, 60)); if (!NET.on) return quit(OUT[NET.why] || JOINSAY.offline);
+  const far = inbox && (inbox.f.aurora || inbox.f.crest1) || friends().some(p => p.lv >= 12); await say(`You are in! ${friends().map(p => p.name).join(', ')} ${friends().length > 1 ? 'are' : 'is'} here.`); if (!far) { await prologue(); return true; } return quickStart();
+}
+// Your friends are well on their way: pick a partner, grow it to match them, and start beside them.
+async function quickStart() {
+  const ids = ['kindlit', 'axopip', 'fawnfern']; await say('Your friends are already on the road. Pick a partner, and catch up with them!'); let sel = 0; const l = push({ full: true, draw(g) { drawSky(g); panel(g, 74, 8, 92, 92, '#cfeadf'); breathe(g, sprite(ids[sel]), 84, 16); } }), i = await choose(ids.map(k => DEX[k].name), { x: 66, y: 106, w: 108, lh: 16, cancel: false, onMove: s => sel = s }); drop(l);
+  const f = F_(), top = Math.max(8, ...friends().map(p => p.lv)) - (friends().some(p => p.lv > 12) ? 2 : 0); let id = ids[i]; Object.assign(f, { starter: id, hallIntro: 1, juno1: 1 }); for (const k in CHAPTERS) f['ch_' + k] = 1; const lv = clamp(top, 8, 98); while (DEX[id].evo && lv >= DEX[id].evo[0]) { S_.seen[id] = S_.tamed[id] = 1; id = DEX[id].evo[1]; } S_.seen[id] = S_.tamed[id] = 1; S_.party.push(makeBeast(id, lv, [15, 15, 15, 15])); Object.assign(S_.bag, { charm: 15, gcharm: 3, salve: 8, treat: 6, fern: 1 });
+  if (inbox) { hearTale(inbox); inbox = null; } if (f.aurora) await catchUp(bk()); const p = friends().find(p => Object.hasOwn(MAPS, p.m) && !MAPS[p.m].room); S_.rest = { map: 'town', x: 6, y: 9 }; await fadeOut(); if (p) place(p.m, p.x, p.y, 'down'); else place('town', 12, 11, 'down'); syncPos(); await fadeIn(); saveGame(); return true;
 }
 const clip_ = (s, w) => { while (textW(s) > w) s = s.slice(0, -1); return s; };
 async function sayMenu() { const i = await choose(PHRASES, { x: 20, y: 40, w: 200, cols: 2, rows: 6, lh: 15 }); if (i < 0) return false; NET.all('say', { i }); bubble = { s: PHRASES[i], t: 260 }; return true; }
 async function friendMenu(p) {
-  Sound.fx('ok'); const b = await say(`${p.name} is walking with ${p.lead ? DEX[p.lead].name : 'somebody new'}.`, { keep: true }), i = await choose(['Battle', 'Trade', 'Say something', 'Never mind'], { y: 62 }); drop(b);
+  Sound.fx('ok'); const b = await say(`${p.name} is walking with ${p.lead ? DEX[p.lead].name : 'somebody new'}.`, { keep: true }), i = await choose(['Battle', 'Trade', 'Say something', 'Go to them', ...(ADMIN.on ? ['Kick', 'Ban'] : []), 'Never mind'], {}); drop(b); if (i === 3) return goTo(p); if (ADMIN.on && (i === 4 || i === 5)) return sendAway(p, i === 5 ? 'ban' : 'kick');
   if (i === 2) return sayMenu(); if (i !== 0 && i !== 1) return false; if (!NET.peers.has(p.id)) { await say(`${p.name} has gone.`); return true; } const yes = await invite(p, i === 0 ? 'duel' : 'trade'); if (yes) { if (i) await trade(p, yes); else { hostFight({ kind: 'duel', who: [seatOf(NET.id), seatOf(p.id)] }); await waitFor('Getting ready...', () => calls.length, 8000); } } return true;
 }
 // Wait for something, with a way out.
-async function waitFor(text_, ok, ms = 40000) { let quit = 0; const end = Date.now() + ms, l = push({ key(k) { if (k === 'b') { quit = 1; Sound.fx('back'); } }, draw(g) { panel(g, 3, 130, 234, 44); wrap(typeof text_ === 'function' ? text_() : text_, 210).slice(0, 2).forEach((r, i) => text(g, r, 13, 138 + i * 11)); text(g, 'Back to stop waiting', 13, 161, '#a08a94'); textR(g, '.'.repeat(1 + (tick >> 4) % 3), 226, 161, CORAL); } }); let r; while (!(r = ok()) && !quit && Date.now() < end && NET.on) await new Promise(q => setTimeout(q, 60)); drop(l); return r || null; }
+async function waitFor(text_, ok, ms = 40000, out_ = 'Back to stop waiting') { let quit = 0; const end = Date.now() + ms, l = push({ key(k) { if (k === 'b') { quit = 1; Sound.fx('back'); } }, draw(g) { panel(g, 3, 130, 234, 44); wrap(typeof text_ === 'function' ? text_() : text_, 210).slice(0, 2).forEach((r, i) => text(g, r, 13, 138 + i * 11)); text(g, out_, 13, 161, '#a08a94'); textR(g, '.'.repeat(1 + (tick >> 4) % 3), 226, 161, CORAL); } }); let r; while (!(r = ok()) && !quit && Date.now() < end && NET.on) await new Promise(q => setTimeout(q, 60)); drop(l); return r || null; }
 async function invite(p, kind) {
   const id = NET.id.slice(0, 4) + Date.now().toString(36); invites[id] = {}; NET.sure(p.id, 'ask', { id, kind }); const r = await waitFor(`Asking ${p.name}...`, () => invites[id].a || !NET.peers.has(p.id) && 'gone'); delete invites[id]; if (r === 'yes') return id; NET.sure(p.id, 'unask', { id });
   await say(!r ? 'Maybe another time.' : r === 'busy' ? `${p.name} is busy right now.` : r === 'gone' ? `${p.name} has gone.` : `${p.name} said no thanks.`); return null;
@@ -11879,7 +11926,7 @@ NET.hear.offer = (p, d) => { const t = trades[d.id] ||= { with: p.id }; if (t.wi
 NET.hear.deal = (p, d) => { const t = trades[d.id]; if (t?.with !== p.id) return; if (d.ok) t.ok = 1; else t.off = 1; };
 async function trade(p, id) {
   const t = trades[id] ||= { with: p.id }, stop = async s => { NET.sure(p.id, 'offer', { id, b: null }); delete trades[id]; await say(s); };
-  const j = await pickBeast('Trade which one?', { note: `Pick a beast to offer to ${p.name}.` }); if (j < 0) return stop('You changed your mind.'); const mine = S_.party[j]; NET.sure(p.id, 'offer', { id, b: packed(mine) });
+  const j = await pickBeast('Trade which one?', { allow: b => fairBeast(b) || 'Beasts from cheat codes cannot be traded.', note: `Pick a beast to offer to ${p.name}.` }); if (j < 0) return stop('You changed your mind.'); const mine = S_.party[j]; NET.sure(p.id, 'offer', { id, b: packed(mine) });
   await waitFor(`Waiting for ${p.name} to choose...`, () => t.theirs || t.off, 90000); if (!t.theirs || t.off) return stop('The trade is off. Nobody lost anything.'); const got = t.theirs;
   const card = push({ full: true, draw(g) { page(g, 'Trade'); for (const [b, x, s] of [[mine, 8, 'You give'], [got, 128, 'You get']]) { panel(g, x, 22, 104, 100, '#cfeadf'); text(g, s, x + 8, 28, TEAL); breathe(g, sprite(b.id), x + 16, 30); text(g, clip_(DEX[b.id].name, 66), x + 8, 109); textR(g, `Lv${b.lv}`, x + 97, 109); } } });
   const yes = await ask(`Trade ${DEX[mine.id].name} for ${DEX[got.id].name}?`, 'Trade', 'No'); if (!yes) { drop(card); NET.sure(p.id, 'deal', { id, ok: 0 }); return stop('The trade is off. Nobody lost anything.'); } NET.sure(p.id, 'deal', { id, ok: 1 });
@@ -11888,113 +11935,201 @@ async function trade(p, id) {
 }
 
 // ---- battles with friends. One player's game is the referee; everybody else shows what it says. ----
-// A giant is a match for the friends who came: how many they are, how many beasts they brought, and how grown those are.
-function bossHp(F, L) {
-  const T_ = L.flatMap(s => s.team), avg = T_.reduce((a, f) => a + strength(f.b.id), 0) / T_.length, each = T_.length / L.length, b = F.boss.b, n = L.length, worth = L.reduce((a, s) => a + s.team.reduce((q, f, i) => q + (strength(f.b.id) / 330) ** 1.6 * (i ? .34 : .5), 0), 0);
-  b.lv = clamp(Math.round(EVEN + (n > 1 ? 3 : 0) + n - (330 - Math.min(avg, 380)) / 7.5 - (3 - each) * 3.5) - Math.min(8, (F.tries || 0) * 2), 30, 58); return Math.round(stat(b, 'hp') * (.55 + worth * (.95 + n * .22)));
-}
 const seatOf = id => ({ id, name: id === NET.id ? me_().name : NET.peers.get(id)?.name || 'Friend' }), sideOf = (F, k) => F.kind === 'duel' ? k : k < 9 ? 0 : 1;
-const evenTeam = () => { const L = S_.party.slice(0, 3); return L.map(b => b.id); };
+// In a save that has used cheat codes, the ultimate beasts stay at home, unless it is the admin's.
+const codeOnly = b => ['macelet', 'voidkit', 'doomlet'].includes(DEX[b.id].root || b.id), fairBeast = b => ADMIN.on || !cheated() || !codeOnly(b);
+const evenTeam = () => { const L = S_.party.filter(fairBeast).slice(0, 3).map(b => b.id); return L.length ? L : [F_().starter]; };
 const newF = b => ({ b, mod: { atk: 0, def: 0, spd: 0 } });
-function hostFight({ tries = 0, kind, who, foe, bg = 'meadow', ven = '' }) {
-  const id = 'f' + NET.id.slice(0, 4) + Date.now().toString(36), F = refs[id] = { id, kind, who, seats: who.map(w => ({ ...w, team: null })), n: 0, picks: {}, t: Date.now(), out: null, ven, tries };
-  if (foe) { const b = makeBeast(foe, EVEN + 2, [10, 10, 10, 10]); F.boss = newF(b); F.bossMax = 1; }
-  F.drop = pid => { const s = F.seats.find(s => s.id === pid); if (s && !s.gone) { s.gone = 1; F.try(); } }; const send = (ev, over) => { F.last = { id, n: F.n, ev, over, st: F.seats.map(s => s.team ? { i: s.i, h: s.heals, g: s.gone ? 1 : 0, t: s.team.map(f => ({ id: f.b.id, hp: f.b.hp, st: f.b.st, u: f.b.moves.map(m => m.u) })) } : { i: 0, h: 0, g: 1, t: [] }), boss: F.boss && { id: F.boss.b.id, hp: F.boss.b.hp, max: F.bossMax, st: F.boss.b.st } }; F.t = Date.now(); for (const s of F.seats) if (!s.gone || s.id === NET.id) NET.sure(s.id, 'round', F.last); if (over) { clearInterval(F.clock); setTimeout(() => delete refs[id], 30000); } };
+function hostFight({ kind, who, foes = [], foeName = '', bg = 'meadow', key = '', song = '' }) {
+  const id = 'f' + NET.id.slice(0, 4) + Date.now().toString(36), F = refs[id] = { id, kind, who, seats: who.map(w => ({ ...w, team: null })), n: 0, picks: {}, t: Date.now(), out: null, foeName };
+  if (foes.length) { F.foes = foes.map(newF); F.boss = F.foes[0]; F.bossMax = 1; }
+  F.drop = pid => { const s = F.seats.find(s => s.id === pid); if (s && !s.gone) { s.gone = 1; F.try(); } }; const send = (ev, over) => { F.last = { id, n: F.n, ev, over, st: F.seats.map(s => s.team ? { i: s.i, h: s.heals, g: s.gone ? 1 : 0, t: s.team.map(f => ({ id: f.b.id, hp: f.b.hp, st: f.b.st, lv: f.b.lv, max: stat(f.b, 'hp'), mv: f.b.moves.map(m => m.n), u: f.b.moves.map(m => m.u) })) } : { i: 0, h: 0, g: 1, t: [] }), boss: F.boss && { id: F.boss.b.id, lv: F.boss.b.lv, hp: F.boss.b.hp, max: F.bossMax, st: F.boss.b.st } }; F.t = Date.now(); for (const s of F.seats) if (!s.gone || s.id === NET.id) NET.sure(s.id, 'round', F.last); if (over) { clearInterval(F.clock); setTimeout(() => delete refs[id], 30000); } };
   const live = () => F.seats.filter(s => s.team && !s.gone && s.team.some(f => f.b.hp > 0));
   F.try = late => {
-    if (F.over) return; if (!F.on) { if (!late && F.seats.some(s => !s.team && !s.gone)) return; F.seats.forEach(s => { if (!s.team) s.gone = 1; }); F.on = 1; const n = live().length; if (F.boss) { F.bossMax = bossHp(F, live()); F.boss.b.hp = F.bossMax; } if (!n || kind === 'duel' && n < 2) { F.over = 1; return send([], n ? live()[0].id : 'off'); } return send([]); }
+    if (F.over) return; if (!F.on) { if (!late && F.seats.some(s => !s.set && !s.gone)) return; F.seats.forEach(s => { if (!s.team) s.gone = 1; }); F.on = 1; const n = live().length; if (F.boss) { F.more = .4 + .6 * n; F.boss.b.hp = F.bossMax = Math.round(stat(F.boss.b, 'hp') * F.more); } if (!n || kind === 'duel' && n < 2) { F.over = 1; return send([], n ? live()[0].id : 'off'); } return send([]); }
     const L = live(); if (kind === 'duel' ? L.length < 2 : !L.length) { F.over = 1; F.n++; return send([], kind === 'duel' ? L[0]?.id || 'off' : 'lose'); } if (!late && L.some(s => !F.picks[s.id])) return; const ev = referee(F, L); F.picks = {}; F.n++; const A = live(); F.over = kind === 'duel' ? A.length < 2 : !A.length || F.boss.b.hp <= 0; send(ev, F.over ? kind === 'duel' ? A[0]?.id || 'draw' : F.boss.b.hp <= 0 ? 'win' : 'lose' : null);
   };
-  F.clock = setInterval(() => { if (!NET.on) return clearInterval(F.clock); if (Date.now() - F.t > (F.on ? 50000 : 14000)) F.try(true); }, 500); for (const w of who) NET.sure(w.id, 'fight', { id, kind, who, foe, bg, ven });
+  F.clock = setInterval(() => { if (!NET.on) return clearInterval(F.clock); if (Date.now() - F.t > (F.on ? 50000 : 14000)) F.try(true); }, 500); for (const w of who) NET.sure(w.id, 'fight', { id, kind, who, foe: foes[0]?.id, foeName, bg, key, song });
 }
-NET.hear.team = (p, d) => { const F = refs[d.id], s = F?.seats.find(s => s.id === p.id); if (!s || s.team || s.gone || F.on) return; const ids = (Array.isArray(d.t) ? d.t : []).filter(isBeast).slice(0, 3); if (!ids.length) return; s.team = ids.map(k => newF(makeBeast(k, EVEN, [8, 8, 8, 8]))); s.i = 0; s.heals = 2; F.try(); };
+NET.hear.team = async (p, d) => { const F = refs[d.id], s = F?.seats.find(s => s.id === p.id); if (!s || s.team || s.gone || F.on) return; const T_ = Array.isArray(d.t) ? d.t : []; let team; if (F.kind === 'duel') team = T_.filter(isBeast).slice(0, 3).map(k => makeBeast(k, EVEN, [8, 8, 8, 8])); else team = T_.slice(0, 6).map(q => { const b = unpacked(q); if (!b) return null; b.hp = num(q.hp, 0, stat(b, 'hp'), 0); b.st = ['burn', 'stun', 'sleep'].includes(q.st) ? q.st : null; b.stT = b.st === 'sleep' ? 2 : 0; b.moves.forEach((m, k) => m.u = num(q.u?.[k], 0, MOVES[m.n][3], 0)); return b; }).filter(Boolean); if (!team.some(b => b.hp > 0)) return; s.team = team.map(newF); s.i = team.findIndex(b => b.hp > 0); s.heals = 2; const o = d.a && await ADMIN.read(d.a); if (o?.do === 'power' && o.f === F.id && o.id === p.id) s.pw = String(o.pw); s.set = 1; F.try(); };
 NET.hear.pick = (p, d) => { const F = refs[d.id]; if (!F?.on) return; if (d.n < F.n || F.over) return p.id !== NET.id && NET.sure(p.id, 'round', F.last); if (d.n === F.n && F.seats.some(s => s.id === p.id) && d.a) { F.picks[p.id] = d.a; F.try(); } };
 // One round, worked out from start to finish. Each event says what to show and what the health bars read afterwards.
 function referee(F, L) {
-  const ev = [], duel_ = F.kind === 'duel', act = s => s.team[s.i], key_ = f => f === F.boss ? 9 : F.seats.findIndex(s => s.team?.includes(f)), name = f => f === F.boss ? DEX[f.b.id].name : `${F.seats[key_(f)].name}'s ${DEX[f.b.id].name}`, max = f => f === F.boss ? F.bossMax : stat(f.b, 'hp');
+  const ev = [], duel_ = F.kind === 'duel', act = s => s.team[s.i], key_ = f => f === F.boss ? 9 : F.seats.findIndex(s => s.team?.includes(f)), name = f => f === F.boss ? (F.foeName ? F.foeName + "'s " : '') + DEX[f.b.id].name : `${F.seats[key_(f)].name}'s ${DEX[f.b.id].name}`, max = f => f === F.boss ? F.bossMax : stat(f.b, 'hp');
   const say_ = (s, o = {}) => ev.push({ s, ...o }), hp = (f, v) => { f.b.hp = clamp(Math.round(v), 0, max(f)); return [key_(f), f.b.hp]; }, R = Math.random;
   const afflict_ = (d, st) => { if (d.b.st || d.b.hp <= 0) return; if (d === F.boss && st === 'sleep' && R() < .5) return say_(`${name(d)} shrugs it off.`); d.b.st = st; d.b.stT = st === 'sleep' ? 2 : 0; say_(`${name(d)} ${{ burn: 'is burned!', stun: 'is stunned!', sleep: 'falls asleep!' }[st]}`, { st: [key_(d), st] }); };
   const shift_2 = (d, k, n) => { d.mod[k] = clamp(d.mod[k] + n, -3, 3); say_(`${name(d)}'s ${{ atk: 'attack', def: 'defense', spd: 'speed' }[k]} ${n > 0 ? 'rises!' : 'falls!'}`); };
   const go = (a, d, m) => {
     if (a.b.hp <= 0 || d.b.hp <= 0) return; if (a.b.st === 'sleep') { if (--a.b.stT > 0) return say_(`${name(a)} is fast asleep.`); a.b.st = null; say_(`${name(a)} woke up!`, { st: [key_(a), null] }); } if (a.b.st === 'stun' && R() < .25) return say_(`${name(a)} is stunned and can't move!`);
     if (m.u > 0) m.u--; const [type, pow, acc, , q] = MOVES[m.n], base = { a: key_(a), v: key_(d), m: m.n }; if (acc && R() * 100 > acc * stage(clamp((a.mod.spd - d.mod.spd) / 6, -.4, .4))) return say_(`${name(a)} used ${m.n}, and missed!`, { ...base, miss: 1 });
-    if (pow) { const { n, m: mu, crit } = hurt(a, d, m.n), real = Math.min(n, d.b.hp); say_(`${name(a)} used ${m.n}!`, { ...base, n, big: mu > 1 || crit ? 1 : mu < 1 ? -1 : 0, hp: [hp(d, d.b.hp - n)] }); if (q.drain) ev.push({ hp: [hp(a, a.b.hp + real * q.drain)] }); if (q.recoil) ev.push({ hp: [hp(a, a.b.hp - max(a) * q.recoil * .5)] }); if (d.b.hp > 0) { if (q.st && R() * 100 < q.ch) afflict_(d, q.st); if (q.foe && R() * 100 < (q.ch || 100)) shift_2(d, ...q.foe); } }
+    if (pow) { const { n: n0, m: mu, crit } = hurt(a, d, m.n), pw = f => F.seats[key_(f)]?.pw || '', n = pw(d).includes('g') ? 0 : pw(a).includes('b') ? Math.max(n0, d.b.hp) : n0, real = Math.min(n, d.b.hp); say_(`${name(a)} used ${m.n}!`, { ...base, n, big: mu > 1 || crit ? 1 : mu < 1 ? -1 : 0, hp: [hp(d, d.b.hp - n)] }); if (q.drain) ev.push({ hp: [hp(a, a.b.hp + real * q.drain)] }); if (q.recoil) ev.push({ hp: [hp(a, a.b.hp - max(a) * q.recoil * .5)] }); if (d.b.hp > 0) { if (q.st && R() * 100 < q.ch) afflict_(d, q.st); if (q.foe && R() * 100 < (q.ch || 100)) shift_2(d, ...q.foe); } }
     else { say_(`${name(a)} used ${m.n}!`, base); if (q.own) shift_2(a, ...q.own); if (q.foe) shift_2(d, ...q.foe); if (q.st) afflict_(d, q.st); if (q.heal) say_(`${name(a)} feels better.`, { hp: [hp(a, a.b.hp + (a === F.boss ? stat(a.b, 'hp') : max(a)) * q.heal)] }); }
   };
-  const fell = () => { for (const s of L) { const f = act(s); if (f.b.hp <= 0 && !f.out) { f.out = 1; say_(`${name(f)} is worn out.`, { out: key_(f) }); const j = s.team.findIndex(q => q.b.hp > 0); if (j >= 0) { s.i = j; say_(`${s.name} sends out ${DEX[act(s).b.id].name}!`, { swap: [key_(act(s)), j] }); } } } };
+  const fell = () => { if (F.boss && F.boss.b.hp <= 0) { const nx = F.foes.find(f => f.b.hp > 0); say_(`${name(F.boss)} is worn out.`, { out: 9 }); if (nx) { F.boss = nx; F.bossMax = nx.b.hp = Math.round(stat(nx.b, 'hp') * F.more); say_(`${F.foeName} sends out ${DEX[nx.b.id].name}!`, { foe: { id: nx.b.id, lv: nx.b.lv, hp: nx.b.hp, max: F.bossMax } }); } } for (const s of L) { const f = act(s); if (f.b.hp <= 0 && !f.down) { f.down = 1; say_(`${name(f)} is worn out.`, { out: key_(f) }); const j = s.team.findIndex(q => q.b.hp > 0); if (j >= 0) { s.i = j; say_(`${s.name} sends out ${DEX[act(s).b.id].name}!`, { swap: [key_(act(s)), j] }); } } } };
   const Q = []; for (const s of L) { const p = F.picks[s.id] || {}, f = act(s); if (Number.isInteger(p.s) && s.team[p.s]?.b.hp > 0 && p.s !== s.i) { s.i = p.s; act(s).mod = { atk: 0, def: 0, spd: 0 }; say_(`${s.name} sends out ${DEX[act(s).b.id].name}!`, { swap: [F.seats.indexOf(s), s.i] }); continue; }
     if (p.h && s.heals > 0) { s.heals--; const t = duel_ ? f : L.map(act).filter(q => q.b.hp > 0).sort((a, b) => a.b.hp / max(a) - b.b.hp / max(b))[0]; const was = t.b.st; t.b.st = null; say_(`${s.name} throws a Salve to ${name(t)}!`, { heal: key_(t), st: was && [key_(t), null], hp: [hp(t, t.b.hp + max(t) * .5)] }); continue; }
     const ms = f.b.moves.filter(m => m.u > 0), foe = duel_ ? act(L.find(q => q !== s)) : F.boss, m = f.b.moves[p.m]?.u > 0 ? f.b.moves[p.m] : ms.sort((a, b) => MOVES[b.n][1] * matchup(MOVES[b.n][0], DEX[foe.b.id].type) - MOVES[a.n][1] * matchup(MOVES[a.n][0], DEX[foe.b.id].type))[0] || { n: 'Flail', u: 0 }; Q.push([eff(f, 'spd') + (MOVES[m.n][4].first ? 999 : 0) + R(), () => { const d = duel_ ? act(L.find(q => q !== s)) : F.boss; go(f, d, m); }]); }
-  if (F.boss) { const n = L.length > 2 ? 2 : 1; for (let k = 0; k < n; k++) Q.push([eff(F.boss, 'spd') * (k ? .4 : 1), () => { const up = L.map(act).filter(f => f.b.hp > 0); if (!up.length) return; const d = pick(up), ms = F.boss.b.moves.filter(m => m.u > 0), sc = m => { const v = MOVES[m.n]; return v[1] ? v[1] * matchup(v[0], DEX[d.b.id].type) * (.6 + R() * .8) : 25 + R() * 40; }; go(F.boss, d, ms.sort((a, b) => sc(b) - sc(a))[0] || { n: 'Flail', u: 0 }); }]); }
+  if (F.boss) { const n = L.length > 2 ? 2 : 1, boss_ = F.boss; for (let k = 0; k < n; k++) Q.push([eff(F.boss, 'spd') * (k ? .4 : 1), () => { const up = L.map(act).filter(f => f.b.hp > 0); if (!up.length) return; const d = pick(up), ms = F.boss.b.moves.filter(m => m.u > 0), sc = m => { const v = MOVES[m.n]; return v[1] ? v[1] * matchup(v[0], DEX[d.b.id].type) * (.6 + R() * .8) : 25 + R() * 40; }; go(F.boss, d, ms.sort((a, b) => sc(b) - sc(a))[0] || { n: 'Flail', u: 0 }); }]); }
   for (const [, f] of Q.sort((a, b) => b[0] - a[0])) f(); for (const f of [...L.map(act), F.boss].filter(Boolean)) if (f.b.st === 'burn' && f.b.hp > 0) say_(`${name(f)} is hurt by its burn.`, { hp: [hp(f, f.b.hp - stat(f.b, 'hp') / 14)] }); fell(); return ev.slice(0, 60);
 }
 
 // What each player sees.
-NET.hear.fight = (p, d) => { const id = String(d.id).slice(0, 30); if (fights[id] || !Array.isArray(d.who) || !d.who.every(w => w && w.id) || !d.who.some(w => w.id === NET.id)) return; fights[id] = { host: p.id, rounds: [] }; NET.sure(p.id, 'team', { id, t: evenTeam() }); const q = { id, kind: d.kind === 'duel' ? 'duel' : 'coop', who: d.who.slice(0, 4).map(w => ({ id: String(w.id).slice(0, 12), name: cleanName(w.name) })), foe: isBeast(d.foe) ? d.foe : null, bg: typeof d.bg === 'string' && Object.hasOwn(SCENES, d.bg) || ['meadow', 'wood', 'ridge', 'summit'].includes(d.bg) ? d.bg : 'meadow', ven: String(d.ven || '') }; if (q.kind === 'coop' && (!VEN || VEN.id !== q.ven || !q.foe)) return; calls.unshift(() => friendFight(q)); };
+NET.hear.fight = (p, d) => {
+  const id = String(d.id).slice(0, 30), key = String(d.key || '').slice(0, 90); if (fights[id] || !Array.isArray(d.who) || !d.who.every(w => w && w.id) || !d.who.some(w => w.id === NET.id)) return; const story = d.kind !== 'duel'; if (story && (!GROUP || !GROUP.at || key !== GROUP.at || GROUP.host !== p.id)) return;
+  fights[id] = { host: p.id, rounds: [] }; void (async () => { const pw = [cheat('guard') ? 'g' : '', cheat('boop') ? 'b' : ''].join(''); NET.sure(p.id, 'team', { id, t: story ? S_.party.map(b => ({ ...packed(b), hp: b.hp, st: b.st, u: b.moves.map(m => m.u) })) : evenTeam(), a: ADMIN.on && pw ? await ADMIN.sign({ do: 'power', f: id, id: NET.id, pw }) : 0 }); })();
+  const q = { id, kind: story ? 'story' : 'duel', who: d.who.slice(0, 4).map(w => ({ id: String(w.id).slice(0, 12), name: cleanName(w.name) })), foe: isBeast(d.foe) ? d.foe : null, foeName: String(d.foeName || '').slice(0, 24), bg: typeof d.bg === 'string' && Object.hasOwn(SCENES, d.bg) || ['meadow', 'wood', 'ridge', 'summit', 'hall', 'void'].includes(d.bg) ? d.bg : 'meadow', song: String(d.song || '') };
+  if (story) GROUP.fight = q; else calls.unshift(() => friendFight(q));
+};
 NET.hear.round = (p, d) => { const f = fights[d.id]; if (f && f.host === p.id && Number.isInteger(d.n) && Array.isArray(d.ev) && Array.isArray(d.st)) f.rounds[d.n] ||= d; };
 const halfC = {}, halfArt = (id, k) => halfC[id + k] ||= (sprite(id), sculpt(DEX[id].art2, { size: 72, scale: k }));
 async function friendFight(q) {
-  const box = fights[q.id], mine = q.who.findIndex(w => w.id === NET.id), duel_ = q.kind === 'duel', V = { seats: q.who.map(w => ({ name: w.name, i: 0, t: [], x: 0 })), boss: null, fx: [], text: '', hit: {}, big: null, clock: 0 }, song = Sound.play; let over = null;
-  const full = id => stat({ id, lv: EVEN, iv: [8, 8, 8, 8] }, 'hp'), read = r => { r.st.slice(0, 4).forEach((s, k) => { const v = V.seats[k]; if (!v || !s) return; v.i = num(s.i, 0, 2); v.h = num(s.h, 0, 9); v.g = s.g; v.t = (s.t || []).filter(b => b && isBeast(b.id)).map(b => ({ id: b.id, hp: +b.hp || 0, sh: +b.hp || 0, st: b.st, u: b.u || [], max: full(b.id) })); }); if (r.boss && isBeast(r.boss.id)) V.boss = { id: r.boss.id, hp: +r.boss.hp, sh: +r.boss.hp, max: +r.boss.max || 1, st: r.boss.st }; };
+  const box = fights[q.id], mine = q.who.findIndex(w => w.id === NET.id), duel_ = q.kind === 'duel', V = { seats: q.who.map(w => ({ name: w.name, i: 0, t: [], x: 0 })), boss: null, fx: [], text: '', hit: {}, big: null, clock: 0 }, song = Sound.play; let over = null; const used = new Set();
+  const read = r => { r.st.slice(0, 4).forEach((s, k) => { const v = V.seats[k]; if (!v || !s) return; v.i = num(s.i, 0, 5); v.h = num(s.h, 0, 9); v.g = s.g; v.t = (s.t || []).filter(b => b && isBeast(b.id)).map(b => ({ id: b.id, hp: +b.hp || 0, sh: +b.hp || 0, st: b.st, lv: num(b.lv, 1, 100), mv: (b.mv || []).filter(isMove), u: b.u || [], max: +b.max || 1 })); }); if (r.boss && isBeast(r.boss.id)) V.boss = { id: r.boss.id, lv: num(r.boss.lv, 1, 120), hp: +r.boss.hp, sh: +r.boss.hp, max: +r.boss.max || 1, st: r.boss.st }; };
   // Where each one stands: in a battle for two you are always on the left.
   const spot_ = k => k === 9 ? [178, 116] : duel_ ? k === mine ? [62, 112] : [178, 84] : [[74, 122], [28, 116], [100, 98], [54, 92]][(k - mine + 4) % 4], now_ = k => k === 9 ? V.boss : V.seats[k]?.t[V.seats[k].i];
   const drawOne = (g, k) => { const b = now_(k); if (!b || b.gone || V.seats[k]?.g && k !== 9) return; const [x, y] = spot_(k), right = k === 9 || duel_ && k !== mine, c = k === 9 ? halfArt(b.id, 1.2) : halfArt(b.id, duel_ ? 1 : k === mine ? .8 : .66), h = V.hit[k] || 0; g.fillStyle = 'rgba(20,20,50,.3)'; g.beginPath(); g.ellipse(x, y, c.width * .34, 5, 0, 0, 7); g.fill(); if (h > 0 && h % 6 < 3) return; const X = x - c.width / 2 + (h ? Math.sin(h) * 3 : 0), Y = y - c.height * .92; if (right) breathe(g, c, X, Y, k * 9); else { g.save(); g.translate(Math.round(X + c.width), 0); g.scale(-1, 1); breathe(g, c, 0, Y, k * 9); g.restore(); } };
   const l = push({ full: true, key() {}, update() { for (const k in V.hit) if (V.hit[k] > 0) V.hit[k]--; for (const p of V.fx) { p.x += p.vx; p.y += p.vy; p.life--; } V.fx = V.fx.filter(p => p.life > 0); }, draw(g) {
     g.drawImage(battleBg(q.bg), -PAD, 0); if (V.boss) drawOne(g, 9); V.seats.map((_, k) => k).sort((a, b) => spot_(a)[1] - spot_(b)[1]).forEach(k => drawOne(g, k)); for (const p of V.fx) p.s ? text(g, p.s, p.x, p.y, p.c, INK, 2) : rect(g, p.x, p.y, 3, 3, p.c);
     const card = (x, y, w, s, b, c) => { panel(g, x, y, w, 21); text(g, clip_(s, w - 14 - (b.st ? 8 : 0)), x + 6, y + 4, c); if (b.st) rect(g, x + w - 13, y + 5, 6, 6, { burn: '#f07a2a', stun: '#e8c020', sleep: '#7a8ad8' }[b.st] || INK); hpBar(g, x + 7, y + 14, w - 14, b.sh / b.max, 3); };
-    if (V.boss) card(124, 3, 113, `${DEX[V.boss.id].name}`, V.boss, CORAL); V.seats.forEach((s, k) => { const b = now_(k); if (!b) return; const r = (k - mine + V.seats.length) % V.seats.length; card(duel_ ? r ? 144 : 4 : 3 + r % 2 * 60, duel_ ? 3 : 3 + (r >> 1) * 22, duel_ ? 92 : 59, duel_ || r ? s.name : 'You', s.g ? { sh: 0, max: 1 } : b, r ? INK : TEAL); });
+    if (V.boss) card(124, 3, 113, `${DEX[V.boss.id].name} ${V.boss.lv}`, V.boss, CORAL); V.seats.forEach((s, k) => { const b = now_(k); if (!b) return; const r = (k - mine + V.seats.length) % V.seats.length; card(duel_ ? r ? 144 : 4 : 3 + r % 2 * 60, duel_ ? 3 : 3 + (r >> 1) * 22, duel_ ? 92 : 59, duel_ || r ? s.name : 'You', s.g ? { sh: 0, max: 1 } : b, r ? INK : TEAL); });
     if (V.text) { panel(g, 3, 130, 234, 44); wrap(V.text, 212).slice(0, 3).forEach((s, i) => text(g, s, 13, 137 + i * 11)); }
   } });
-  Sound.play(duel_ ? 'battle' : 'warden'); fadeIn(200); const boom = (k, c, n = 14) => { const [x, y] = spot_(k); for (let i = 0; i < n; i++) { const a = i / n * 6.3; V.fx.push({ x, y: y - 26, vx: Math.cos(a) * 1.8, vy: Math.sin(a) * 1.8, life: 18, c }); } };
+  if (duel_) Sound.play('battle'); else Sound.play(q.song === 'battle' ? 'battle' : 'warden'); fadeIn(200); const boom = (k, c, n = 14) => { const [x, y] = spot_(k); for (let i = 0; i < n; i++) { const a = i / n * 6.3; V.fx.push({ x, y: y - 26, vx: Math.cos(a) * 1.8, vy: Math.sin(a) * 1.8, life: 18, c }); } };
   const show = async ev => { for (const e of ev) { if (e.s) V.text = String(e.s).slice(0, 110); if (isMove(e.m) && spot_(e.a) && spot_(e.v)) { const c = TYPES[MOVES[e.m][0]] || PAPER, [x, y] = spot_(e.a), [X, Y] = spot_(e.v); if (e.a !== e.v && (e.n || e.miss)) { Sound.fx('throw'); for (let i = 0; i < 9; i++) V.fx.push({ x: x - i * (X - x) / 60, y: y - 26 + Math.sin(i * 2) * 5, vx: (X - x) / 18, vy: (Y - y) / 18, life: 18, c }); await wait(300); } if (e.n) { Sound.fx(e.big > 0 ? 'crit' : e.big < 0 ? 'weak' : 'hit'); V.hit[e.v] = 26; boom(e.v, c); V.fx.push({ x: X - 8, y: Y - 48, vx: 0, vy: -.5, life: 46, s: String(num(e.n, 0, 99999)), c: e.big > 0 ? '#ffe04a' : PAPER }); } else if (!e.miss) { Sound.fx('heal'); boom(e.a, c, 8); } }
-      if (e.heal !== undefined) { Sound.fx('heal'); boom(e.heal, '#7af0a0'); } if (e.st && now_(e.st[0])) now_(e.st[0]).st = e.st[1]; if (e.hp) await Promise.all(e.hp.map(([k, v]) => { const b = now_(k); if (!b) return; const a = b.sh; b.hp = +v; return tween(260, t => b.sh = lerp(a, +v, t)); })); if (e.out !== undefined) { Sound.fx('faint'); const b = now_(e.out); if (b) b.gone = 1; } if (e.swap && V.seats[e.swap[0]]) { Sound.fx('tame'); V.seats[e.swap[0]].i = num(e.swap[1], 0, 2); boom(e.swap[0], '#ffffff'); } if (e.s) await wait(e.n ? 650 : 560); } if (V.boss && V.boss.hp <= 0) { V.boss.gone = 1; Sound.fx('faint'); } };
+      if (e.heal !== undefined) { Sound.fx('heal'); boom(e.heal, '#7af0a0'); } if (e.st && now_(e.st[0])) now_(e.st[0]).st = e.st[1]; if (e.hp) await Promise.all(e.hp.map(([k, v]) => { const b = now_(k); if (!b) return; const a = b.sh; b.hp = +v; return tween(260, t => b.sh = lerp(a, +v, t)); })); if (e.out !== undefined) { Sound.fx('faint'); const b = now_(e.out); if (b) b.gone = 1; } if (e.swap && V.seats[e.swap[0]]) { Sound.fx('tame'); V.seats[e.swap[0]].i = num(e.swap[1], 0, 5); boom(e.swap[0], '#ffffff'); } if (e.foe && isBeast(e.foe.id)) { V.boss = { ...e.foe, sh: +e.foe.hp, st: null }; S_.seen[e.foe.id] ||= 1; Sound.fx('tame'); boom(9, '#ffffff'); } if (e.s) await wait(e.n ? 650 : 560); } if (V.boss && V.boss.hp <= 0) { V.boss.gone = 1; Sound.fx('faint'); } };
   const next = async n => { const end = Date.now() + 75000; while (!box.rounds[n]) { if (!NET.on || Date.now() > end || box.host !== NET.id && !NET.peers.has(box.host)) return null; await new Promise(r => setTimeout(r, 50)); } return box.rounds[n]; };
-  const choosing = async () => { const s = V.seats[mine], b = now_(mine), real = makeBeast(b.id, EVEN, [8, 8, 8, 8]); let at = 0; for (;;) { V.text = ''; const L = ['Fight', 'Switch', { t: 'Salve', r: 'x' + s.h, off: !s.h }], hb = push({ draw(g) { panel(g, 3, 126, 118, 48); wrap(`What should ${DEX[b.id].name} do?`, 104).forEach((r, i) => text(g, r, 12, 133 + i * 11)); const left = Math.ceil((V.clock - Date.now()) / 1000); if (left < 21) text(g, `${Math.max(0, left)}`, 12, 160, CORAL); } }), i = await choose(L, { x: 124, y: 126, w: 113, cancel: false, at }); drop(hb); at = i;
+  const choosing = async () => { const s = V.seats[mine], b = now_(mine), real = { moves: b.mv.map(n => ({ n })) }; used.add(s.i); let at = 0; for (;;) { V.text = ''; const L = ['Fight', 'Switch', { t: 'Salve', r: 'x' + s.h, off: !s.h }], hb = push({ draw(g) { panel(g, 3, 126, 118, 48); wrap(`What should ${DEX[b.id].name} do?`, 104).forEach((r, i) => text(g, r, 12, 133 + i * 11)); const left = Math.ceil((V.clock - Date.now()) / 1000); if (left < 21) text(g, `${Math.max(0, left)}`, 12, 160, CORAL); } }), i = await choose(L, { x: 124, y: 126, w: 113, cancel: false, at }); drop(hb); at = i;
       if (i === 0) { if (!b.u.some(u => u > 0)) return { m: 0 }; const foe = duel_ ? now_(1 - mine) : V.boss, worth = m => MOVES[m.n][1] * matchup(MOVES[m.n][0], DEX[foe.id].type), best_ = () => real.moves.reduce((a, m, k) => b.u[k] > 0 && (a < 0 || worth(m) > worth(real.moves[a])) ? k : a, -1), j = await choose(real.moves.map((m, k) => ({ t: m.n, r: `${b.u[k]}/${MOVES[m.n][3]}`, off: !(b.u[k] > 0) })), { x: 3, y: 130, w: 234, at: best_(), cols: 2, rows: 2, lh: 17, frame: (g, k) => { const v = MOVES[real.moves[k].n], mu = v[1] ? matchup(v[0], DEX[foe.id].type) : 1; panel(g, 3, 106, 118, 23); const x = chip(g, v[0], 9, 112, TYPES[v[0]]) + 9; text(g, v[1] ? `Pow ${v[1]}` : 'Support', x + 3, 114); if (mu !== 1) textR(g, 'x' + mu, 114, 114, mu > 1 ? '#2c9456' : CORAL); } }); if (j >= 0) return { m: j }; }
-      if (i === 1) { const j = await choose(s.t.map((t, k) => ({ t: DEX[t.id].name, r: t.hp > 0 ? `${Math.ceil(t.hp / t.max * 100)}%` : 'Resting', off: k === s.i || t.hp <= 0 })), { x: 90, y: 74, w: 147 }); if (j >= 0) return { s: j }; } if (i === 2) return { h: 1 }; } };
-  V.text = duel_ ? `${V.seats[1 - mine].name} wants to battle!` : `${DEX[q.foe].name} rises up! Everybody together!`; const t0 = wait(1100); let n = 0, lost = false;
+      if (i === 1) { const j = await choose(s.t.map((t, k) => ({ t: DEX[t.id].name, r: t.hp > 0 ? `${Math.ceil(t.hp / t.max * 100)}%` : 'Resting', off: k === s.i || t.hp <= 0 })), { x: 90, w: 147 }); if (j >= 0) return { s: j }; } if (i === 2) return { h: 1 }; } };
+  V.text = duel_ ? `${V.seats[1 - mine].name} wants to battle!` : q.foeName ? `${q.foeName} wants to battle all of you!` : `${DEX[q.foe].name} rises up! Everybody together!`; const t0 = wait(1100); let n = 0, lost = false;
   for (;;) { const r = await next(n); if (n === 0) { await t0; if (q.foe) S_.seen[q.foe] ||= 1; } if (!r) { lost = true; break; } if (n) await show(r.ev); read(r); if (r.over) { over = r.over; break; }
     const s = V.seats[mine], can = s.t.some(b => b.hp > 0) && !s.g; V.clock = Date.now() + 45000; if (can) { const base = UI.length; let got = null; void choosing().then(a => { if (box.rounds[n + 1]) return; got = a; NET.sure(box.host, 'pick', { id: q.id, n, a }); V.text = 'Waiting for your friends...'; }); let re = Date.now(); while (!box.rounds[n + 1]) { if (!NET.on || box.host !== NET.id && !NET.peers.has(box.host)) break; if (got && Date.now() - re > 4000) { re = Date.now(); NET.sure(box.host, 'pick', { id: q.id, n, a: got }); } if (Date.now() - V.clock > 30000) break; await new Promise(r => setTimeout(r, 40)); } UI.length = Math.min(UI.length, base); } else V.text = 'Your team is resting. Cheer for your friends!'; n++; }
-  V.text = ''; const won = over === 'win' || over === NET.id; if (lost) await say('The connection was lost, so the battle ended.'); else if (over === 'off') await say('Nobody else made it to the battle.'); else if (over === 'draw') await say('Everybody fell over at once. It is a draw!'); else { Sound.play(won ? 'win' : 'soft'); await say(duel_ ? won ? `You beat ${V.seats[1 - mine].name}! Good game!` : `${V.seats[1 - mine].name} wins! Good game!` : won ? `Together, you beat ${DEX[q.foe].name}!` : 'Everybody is worn out...'); }
-  if (duel_ && won && !lost) me_().wins = (me_().wins || 0) + 1; await fadeOut(); drop(l); delete fights[q.id]; Sound.play(songNow()); await fadeIn(); if (duel_) saveGame(); else await ventureNext(q.ven, lost ? 'lost' : over);
+  V.text = ''; const won = over === 'win' || over === NET.id; if (lost) await say('The connection was lost, so the battle ended.'); else if (over === 'off' && duel_) await say('Nobody else made it to the battle.'); else if (over === 'draw') await say('Everybody fell over at once. It is a draw!'); else { if (duel_) Sound.play(won ? 'win' : 'soft'); if (duel_) await say(won ? `You beat ${V.seats[1 - mine].name}! Good game!` : `${V.seats[1 - mine].name} wins! Good game!`); }
+  if (duel_ && won && !lost) { me_().wins = (me_().wins || 0) + 1; saveMe(); } await fadeOut(); drop(l); delete fights[q.id]; if (duel_) { Sound.play(songNow()); await fadeIn(); return; }
+  return { r: lost || over === 'off' ? 'lost' : over, team: V.seats[mine].t, used };
 }
 
-// ---- adventures: three new places in a row, a giant beast at the end of each, and everybody in it together ----
-const LANDS = [['The Whispering Meadow', 'south', 'road'], ['The Singing Sands', 'desert', 'sand'], ['The Shell Coast', 'shore', 'sea'], ['The Honey Hills', 'gold', 'harvest'], ['The Blinking Marsh', 'marsh', 'mire'], ['The Red Forest', 'autumn', 'library'], ['The Long Snow', 'ice', 'ice'], ['The Crystal Deep', 'cave', 'cave'], ['The Ember Fields', 'fire', 'forge'], ['The Starry Hills', 'night', 'stars'], ['The Sunny Garden', 'noon', 'noon'], ['The Sleepy Cloud', 'dream', 'dream']];
-const strength = id => DEX[id].base.reduce((a, b) => a + b), foesFor = () => { const all = Object.keys(DEX).filter(k => !DEX[k].legend && !LEGENDS.includes(k)), of = (a, b) => pick(all.filter(k => strength(k) >= a && strength(k) <= b)); return [of(290, 340), of(340, 385), of(385, 440)]; };
-async function callAdventure() {
-  const L = friends(); if (!await ask(L.length ? 'Ask everybody to come on an adventure? Three new places, and a giant beast in each one!' : 'Nobody else is here yet. Go on an adventure alone?', "Let's go", 'Not yet')) return false;
-  const id = 'v' + NET.id.slice(0, 4) + Date.now().toString(36), R = VCALL[id] = {}; for (const p of L) NET.sure(p.id, 'come', { id }); const t0 = Date.now();
-  if (L.length) { await waitFor(() => { const y = L.filter(p => R[p.id] === 'yes').length; return `Waiting for your friends... ${y} of ${L.length} are ready.`; }, () => L.every(p => R[p.id] || !NET.peers.has(p.id)) || Date.now() - t0 > 30000, 31000); } if (!NET.on) return true;
-  const go = L.filter(p => R[p.id] === 'yes' && NET.peers.has(p.id)); delete VCALL[id]; if (L.length && !go.length && !await ask('Nobody can come right now. Go alone?', 'Go alone', 'Stay')) return true;
-  const foes = foesFor(), first = rnd(0, LANDS.length - 1), lands = [0, 1, 2].map(i => (first + i * 5) % LANDS.length), d = { id, seed: rnd(1, 99999), foes, lands, who: [NET.id, ...go.map(p => p.id)] }; for (const p of go) NET.sure(p.id, 'gone', d); await startVenture({ ...d, host: NET.id }); return true;
+// ---- one story, everybody in it ----
+// Which marks in the save belong to the story, and are the same for the whole room. What you picked up, or won on the side, is yours.
+let mainF = null; const matters = id => { if (!mainF) { mainF = new Set(); for (const L of Object.values(NPCS)) for (const n of L) if (n.id && n.team && (n.then || n.warden || n.big)) mainF.add(n.id); for (const b of Object.values(BOOKS)) for (const t of b.beats) { if (t.kind === 'beat') mainF.add(t.a[0]); for (const o of [...t.ops, ...Object.values(t.subs).flat()]) if (o.cmd === 'battle') mainF.add(WHO[o.a[0]]?.id); } } return mainF.has(id); };
+const sharedF = k => k.startsWith('won_') ? k === 'won_all' || matters(k.slice(4)) : !/^(item_|got_|been_|ch_|title_|verse_)/.test(k) && !['starter', 'juno1', 'hallIntro', 'thanked'].includes(k);
+const rankOf = (f, b, t) => f.aurora ? (b ?? 2) * 1000 + (t || 0) : 0;
+let inbox = null, sentTale = ''; const taleNow = () => ({ bk: S_.bk ?? null, bt: S_.bt || 0, f: Object.fromEntries(Object.entries(S_.flags).filter(([k, v]) => v && sharedF(k)).map(([k]) => [k, 1])), pick: S_.pick || {}, mail: S_.mail || [] });
+function shareTale() { if (!NET.on || !S_?.room || S_.joining) return; const s = taleNow(), j = JSON.stringify(s); if (j === sentTale) return; sentTale = j; NET.all('tale', s); }
+NET.hear.tale = (p, d) => {
+  if (!d.f || typeof d.f !== 'object') return; const f = {}; for (const k of Object.keys(d.f).slice(0, 3000)) if (/^[\w.]{1,70}$/.test(k) && !Object.hasOwn(Object.prototype, k) && sharedF(k)) f[k] = 1; const b = d.bk === null ? null : num(d.bk, 2, LAST + 1), s = { bk: b, bt: num(d.bt, 0, BOOKS[b]?.beats.length - 1 || 0), f, pick: {}, mail: (Array.isArray(d.mail) ? d.mail : []).filter(k => typeof k === 'string' && Object.hasOwn(MAIL, k)) };
+  if (d.pick && typeof d.pick === 'object') for (const k of Object.keys(d.pick).slice(0, 200)) if (/^\w{1,40}$/.test(k)) s.pick[k] = num(d.pick[k], 0, 9); if (!inbox || rankOf(f, s.bk, s.bt) >= rankOf(inbox.f, inbox.bk, inbox.bt)) inbox = s;
+};
+// Takes over the story from a friend who is further along. True when that changed where you are in it.
+function hearTale(s) {
+  const f = F_(), mine = rankOf(f, S_.bk, S_.bt), theirs = rankOf(s.f, s.bk, s.bt), first = !f.aurora && s.f.aurora; if (theirs < mine) { sentTale = ''; shareTale(); return false; }
+  if (theirs > mine) { for (const k of Object.keys(f)) if (sharedF(k) && !s.f[k]) delete f[k]; for (let r = first ? 2000 : mine; r < theirs; r++) { const t = BOOKS[r / 1000 | 0]?.beats[r % 1000]; if (!t) { r = ((r / 1000 | 0) + 1) * 1000 - 1; continue; } for (const o of [...t.ops, ...Object.values(t.subs).flat()]) if (o.cmd === 'join' && !S_.tamed[o.a[0]]) joins(o.a[0], +o.a[1]); } if (s.bk !== null) S_.bk = s.bk; S_.bt = s.bt; S_.redo = null; wantK = ''; }
+  let grew = theirs > mine; for (const k in s.f) if (!f[k]) { f[k] = 1; grew ||= /^(crest|won_)/.test(k); } S_.pick = { ...s.pick, ...S_.pick }; for (const k of s.mail) if (!(S_.mail ||= []).includes(k)) S_.mail.push(k); if (M && scene === 'world') { nightfallCheck(); Sound.play(songNow()); } sentTale = JSON.stringify(taleNow()); if (F_().starter && scene !== 'title') saveGame(); return grew;
 }
-const VCALL = bare(); NET.hear.coming = (p, d) => { if (VCALL[d.id]) VCALL[d.id][p.id] = d.a === 'yes' ? 'yes' : 'no'; };
-NET.hear.come = (p, d) => { const id = String(d.id).slice(0, 24), no = () => NET.sure(p.id, 'coming', { id, a: 'no' }); if (VEN || busyNow() || !S_.party.length) return no(); const t = Date.now(); later(async () => { if (Date.now() - t > 28000) return; Sound.fx('alert'); const y = await ask(`${p.name} is starting an adventure! Three new places, and a giant beast in each one. Come along?`, "I'm in!", 'Not now'); if (!y) return no(); NET.sure(p.id, 'coming', { id, a: 'yes' }); const g = await waitFor('Waiting for everybody...', () => gone_[id], 40000); if (g) { delete gone_[id]; await startVenture(g); } else await say('They left without you. Next time!'); }); };
-const gone_ = bare(); NET.hear.gone = (p, d) => { if (!Array.isArray(d.who) || !d.who.includes(NET.id) || !Array.isArray(d.foes) || !d.foes.length === 3 && d.foes.every(isBeast)) return; gone_[String(d.id)] = { id: String(d.id).slice(0, 24), seed: num(d.seed, 1, 99999), foes: d.foes.slice(0, 3), lands: [0, 1, 2].map(i => num(d.lands?.[i], 0, LANDS.length - 1)), who: d.who.slice(0, 4).map(String), host: p.id }; };
-async function startVenture(d) {
-  saveGame(); VEN = { ...d, stage: 0, back: { map: S_.map, x: YOU.x, y: YOU.y, dir: YOU.dir, out: S_.out && { ...S_.out }, party: null }, made: [] }; await ventureLand();
+
+// A part of the story that everybody should see. Whoever sets it off brings the others along.
+let GROUP = null; const fought = new Map(), arrived = new Map();
+async function gather(w, fn) {
+  if (GROUP || !NET.on || !S_.room) return fn(); const who = friends().filter(p => p.lead).map(p => p.id); if (!who.length) return fn();
+  const k = JSON.stringify(w), id = NET.id.slice(0, 6) + Date.now().toString(36); GROUP = { id, k, host: NET.id, who: [...who, NET.id], n: {} }; for (const p of who) NET.sure(p, 'scene', { id, k, w, who: GROUP.who, map: S_.map, x: YOU.x, y: YOU.y, out: M.room ? S_.out : null });
+  try { return await fn(); } finally { endGroup(); }
 }
-// The beasts that live there are about as strong as the team that has come to visit.
-const ventureWild = (theme, s) => { const top = Math.max(...S_.party.map(b => b.lv)), into = new Set(Object.values(DEX).filter(d => d.evo).map(d => d.evo[1])), L = Object.keys(DEX).filter(k => !DEX[k].legend && !LEGENDS.includes(k) && (top > 24 || !into.has(k)) && strength(k) < 200 + top * 5); return Array.from({ length: 8 }, (_, i) => [L[Math.floor(hash(i, 9, s % 977) * L.length)], 10, Math.max(3, top - 6), Math.max(4, top - 1)]); };
-const ventureMap = () => `${VEN.id}_${VEN.stage}`;
-async function ventureLand() {
-  const i = VEN.stage, s = VEN.seed + i * 131, [name, theme, song] = LANDS[VEN.lands[i]], foe = VEN.foes[i], h = k => hash(k, i, s % 977), y = k => 6 + Math.round(h(k) * 14), id = ventureMap(), way = [[4, y(1)], [11, y(2)], [19, y(3)], [27, y(4)], [35, y(5)], [41, 13]], m = VEN;
-  land(id, { name, theme, song, own: 1, size: [48, 27], seed: s, way, side: [[way[1], [12, way[1][1] > 13 ? 4 : 22]], [way[3], [28, way[3][1] > 13 ? 4 : 22]]], wide: 4.4, clear: [[41, 13, 5.4, 4]], tall: 5, spots: { end: [42, 13] }, wild: ventureWild(theme, s), items: [['p1', pick(['salve', 'bsalve']), 1 + i], ['p2', i === 2 ? 'gcharm' : 'treat', 2], ['50', 'charm', 2]], things: [['12', 'lamp'], ['88', 'lamp']] });
-  NPCS[id] = [{ x: -9, y: -9, spot: 'end', dir: 'left', beast: foe, name: DEX[foe].name, talk: () => ventureTouch(foe) }]; m.made.push(id); await fadeOut(); S_.party.forEach(mend); const k = Math.max(0, VEN.who.indexOf(NET.id)); place(id, way[0][0] + (k & 1), way[0][1] + (k >> 1), 'right'); banner = 0; await bigCard(name, i === 2 ? 'The last place. Something very big is waiting.' : pick(['Stay close. Look in every corner.', 'None of you has ever been here before.', 'The path goes right. So do you.'])); await fadeIn(); Sound.play(song); sentK = '';
+function endGroup() { const g = GROUP; GROUP = null; if (g && g.host !== NET.id && NET.on) NET.sure(g.host, 'through', { id: g.id }); if (S_?.room) saveGame(); }
+NET.hear.through = (p, d) => { (arrived.get(d.id + '!') || arrived.set(d.id + '!', new Set()).get(d.id + '!')).add(p.id); };
+NET.hear.scene = (p, d) => {
+  if (!S_?.room || !F_().starter || !d.w || typeof d.k !== 'string' || !Array.isArray(d.who) || !Object.hasOwn(MAPS, d.map)) return; const g = { id: String(d.id).slice(0, 24), k: d.k, host: p.id, who: d.who.slice(0, 4).map(String), n: {} };
+  if (GROUP && GROUP.k === d.k) { if (p.id < GROUP.host && !GROUP.at) Object.assign(GROUP, g); return; } // two of you set it off at the same moment
+  tell(`${p.name} is in the next part!`); calls.push(() => joinScene(g, d));
+};
+function sceneFor(w) { // what to play, if it is still ahead of you
+  const b = Object.hasOwn(BOOKS, w.b) && Object.hasOwn(BOOKS[w.b].at, w.i) ? BOOKS[w.b].at[w.i] : null, now = b && F_().aurora && beatNow() === b;
+  if (w.t === 'beat') return now && (!w.s || Object.hasOwn(b.subs, w.s) && pending(b).includes(w.s)) ? () => runBeat_(b, w.s || undefined) : null; if (w.t === 'light') return now && b.kind === 'light' ? () => lightBeat(b) : null;
+  const n = Object.values(NPCS).flat().find(n => n.id && n.id === w.n && n.team); if (w.t === 'trainer') return now && b.kind === 'beat' && n ? () => trainerBeat(b, n) : null; if (w.t === 'fight') return n && !F_()['won_' + n.id] ? () => fight_(n) : null; if (w.t === 'summit') return !F_().aurora ? () => { F_().won_vesper = 1; return summitTalk_(); } : null; return null;
 }
-async function ventureTouch(foe) { const n = VEN.who.filter(w => w === NET.id || NET.peers.get(w)?.v === VEN.id).length; if (!await ask(`${DEX[foe].name} is enormous! ${n > 1 ? 'Call everybody and face it together?' : 'Face it?'}`, "Let's go", 'Not yet') || !VEN) return; if (VEN.host !== NET.id && !NET.peers.has(VEN.host)) VEN.host = NET.id; NET.sure(VEN.host, 'touch', { id: VEN.id, i: VEN.stage }); await waitFor('Calling everybody...', () => calls.length, 12000); }
-NET.hear.touch = (p, d) => { if (!VEN || VEN.id !== d.id || VEN.stage !== d.i || Object.values(refs).some(f => f.ven === VEN.id && !f.over)) return; const who = VEN.who.filter(w => w === NET.id || NET.peers.get(w)?.v === VEN.id).map(seatOf); hostFight({ kind: 'coop', who, foe: VEN.foes[VEN.stage], bg: LANDS[VEN.lands[VEN.stage]][1], ven: VEN.id, tries: VEN.tries || 0 }); };
-async function ventureNext(id, r) {
-  if (!VEN || VEN.id !== id) return; if (r !== 'win') { S_.party.forEach(mend); if (r === 'lose') VEN.tries = (VEN.tries || 0) + 1; if (r === 'lose' && await ask('Rest for a moment and try again?', 'Try again', 'Go home')) return; return endVenture(); }
-  const top = Math.max(...S_.party.map(b => b.lv)), c = (VEN.stage + 1) * (40 + top * 6); S_.coins += c; Sound.fx('item'); await say(`You found ${c} coins!`); if (VEN.stage < 2) { VEN.stage++; VEN.tries = 0; return ventureLand(); }
-  const foe = VEN.foes[2], back = VEN; Sound.play('win'); await say('The adventure is done! You did it together.'); await give('gcharm', 3); await give('bsalve', 2); for (const b of [...S_.party]) await grow2(b);
-  let base = DEX[foe].root && DEX[DEX[foe].root] ? DEX[foe].root : foe; const lv = clamp(top - 3, 5, 100); while (DEX[base].evo && lv >= DEX[base].evo[0]) base = DEX[base].evo[1]; const b = makeBeast(base, lv, [13, 13, 13, 13]);
-  const l = push({ full: true, draw(g) { fill(g, '#2c1a48'); aurora(g, 1.2); breathe(g, sprite(base), 84, 38); } }); if (await ask(`${DEX[base].name} followed you! It wants to come home with you.`, 'Come along!', 'Stay here')) { S_.seen[base] = S_.tamed[base] = 1; (S_.party.length < 6 ? S_.party : S_.box).push(b); Sound.fx('tame'); await say(S_.box.includes(b) ? `Your team is full, so ${DEX[base].name} went to beast storage.` : `${DEX[base].name} joined your team!`); } drop(l); me_().trips = (me_().trips || 0) + 1; if (VEN === back) await endVenture();
+async function joinScene(g, d) {
+  let fn = sceneFor(d.w); if (!fn && inbox) { const s = inbox; inbox = null; hearTale(s); fn = sceneFor(d.w); } if (!fn || !NET.on) return void (NET.on && NET.sure(g.host, 'through', { id: g.id }));
+  const x = num(d.x, 0, 200), y = num(d.y, 0, 200), o = d.out && Object.hasOwn(MAPS, d.out.map) ? { map: d.out.map, x: num(d.out.x, 0, 200), y: num(d.out.y, 0, 200) } : null; GROUP = g; try { if (S_.map !== d.map || Math.abs(YOU.x - x) + Math.abs(YOU.y - y) > 7) await travel(d.map, x, y, o); await fn(); } finally { endGroup(); }
 }
-async function grow2(b) { let up = 0; for (let i = 0; i < 2 && b.lv < 100; i++) { b.lv++; up++; b.exp = expAt(b.lv); for (const mv of DEX[b.id].learn[b.lv] || []) await teach(b, mv); if (DEX[b.id].evo && b.lv >= DEX[b.id].evo[0]) await evolve(b); } mend(b); if (up) await say(`${DEX[b.id].name} grew to level ${b.lv}!`, { auto: 500 }); }
-async function endVenture() {
-  const v = VEN; if (!v) return; await fadeOut(); VEN = null; const b = v.back; if (b.out) S_.out = b.out; S_.party.forEach(mend); place(b.map, b.x, b.y, b.dir); syncPos(); for (const id of v.made) { delete MAPS[id]; delete NPCS[id]; for (const k in F_()) if (k.includes(id)) delete F_()[k]; } saveGame(); await fadeIn(); sentK = '';
+
+// ---- story battles, side by side ----
+NET.hear.here = (p, d) => { const key = String(d.key).slice(0, 90); if (fought.has(key)) return NET.sure(p.id, 'fought', { key, r: fought.get(key) }); (arrived.get(key) || arrived.set(key, new Set()).get(key)).add(p.id); };
+NET.hear.fought = (p, d) => { const key = String(d.key).slice(0, 90); if (GROUP?.host === p.id || !fought.has(key)) fought.set(key, d.r === 'win' ? 'win' : 'lose'); if (fought.size > 60) fought.delete(fought.keys().next().value); };
+async function groupBattle(o) {
+  const g = GROUP, what = o.tamer?.name || o.foes[0].id, n = g.n[what] = (g.n[what] || 0) + 1, key = `${g.id}|${what}|${n}`, tellAll = r => { fought.set(key, r); for (const id of g.who) if (id !== NET.id && NET.peers.has(id)) NET.sure(id, 'fought', { key, r }); }; g.at = key; g.fight = null; const box = scene; let q = null;
+  if (g.host === NET.id) {
+    const there = () => g.who.filter(id => id !== NET.id && NET.peers.has(id) && arrived.get(key)?.has(id)), due = () => g.who.filter(id => id !== NET.id && NET.peers.has(id) && !arrived.get(g.id + '!')?.has(id)); await waitFor(() => `Waiting for your friends before the battle... ${there().length} of ${due().length} are ready.`, () => there().length >= due().length, 60000, 'Back to start without them'); const who = there();
+    if (!who.length) { const r = await battle_(o); if (NET.on) tellAll(r === 'win' || r === 'tamed' ? 'win' : 'lose'); g.at = ''; return r; }
+    hostFight({ kind: 'story', who: [NET.id, ...who].map(seatOf), foes: o.foes, foeName: o.tamer?.name || '', bg: o.bg, key, song: o.boss || o.tamer?.warden ? 'warden' : 'battle' }); q = await waitFor('Getting ready...', () => g.fight, 9000, ' ');
+  } else {
+    const ping = () => NET.on && NET.peers.has(g.host) && NET.sure(g.host, 'here', { key }); ping(); const t = setInterval(ping, 5000), r = await waitFor(() => 'Waiting for your friends before the battle...', () => g.fight || fought.get(key) || !NET.peers.has(g.host) && 'gone', 180000, 'Back to fight alone'); clearInterval(t);
+    if (r === 'win') { g.at = ''; await say('Your friends have already won this one!'); return spoils(o, 'win', null); } if (typeof r === 'object') q = r;
+  }
+  if (!q) { g.at = ''; return battle_(o); } scene = 'world'; const f = await friendFight(q); scene = box; g.at = ''; g.fight = null;
+  if (f.r === 'lost') { await say('You face it by yourself now.'); return battle_(o); } if (g.host === NET.id) tellAll(f.r); f.team.forEach((b, i) => { const m = S_.party[i]; if (!m || m.id !== b.id) return; m.hp = clamp(Math.round(b.hp), 0, stat(m, 'hp')); m.st = b.st || null; m.stT = m.st === 'sleep' ? 2 : 0; m.moves.forEach((v, k) => { if (Number.isInteger(b.u[k])) v.u = b.u[k]; }); }); return spoils(o, f.r, f.used);
+}
+// What a battle leaves behind: coins, experience, and sometimes a new friend.
+async function spoils(o, r, used) {
+  const { foes, tamer } = o, l = push({ full: true, draw(g) { g.drawImage(battleBg(o.bg && (SCENES[o.bg] || ['meadow', 'wood', 'ridge', 'summit', 'hall', 'void'].includes(o.bg)) ? o.bg : 'meadow'), -PAD, 0); const c = tamer ? tamerArt(tamer.look) : r === 'win' ? sprite(foes[0].id) : null; if (c) g.drawImage(c, 120 - (c.width >> 1), 122 - c.height); } }); await fadeIn(200);
+  if (r !== 'win') { Sound.stop(); await say(['Everybody is worn out...', 'You gather them up, every one, and carry them back to somewhere warm.']); await fadeOut(); drop(l); return 'lose'; }
+  Sound.play('win'); await say(`Together, you beat ${tamer ? tamer.name : DEX[foes[0].id].name}!`); if (tamer?.lose) await say(tamer.lose, { who: tamer.name }); const c = tamer ? tamer.coins || 0 : foes[0].lv * 4; S_.coins += c; if (c) await say(`You earned ${c} coins.`, { auto: 700 });
+  if (used) { const grow = new Set(); for (const b of S_.party) { if (b.hp <= 0 || b.lv >= 100) continue; const xp = foes.reduce((a, f) => a + Math.floor(DEX[f.id].xp * f.lv / 5 * (tamer ? 1.4 : 1)), 0), was = b.lv; b.exp += Math.max(1, Math.floor(xp * (used.has(S_.party.indexOf(b)) ? 1 : .5) * pace(b.lv))); while (b.lv < 100 && b.exp >= expAt(b.lv + 1)) { const h = stat(b, 'hp'); b.lv++; b.hp += stat(b, 'hp') - h; for (const mv of DEX[b.id].learn[b.lv] || []) await teach(b, mv); if (DEX[b.id].evo && b.lv >= DEX[b.id].evo[0]) grow.add(b); } if (b.lv > was) { Sound.fx('level'); await say(`${DEX[b.id].name} grew to level ${b.lv}!`, { auto: 600 }); } } for (const b of grow) await evolve(b); }
+  let out = 'win'; if (!tamer && !o.keep && !S_.tamed[foes[0].id]) { Sound.fx('tame'); await say(`${DEX[foes[0].id].name} looks at all of you, one after another.`); await say(joins(foes[0].id, foes[0].lv)); out = 'tamed'; } await fadeOut(); drop(l); return out;
+}
+</script>
+<script>
+'use strict';
+// ---- the admin: one code that opens everything, and that can send people out of a room ----
+// The code itself is not in here. It opens a locked key; orders signed with that key are the only ones that friends' games obey.
+const ADMIN = (() => {
+  const PUB = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEsoYZwLd8yD7UF43zEdIamHuozBWpX1c4n/MKdmH71E95h/ptrOS7xnO9OJLqGh5DSCt/26Bl6N5QsXPWhIjjw==', SALT = '9mtxFc/OBXeZSjWaKQ7Mdw==', IV = 'evmtZSpt+ho0pbMM', BOX = 'cs/wPiusSqjiDKA1OwLeGr09EOUFmHFNjE+5OqGs+IZT7wjp+js39mLuToWOZ+0JIyImt98DXXyMAW4sa3PXu5uFjddEtXdfqKPtQ6olKZxrH9d4kknRirsGcnUmfwwPjL/aNnO7EHeQb3CoXfbCZ+dBB5UVE2ow5R1pCoiI7uqmBbtYI3o/89u3T1Nfff5Vfn69GWH/5XOKPA==', enc = new TextEncoder(), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), to = b => btoa(String.fromCharCode(...new Uint8Array(b))), EC = { name: 'ECDSA', namedCurve: 'P-256' }, HOW = { name: 'ECDSA', hash: 'SHA-256' }; let key = null, pub = null;
+  const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }, load = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const A = { get on() { return !!key; }, LEN: 10 };
+  A.enter = async code => { try { const raw = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']), w = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un(SALT), iterations: 600000 }, raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); key = await crypto.subtle.importKey('pkcs8', await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(IV) }, w, un(BOX)), EC, false, ['sign']); store('tamewild.admin', code); return true; } catch { return false; } };
+  A.quit = () => { key = null; store('tamewild.admin', null); };
+  A.sign = async o => { const s = JSON.stringify(o); return { o: s, s: to(await crypto.subtle.sign(HOW, key, enc.encode(s))) }; };
+  A.read = async d => { try { if (typeof d?.o !== 'string' || typeof d.s !== 'string' || d.o.length > 600) return null; pub ||= await crypto.subtle.importKey('spki', un(PUB), EC, false, ['verify']); return await crypto.subtle.verify(HOW, pub, un(d.s), enc.encode(d.o)) ? JSON.parse(d.o) : null; } catch { return null; } };
+  // Every device has a number of its own, so that a ban still holds after leaving and coming back.
+  A.dev = load('tamewild.dev') || ''; if (!/^[a-z0-9]{16}$/.test(A.dev)) { A.dev = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); store('tamewild.dev', A.dev); }
+  A.bans = new Map(); A.keep = (o, d) => { const was = A.bans.get(o.dev); if (was && was.o.t >= o.t) return; A.bans.delete(o.dev); A.bans.set(o.dev, { o, d }); if (A.bans.size > 200) A.bans.delete(A.bans.keys().next().value); store('tamewild.bans', JSON.stringify([...A.bans.values()].map(b => b.d))); };
+  A.banned = dev => A.bans.get(dev)?.o.do === 'ban';
+  A.ready = (async () => { const c = load('tamewild.admin'); if (c) await A.enter(c); let L = []; try { L = JSON.parse(load('tamewild.bans')) || []; } catch {} for (const d of Array.isArray(L) ? L.slice(-200) : []) { const o = await A.read(d); if (o?.dev) A.keep(o, d); } })();
+  return A;
+})();
+
+// ---- orders ----
+const kicked = new Set(), toldK = new Map(); let outWhy = '';
+const OUT = { kick: 'The admin removed you from the room.', ban: 'The admin has banned you from multiplayer.' };
+function refuse(id, d) { // somebody who may not be here is not seen, and is told why
+  const b = ADMIN.bans.get(d?.dev), why = kicked.has(id) || b?.o.do === 'ban'; if (b && (why || d.b) && Date.now() - (toldK.get(id) || 0) > 1500) { toldK.set(id, Date.now()); NET.tell(id, 'order', b.d); } if (why && NET.peers.has(id)) NET.cut(id); return why;
+}
+NET.refuse = refuse;
+NET.hear.order = async (p, d) => {
+  const o = await ADMIN.read(d); if (!o || !NET.on) return; if ((o.do === 'ban' || o.do === 'unban') && typeof o.dev === 'string') ADMIN.keep(o, d);
+  if (o.do === 'kick' && o.id === NET.id || o.do === 'ban' && o.dev === ADMIN.dev && ADMIN.banned(ADMIN.dev)) { outWhy = o.do; NET.leave(o.do); return; }
+  const q = friends().find(q => o.do === 'kick' ? q.id === o.id : o.do === 'ban' && ADMIN.banned(o.dev) && q.dev === o.dev); if (o.do === 'kick' && typeof o.id === 'string') kicked.add(o.id); if (q) { NET.cut(q.id); tell(`${q.name} was ${o.do === 'ban' ? 'banned' : 'kicked'}.`); }
+};
+async function sendAway(p, how) {
+  if (!ADMIN.on || !await ask(how === 'ban' ? `Ban ${p.name} from multiplayer?` : `Kick ${p.name} out of the room?`, how === 'ban' ? 'Ban' : 'Kick', 'Never mind')) return false; if (!NET.peers.has(p.id)) { await say(`${p.name} has already gone.`); return true; }
+  const o = { do: how, id: p.id, dev: p.dev, name: p.name, t: Math.max(Date.now(), (ADMIN.bans.get(p.dev)?.o.t || 0) + 1) }, d = await ADMIN.sign(o); NET.all('order', d); if (how === 'ban') ADMIN.keep(o, d); for (let i = 0; i < 3; i++) setTimeout(() => NET.tell(p.id, 'order', d), 300 + i * 700); kicked.add(p.id); NET.cut(p.id); Sound.fx('door'); await say(`${p.name} was ${how === 'ban' ? 'banned' : 'kicked'}.`); return true;
+}
+async function banList() {
+  for (;;) { const L = [...ADMIN.bans.values()].filter(b => b.o.do === 'ban').reverse(); if (!L.length) return say('Nobody is banned.'); const i = await choose(L.map(b => ({ t: cleanName(b.o.name), r: new Date(b.o.t).toLocaleDateString() })), { x: 30, y: 24, w: 180, rows: 8, title: 'Pick somebody to unban' }); if (i < 0) return;
+    const b = L[i].o; if (!await ask(`Let ${cleanName(b.name)} play again?`, 'Unban', 'No')) continue; const o = { do: 'unban', dev: b.dev, name: b.name, t: Math.max(Date.now(), b.t + 1) }, d = await ADMIN.sign(o); ADMIN.keep(o, d); if (NET.on) NET.all('order', d); await say(`${cleanName(b.name)} can play again. They need to join a room that you are in.`); }
+}
+// ---- everything at once ----
+const SWITCHES = { NEVERFALL: "Can't be hurt", BOOPSNOOT: 'One-hit wins', TRUSTME: 'Charms always work', GHOSTFOOT: 'No wild beasts', ZOOMIES: 'Twice as fast', OPENROAD: 'All gates open', THEENDS: 'Endings tab' };
+async function allCheats() { S_.admin = 1; S_.cheat = Object.fromEntries(LIT.map(([, k]) => [k, true])); for (const c of ['RICHGRAN', 'HONEYPOT', 'BOOKWORM', 'PIKEMAN', 'WARMSOUP']) await CODES[c](); Sound.fx('crest'); saveGame(); await say('Every cheat is on. You have every beast, 99 of every item, and a lot of coins.'); }
+async function adminCode(code) {
+  code ??= (await typeWord('Admin code', 'Type the admin code...', 'Only the owner of the game has this.', ADMIN.LEN))?.toUpperCase(); if (!code) return false; const b = push({ key() {}, draw(g) { panel(g, 50, 74, 140, 24); textC(g, 'Checking...', 120, 83); } }), ok = await ADMIN.enter(code); drop(b); if (!ok) { Sound.fx('bump'); await say('That is not the admin code.'); return false; } await say('Welcome, admin!'); if (S_?.party.length) await allCheats(); else await say('In the game, open Menu, then Admin tools, to get everything.'); return true;
+}
+async function adminTools() {
+  let at = 0; for (;;) {
+    const P_ = NET.on ? friends() : [], back = push({ full: true, draw(g) { page(g, 'Admin tools', 'Back'); } }), i = await choose([...P_.flatMap(p => [`Kick ${p.name}`, `Ban ${p.name}`]), 'Banned players', 'Cheat switches', 'All cheat codes', 'Get everything', 'Stop being admin'], { x: 20, y: 22, w: 200, rows: 9, lh: 15, at }); drop(back); if (i < 0) return; at = i; const n = P_.length * 2;
+    if (i < n) { await sendAway(P_[i >> 1], i % 2 ? 'ban' : 'kick'); continue; } if (i === n) { await banList(); continue; }
+    if (i === n + 1) { let k = 0; for (;;) { k = await choose(LIT.map(([c, f]) => ({ t: SWITCHES[c], r: S_.cheat?.[f] ? 'On' : 'Off', rc: S_.cheat?.[f] ? TEAL : undefined })), { x: 30, y: 24, w: 180, rows: 7, lh: 15, at: Math.max(0, k) }); if (k < 0) break; S_.admin = 1; CODES[LIT[k][0]](); saveGame(); } continue; }
+    if (i === n + 2) { const L = Object.keys(CODES).filter(c => !SWITCHES[c]), k = await choose(L, { x: 40, y: 24, w: 160, rows: 9, lh: 14 }); if (k < 0) continue; await useCode(L[k]); if (turned) return; continue; }
+    if (i === n + 3) { await allCheats(); continue; } if (await ask('Stop being admin on this device? The cheat switches turn off.', 'Stop', 'Stay admin')) { ADMIN.quit(); S_.cheat = {}; saveGame(); await say('You are a normal player again.'); return; }
+  }
 }
 </script>
 <script>
@@ -12020,7 +12155,7 @@ function place(map, x, y, dir) {
 const syncPos = () => Object.assign(S_, { x: YOU.x, y: YOU.y, dir: YOU.dir });
 async function go(map, x, y, dir) { await fadeOut(); place(map, x, y, dir); syncPos(); if (CHAPTERS[map] && !F_()['ch_' + map]) await chapter(map); await fadeIn(); if (map === 'hall' && !F_().hallIntro) await hallIntro(); if (F_().starter) saveGame(); await taleEnter(); }
 async function backToWorld() { if (!alive().length && S_.party[0]) S_.party[0].hp = 1; Sound.play(cutS ? 'soft' : songNow()); calmSteps = 4; scene = cutS ? 'cut' : 'world'; await fadeIn(); }
-async function blackout() { cutS = null; if (VEN) { S_.party.forEach(mend); place(S_.map, ...M.way[0], 'right'); await fadeIn(); return say('Your team is rested. Back to the start of the path!'); } S_.coins = Math.floor(S_.coins * .9); S_.party.forEach(mend); const r = S_.rest; if (r.out) S_.out = r.out; place(r.map, r.x, r.y, 'down'); await fadeIn(); await say('Your team is rested and ready to try again.'); syncPos(); saveGame(); }
+async function blackout() { cutS = null; S_.coins = Math.floor(S_.coins * .9); S_.party.forEach(mend); const r = S_.rest; if (r.out) S_.out = r.out; place(r.map, r.x, r.y, 'down'); await fadeIn(); await say('Your team is rested and ready to try again.'); syncPos(); saveGame(); }
 
 // ---- walking ----
 function worldUpdate() {
@@ -12076,8 +12211,8 @@ async function interact() {
 async function mainMenu() {
   let i = 0; for (;;) {
     const info = push({ draw(g) { panel(g, 4, 4, 136, 122); text(g, `${S_.coins} coins`, 13, 11); textR(g, `${Math.floor(S_.time / 3600)}:${String(Math.floor(S_.time / 60) % 60).padStart(2, '0')}`, 131, 11, '#8a6a78'); const have = Array.from({ length: 16 }, (_, i) => i + 1).filter(n => F_()['crest' + n]); if (crests() < 4) [1, 2, 3].forEach(n => { if (F_()['crest' + n]) crestArt(g, 26 + (n - 1) * 22, 31, n); else { rect(g, 21 + (n - 1) * 22, 29, 10, 3, '#e3c892'); rect(g, 24 + (n - 1) * 22, 26, 3, 9, '#e3c892'); } }); else have.forEach((n, i) => crestArt(g, 17 + i % 8 * 14, 27 + (i >> 3) * 9, n, .5)); const t = F_().aurora && book()?.title, y = crests() > 8 ? 44 : crests() < 4 ? 43 : 36; if (t) text(g, t, 13, y, CORAL); wrap(goal(), 118).slice(0, 7).forEach((r, j) => text(g, r, 13, y + (t ? 12 : 2) + j * 10, TEAL)); } });
-    const L = ['Team', 'Bag', 'Fieldbook', 'Multiplayer', 'Journal', 'Save', 'Sound: ' + (Sound.on ? 'on' : 'off'), 'Cheat codes', ...(cheat('ends') ? ['Endings'] : []), 'Close']; i = await choose(L, { x: 144, y: 4, w: 92, rows: 10, lh: L.length > 9 ? 14 : 15, at: i }); drop(info);
-    if (i < 0 || L[i] === 'Close') return; if (L[i] === 'Endings') { await endsPage(); if (turned) return; continue; } if (L[i] === 'Cheat codes') { await cheatPage(); if (turned) return; continue; } if (L[i] === 'Multiplayer') { await togetherMenu(); if (closeMenu) { closeMenu = 0; return; } continue; } if (i === 0) { if (S_.party.length) await teamMenu(); else await say('Nobody walks with you yet. Isolde can help with that.'); } if (i === 1) await bagMenu(false); if (i === 2) await fieldbook(); if (L[i] === 'Journal') await journal(); if (L[i] === 'Save') await saveAsk(); if (L[i]?.startsWith('Sound')) { Sound.toggle(); soundLabel(); }
+    const L = ['Team', 'Bag', 'Fieldbook', ...(S_.room ? ['Friends'] : []), 'Journal', 'Save', 'Sound: ' + (Sound.on ? 'on' : 'off'), ...(ADMIN.on ? ['Admin tools'] : NET.on || S_.room ? [] : ['Cheat codes']), ...(cheat('ends') && !S_.room ? ['Endings'] : []), 'Main menu', 'Close']; i = await choose(L, { x: 144, y: 4, w: 92, rows: 10, lh: L.length > 9 ? 14 : 15, at: i }); drop(info);
+    if (i < 0 || L[i] === 'Close') return; if (L[i] === 'Endings') { await endsPage(); if (turned) return; continue; } if (L[i] === 'Admin tools') { await adminTools(); if (turned) return; continue; } if (L[i] === 'Cheat codes') { await cheatPage(); if (turned) return; continue; } if (L[i] === 'Main menu') { if (await ask(F_().starter ? 'Save, and go to the main menu?' : 'Go to the main menu? The game only saves once you have a partner.', 'Main menu', 'Stay')) return toTitle(); continue; } if (L[i] === 'Friends') { await togetherMenu(); if (closeMenu) { closeMenu = 0; return; } continue; } if (i === 0) { if (S_.party.length) await teamMenu(); else await say('Nobody walks with you yet. Isolde can help with that.'); } if (i === 1) await bagMenu(false); if (i === 2) await fieldbook(); if (L[i] === 'Journal') await journal(); if (L[i] === 'Save') await saveAsk(); if (L[i]?.startsWith('Sound')) { Sound.toggle(); soundLabel(); }
   }
 }
 async function teamMenu() {
@@ -12174,7 +12309,7 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '1.7'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '1.9'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
   g.drawImage(logoC, Math.round((W - logoC.width) / 2), 22 + Math.round(Math.sin(tick / 50) * 1.5)); ['kindlit', 'axopip', 'fawnfern'].forEach((id, i) => { const x = 14 + i * 70, y = [98, 101, 97][i]; g.fillStyle = 'rgba(16,40,40,.4)'; g.beginPath(); g.ellipse(x + 36, y + 66, 25, 5, 0, 0, 7); g.fill(); breathe(g, sprite(id), x, y, i * 21); }); for (let x = -112; x < W + 112; x += 16) g.drawImage(tallArt(THEME.meadow), x + 8, 168); textR(g, 'v' + VERSION, W - 4, 4, '#c0b0e8');
@@ -12182,8 +12317,8 @@ function drawTitle(g) {
 async function title() {
   scene = 'title'; Sound.play('town'); const hint = push({ key(k) { if (k === 'a' || k === 'start') { Sound.fx('ok'); drop(hint); hint.res(); } }, draw(g) { if (tick % 60 < 42) textC(g, 'Tap to start', 120, 72, PAPER, INK); } }); await new Promise(r => hint.res = r);
   for (;;) {
-    const s = bestSave(), L = s ? ['Continue', 'New game'] : ['New game'], i = await choose(L.map((t, j) => ({ t, r: s && !j ? `${DEX[s.party[0]?.id]?.name || 'Day one'}${s.party[0] ? ' ' + s.party[0].lv : ''}` : '' })), { x: 50, y: 66, w: 140, lh: 15, cancel: false }); 
-    if (s && i === 0) { S_ = s; await fadeOut(); resume(); await fadeIn(); script(taleEnter); return; }
+    const s = bestSave(), L = [...(s ? ['Continue', 'New game'] : ['New game']), 'Multiplayer'], i = await choose(L.map((t, j) => ({ t, r: t === 'Continue' ? `${DEX[s.party[0]?.id]?.name || 'Day one'}${s.party[0] ? ' ' + s.party[0].lv : ''}` : '' })), { x: 50, y: 66, w: 140, lh: 15, cancel: false }); 
+    if (L[i] === 'Multiplayer') { if (await multiTitle()) return; continue; } if (s && i === 0) { S_ = s; await fadeOut(); resume(); await fadeIn(); script(taleEnter); return; }
     if (s && !await ask('Start over? Your old adventure will be replaced.', 'Start over', 'Go back')) continue; if (cloud.state === 'wait') { const b = push({ draw(g) { panel(g, 40, 74, 160, 22); textC(g, 'Checking for a saved game...', 120, 82); } }); await Promise.race([cloud.done, wait(8000)]); drop(b); if (!s && bestSave()) continue; }
     S_ = newSave(); if (cloud.save) cloud.save = null; await prologue(); return;
   }
@@ -12196,7 +12331,7 @@ let gone = null; try { gone = localStorage.getItem('tamewild.gone'); } catch {} 
 const readSave = j => { try { const s = JSON.parse(j); return s?.v === 1 && s.map in MAPS && !(gone && s.run === gone) ? s : null; } catch { return null; } };
 try { local = readSave(localStorage.getItem('tamewild.save')); } catch {}
 const bestSave = () => { const a = [local, cloud.save].filter(Boolean).sort((a, b) => b.t - a.t)[0]; return a ? structuredClone(a) : null; };
-function saveGame() { if (!S_) return false; syncPos(); S_.t = Date.now(); const j = JSON.stringify(VEN ? homeSave() : S_); let ok = false; try { localStorage.setItem('tamewild.save', j); local = readSave(j); ok = true; } catch {} if (cloud.state === 'on' && !cloud.hold) { ok = true; cloud.next = { json: j, t: S_.t }; flush(); } return ok; }
+function saveGame() { if (!S_) return false; syncPos(); S_.t = Date.now(); if (S_.room) return saveRoom(); const j = JSON.stringify(S_); let ok = false; try { localStorage.setItem('tamewild.save', j); local = readSave(j); ok = true; } catch {} if (cloud.state === 'on' && !cloud.hold) { ok = true; cloud.next = { json: j, t: S_.t }; flush(); } return ok; }
 async function eraseSave() {
   gone = S_.run || null; local = cloud.save = cloud.next = null; try { localStorage.removeItem('tamewild.save'); if (gone) localStorage.setItem('tamewild.gone', gone); } catch {}
   if (cloud.state !== 'on' || cloud.hold) return; for (let i = 0; cloud.writing && i < 50; i++) await new Promise(r => setTimeout(r, 100)); if (!cloud.next) try { await cloud.ref.delete(); } catch { cloud.failed = true; }
@@ -12210,7 +12345,7 @@ const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight
 function press(k, repeat) { if (!repeat) { held[k] = true; if (DIR[k]) { tapped = k; if (!dirs.includes(k)) dirs.push(k); } } else if (!DIR[k] || !UI.length) return; key(k === 'start' && UI.length ? 'b' : k); }
 function release(k) { held[k] = false; const i = dirs.indexOf(k); if (i >= 0) dirs.splice(i, 1); }
 function releaseAll() { dirs.length = 0; for (const k in held) held[k] = false; }
-addEventListener('keydown', e => { if (top_()?.typed && !e.ctrlKey && !e.metaKey && !e.altKey && !document.getElementById('set').open && (/^[a-z]$/i.test(e.key) || e.key === 'Backspace' || e.key === 'Enter')) { e.preventDefault(); Sound.start(); return top_().typed(e.key); } const k = KEYMAP[e.code]; if (!k || e.ctrlKey || e.metaKey || e.altKey || document.getElementById('set').open) return; if (e.target.closest?.('button') && (e.code === 'Enter' || e.code === 'Space')) return; e.preventDefault(); Sound.start(); press(k, e.repeat); });
+addEventListener('keydown', e => { if (top_()?.hunt && (e.code === 'KeyF' || e.key === '/') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return void top_().hunt(); } if (top_()?.typed && !e.ctrlKey && !e.metaKey && !e.altKey && !document.getElementById('set').open && (/^[a-z]$/i.test(e.key) || e.key === 'Backspace' || e.key === 'Enter')) { e.preventDefault(); Sound.start(); return top_().typed(e.key); } const k = KEYMAP[e.code]; if (!k || e.ctrlKey || e.metaKey || e.altKey || document.getElementById('set').open) return; if (e.target.closest?.('button') && (e.code === 'Enter' || e.code === 'Space')) return; e.preventDefault(); Sound.start(); press(k, e.repeat); });
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) release(k); }); addEventListener('blur', releaseAll); document.addEventListener('visibilitychange', () => { releaseAll(); document.hidden ? Sound.pause() : Sound.resume(); });
 // For the phone app: its back button, and going to and from the home screen.
 window.appBack = () => { const d = document.getElementById('set'); if (d.open) { d.close(); return true; } if (scene === 'title' && UI.length < 2) return false; if (UI.length) key('b'); else if (scene === 'world' && !busy) key('start'); return true; };
