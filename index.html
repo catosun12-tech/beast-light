@@ -3832,7 +3832,7 @@ const SPOT = { foe: [180, 80], me: [58, 130] };
 let wing = 0; // on wide screens the two sides stand further apart
 function spread() { wing = Math.min(26, VX); SPOT.foe[0] = 180 + wing; SPOT.me[0] = 58 - wing; }
 function drawBattle(g) {
-  const sh = B.shake > 0 && !CALM ? Math.round(Math.sin(tick * 2.4) * B.shake) : 0; g.save(); g.translate(sh, 0); g.drawImage(battleBg(B.bg), -PAD, 0); platform(g, SPOT.foe[0], 80, 56, 11, PADS[B.bg]); platform(g, SPOT.me[0], 129, 72, 13, PADS[B.bg]);
+  const sh = B.shake > 0 && !CALM ? Math.round(Math.sin(tick * 2.4) * B.shake) : 0; g.save(); g.translate(sh, 0); g.drawImage(battleBg(B.bg), -PAD, 0); if (B.sky) aurora(g, B.sky); platform(g, SPOT.foe[0], 80, 56, 11, PADS[B.bg]); platform(g, SPOT.me[0], 129, 72, 13, PADS[B.bg]);
   if (B.dark > 0) rect(g, -VX - 6, 0, VW + 12, H, `rgba(24,10,44,${B.dark})`);
   for (const f of [B.foe, B.me]) {
     const [sx, sy] = f.foe ? SPOT.foe : SPOT.me, p = f.person;
@@ -3958,6 +3958,13 @@ async function faint(f) { Sound.fx('faint'); f.sink = true; await tween(420, t =
 
 // ---- growth ----
 // On the long road a beast far ahead of the story grows a little slower, and one that has fallen behind catches up faster.
+// The last fight: it does not fall down. It takes in more of the light, and stands up bigger.
+async function brighten(f, b) {
+  const was = f.b, [x, y] = SPOT.foe; Sound.fx('evolve'); await note(`${DEX[was.id].name} staggers. It doesn't fall!`, 500); f.tint = '#ffffff';
+  for (let i = 0; i < 40; i++) { const q = i * 2.4, d = 60 + i; spark(x + Math.cos(q) * d, y - 30 + Math.sin(q) * d * .6, { vx: -Math.cos(q) * d / 30, vy: -Math.sin(q) * d * .6 / 30, life: 30, max: 30, d: dot(['#74e0c0', '#ffe28a', '#c0a8ff', '#ffffff'], 2) }); }
+  B.shake = 4; await tween(700, t => { f.s = 1 + t * .25; B.sky = (B.sky || 0) + .012; }); B.shake = 0; const n = fighter(b, true); Object.assign(f, n, { tint: '#ffffff', box: 0, s: 1.25 }); S_.seen[b.id] ||= 1; B.last = 0;
+  await tween(400, t => f.s = 1.25 - t * .25); f.s = 1; f.tint = null; await tween(180, t => f.box = t); await say([`The light of the whole world pours into it. It is ${DEX[b.id].name} now!`, B.team[B.team.length - 1] === b ? 'You can hardly see where it stops, and the sky begins. This is all of it. This is the last of it.' : 'It still does not know who you are.']);
+}
 const pace = lv => { if (!F_().aurora || bk() > LAST) return 1; const d = lv - (BOOK_LV[bk()] || 30); return d > 3 ? 1 / (1 + (d - 3) * .5) : d < 1 ? 1 + Math.min(7, 1 - d) * .3 : 1; };
 async function gain(list, amount) {
   for (const b of S_.party) {
@@ -4037,12 +4044,12 @@ async function offerSwap(n) { const b = await say(`${B.tamer.name} is about to s
 
 // ---- the battle itself. Returns 'win', 'lose', 'tamed' or 'ran'. ----
 async function battle(o) { return GROUP && !o.solo ? groupBattle(o) : battle_(o); }
-async function battle_({ foes, tamer, boss, bg = 'meadow', song, keep }) {
+async function battle_({ foes, tamer, boss, bg = 'meadow', song, keep, rise, grow, sky }) {
   Sound.play(song || (boss || tamer?.warden ? 'warden' : 'battle')); Sound.fx('start'); if (!CALM) for (let i = 0; i < 2; i++) { fadeStyle = 'white'; await tween(90, t => fade = t); await tween(90, t => fade = 1 - t); } await fadeOut('battle', 480);
-  B = { bg, tamer, boss, keep, team: foes, fx: [], shake: 0, dark: 0, flash: 0, last: 0, calm: false, tries: 0, wit: tamer?.warden || boss ? .92 : tamer ? .7 : .25, met: new Set(), grow: new Set(), foe: fighter(null, true), me: fighter(null, false), salves: tamer?.warden ? 2 : 0 };
+  B = { bg, tamer, boss, keep, sky, team: foes, fx: [], shake: 0, dark: 0, flash: 0, last: 0, calm: false, tries: 0, wit: tamer?.warden || boss ? .92 : tamer ? .7 : .25, met: new Set(), grow: new Set(), foe: fighter(null, true), me: fighter(null, false), salves: tamer?.warden ? 2 : 0 };
   const prev = scene; scene = 'battle'; const me = B.me, foe = B.foe; const far = 190 + VX; me.person = { look: LOOK.you, x: far }; if (tamer) foe.person = { look: tamer.look, x: far }; else { Object.assign(foe, fighter(foes[0], true)); foe.x = far - 60; foe.tint = '#3a2450'; }
   fadeIn(300); await tween(520, t => { const q = far * (1 - ease(t)); me.person.x = q; if (tamer) foe.person.x = q; else foe.x = (far - 60) * (1 - ease(t)); }); foe.tint = null; let out = null;
-  if (tamer) { await say(`${tamer.name} wants to battle!`); await tween(260, t => foe.person.x = far * t); foe.person = null; await sendOut(foe, foes[0]); } else { S_.seen[foes[0].id] = S_.seen[foes[0].id] || 1; tween(220, t => foe.box = t); await say(boss ? `${DEX[foes[0].id].name} ${DEX[foes[0].id].rise || 'descends in a blaze of light!'}` : pick([`A wild ${DEX[foes[0].id].name} hops out!`, `You startled a wild ${DEX[foes[0].id].name}! It startled you right back!`, `A wild ${DEX[foes[0].id].name} wants to play rough!`, `A wild ${DEX[foes[0].id].name} was having a lovely nap in there!`])); }
+  if (tamer) { await say(`${tamer.name} wants to battle!`); await tween(260, t => foe.person.x = far * t); foe.person = null; await sendOut(foe, foes[0]); } else { S_.seen[foes[0].id] = S_.seen[foes[0].id] || 1; tween(220, t => foe.box = t); await say(boss ? `${DEX[foes[0].id].name} ${rise || DEX[foes[0].id].rise || 'descends in a blaze of light!'}` : pick([`A wild ${DEX[foes[0].id].name} hops out!`, `You startled a wild ${DEX[foes[0].id].name}! It startled you right back!`, `A wild ${DEX[foes[0].id].name} wants to play rough!`, `A wild ${DEX[foes[0].id].name} was having a lovely nap in there!`])); }
   await tween(260, t => me.person.x = far * t); me.person = null; await sendOut(me, alive()[0]);
   while (!out) {
     const a = await playerTurn(), fm = foeMove(); let foeActs = true, first = false;
@@ -4053,7 +4060,7 @@ async function battle_({ foes, tamer, boss, bg = 'meadow', song, keep }) {
     let foeDid = false; const foeGo = async () => { if (!foeActs || foeDid || foe.b.hp <= 0) return; foeDid = true; if (B.salves && foe.b.hp < stat(foe.b, 'hp') * .3 && Math.random() < .6) { B.salves--; Sound.fx('heal'); await note(`${tamer.name} used a Big Salve!`); return setHp(foe, foe.b.hp + Math.max(60, stat(foe.b, 'hp') * .4)); } await act(foe, me, fm); };
     if (a.do === 'move') { const pm = !!MOVES[a.m.n][4].first, pf = !!MOVES[fm.n][4].first; first = pm !== pf ? pm : eff(me, 'spd') === eff(foe, 'spd') ? Math.random() < .5 : eff(me, 'spd') > eff(foe, 'spd'); if (first) { await act(me, foe, a.m); await foeGo(); } else { await foeGo(); await act(me, foe, a.m); } } else await foeGo();
     for (const f of [me, foe]) if (f.b.st === 'burn' && f.b.hp > 0 && me.b.hp > 0 && foe.b.hp > 0) { Sound.fx('Ember'); f.flash = 12; await setHp(f, f.b.hp - Math.max(1, stat(f.b, 'hp') / 14)); await note(`${nm(f)} is hurt by its burn.`, 380); }
-    if (foe.b.hp <= 0) { const b = foe.b; await faint(foe); if (me.b.hp > 0) B.met.add(me.b); await gain(B.met, Math.floor(DEX[b.id].xp * b.lv / 5 * (tamer ? 1.4 : 1))); const n = foes.find(q => q.hp > 0); if (!n) out = 'win'; else if (me.b.hp > 0 && alive().length > 1 && await offerSwap(n)) { const j = await swapMenu(); if (j >= 0) { await recall(me); await sendOut(foe, n); await sendOut(me, S_.party[j]); } else await sendOut(foe, n); } else await sendOut(foe, n); }
+    if (foe.b.hp <= 0) { const b = foe.b, more = grow && foes.find(q => q.hp > 0); await (more ? brighten(foe, more) : faint(foe)); if (me.b.hp > 0) B.met.add(me.b); await gain(B.met, Math.floor(DEX[b.id].xp * b.lv / 5 * (tamer ? 1.4 : 1))); const n = foes.find(q => q.hp > 0); if (!n) out = 'win'; else if (more) { /* it is already standing there */ } else if (me.b.hp > 0 && alive().length > 1 && await offerSwap(n)) { const j = await swapMenu(); if (j >= 0) { await recall(me); await sendOut(foe, n); await sendOut(me, S_.party[j]); } else await sendOut(foe, n); } else await sendOut(foe, n); }
     if (me.b.hp <= 0) { me.sink || await faint(me); if (!alive().length) out = out === 'win' ? 'win' : 'lose'; else if (!out) await sendOut(me, S_.party[await swapMenu(true)]); }
   }
   if (out === 'win') { Sound.play('win'); const c = tamer ? tamer.coins : foes[0].lv * 4 + rnd(0, 6); S_.coins += c; if (tamer) { foe.person = { look: tamer.look, x: far }; await tween(300, t => foe.person.x = far * (1 - ease(t))); await say(`You beat ${tamer.name}!`); if (tamer.lose) await say(tamer.lose, { who: tamer.name }); } await say(`You earned ${c} coins.`, { auto: 700 }); }
@@ -4212,11 +4219,11 @@ async function summitTalk_() {
   await say(F_().aurora ? ['Auroryx dips its horns to you. The light in its mane ripples, like a question.'] : ['Auroryx turns, wild-eyed. Lightning crawls along its horns.', 'It is not angry. You know this look. You have seen it in the mirror, on night one, and night ten, and night thirty.', 'It thinks you have come to take something else away.']);
   if (!await ask(F_().aurora ? 'Ask it to walk with you?' : 'Step closer?')) return;
   const r = await battle({ foes: [makeBeast('auroryx', 29, [12, 12, 12, 12])], boss: true, bg: 'summit' }); if (!F_().aurora && cheated()) return antiCheat(r); if (r === 'lose') return blackout(); await backToWorld();
-  await say(r === 'tamed' ? 'Auroryx lowers its horns until they rest, very lightly, on your shoulder.' : 'Auroryx stops shaking. It breathes out, and the whole sky breathes out with it.');
+  await say(r === 'tamed' ? ['Auroryx lowers its horns until they rest, very lightly, on your shoulder.', 'Then something steps down out of the lights. It has the same horns, and the same mane, but it\'s only as big as the snow can hold. The rest goes back up, to see to the sky.', 'That is how you walk with Auroryx. It gives you a piece of itself, and it trusts you to bring it back.'] : 'Auroryx stops shaking. It breathes out, and the whole sky breathes out with it.');
   if (!F_().aurora) { F_().aurora = 1; await reunion(); await credits(); } saveGame();
 }
 async function credits() {
-  await fadeOut('white', 700); Sound.play('town'); let y = 0; const team = [...S_.party]; const lines = ['The lights came back that night.', '', 'In Fernhollow they danced in the street.', 'Gran set three plates, and filled them all.', 'Juno and Cass sat on the porch till dawn.', 'Vesper walked home to Hollowmere,', 'and looked up.', '', '', 'Your team', ...team.map(b => `${DEX[b.id].name}  Lv ${b.lv}`), '', '', `Beasts tamed: ${Object.keys(S_.tamed).length} of ${Object.keys(DEX).length}`, `Time on the road: ${Math.floor(S_.time / 3600)}h ${Math.floor(S_.time / 60) % 60}m`, '', '', 'Thank you for playing', '', 'BEAST LIGHT'];
+  await fadeOut('white', 700); Sound.play('town'); let y = 0; const team = [...S_.party]; const lines = ['The lights came back that night.', '', 'In Fernhollow they danced in the street.', 'Gran set three plates, and filled them all.', 'Juno and Cass sat on the porch till dawn.', 'Vesper walked home to Hollowmere,', 'and looked up.', '', 'And on the summit, Auroryx', 'counted the lights again.', '', '', 'Your team', ...team.map(b => `${DEX[b.id].name}  Lv ${b.lv}`), '', '', `Beasts tamed: ${Object.keys(S_.tamed).length} of ${Object.keys(DEX).length}`, `Time on the road: ${Math.floor(S_.time / 3600)}h ${Math.floor(S_.time / 60) % 60}m`, '', '', 'Thank you for playing', '', 'BEAST LIGHT'];
   await new Promise(res => { let ok = false; const l = push({ full: true, update() { y += held.a ? 2 : .42; if (y > lines.length * 14 + 30) ok = true; }, key(k) { if (ok && k === 'a') { drop(l); res(); } }, draw(g) { drawSky(g); team.forEach((b, i) => { const c = sprite(b.id, 'mini'); g.drawImage(c, 16 + i * 36, 143 - Math.abs(Math.sin(tick / 14 + i)) * 5); }); g.save(); g.beginPath(); g.rect(-VX, 0, VW, 136); g.clip(); lines.forEach((s, i) => textC(g, s, 120, 140 + i * 14 - Math.min(y, lines.length * 14 - 40), s === 'BEAST LIGHT' || s === 'Your team' ? GOLD : PAPER, INK)); g.restore(); if (ok) textR(g, 'Tap to go home', 232, 164, tick % 40 < 26 ? PAPER : GOLD, INK); } }); fadeIn(700); });
   await fadeOut(); place('town', 6, 9, 'up'); S_.rest = { map: 'home', x: 4, y: 4, out: { map: 'town', x: 6, y: 8 } }; await chapter('home'); await fadeIn(); await say('Fernhollow is still up, and the sky is every color at once. Your mother is inside, putting the kettle on.');
 }
@@ -4225,7 +4232,7 @@ async function credits() {
 let cutS = null;
 function drawCut(g) {
   const c = cutS; g.save(); if (quake && !CALM) g.translate(Math.round(Math.sin(tick * 2.6) * quake), 0); g.drawImage(battleBg(c.bg), -PAD, 0); if (c.aurora) aurora(g, c.aurora); if (c.dark) rect(g, -PAD - 12, 0, W + PAD * 2 + 24, H, `rgba(14,8,34,${c.dark})`);
-  for (const a of c.who || []) { const sy = a.y ?? 122; g.fillStyle = 'rgba(20,14,50,.35)'; g.beginPath(); g.ellipse(a.x, sy, 22 * (a.s || 1), 5, 0, 0, 7); g.fill(); const k = a.c, w = k.width * (a.s || 1), h = k.height * (a.s || 1), X = Math.round(a.x - w / 2), Y = Math.round(sy - h * .93); g.save(); if (a.flip) { g.translate(X * 2 + w, 0); g.scale(-1, 1); } if (a.s && a.s !== 1) g.drawImage(k, X, Y, w, h); else breathe(g, k, X, Y - (c.hot && a.n === c.hot && UI[0]?.dialog && tick % 16 < 5 && !CALM ? 1 : 0), a.x); g.restore(); if (c.hot && a.n && a.n !== c.hot && c.who.some(q => q.n === c.hot) && CAST[a.n]) { g.globalAlpha = .28; g.drawImage(silhouette(k, '#1c1038'), X, Y, w, h); g.globalAlpha = 1; } }
+  for (const a of c.who || []) { const sy = a.y ?? 122; g.fillStyle = 'rgba(20,14,50,.35)'; g.beginPath(); g.ellipse(a.x, sy, a.fly ? 0 : 22 * (a.s || 1), 5, 0, 0, 7); g.fill(); const k = a.c, w = k.width * (a.s || 1), h = k.height * (a.s || 1), X = Math.round(a.x - w / 2), Y = Math.round(sy - h * .93); g.save(); if (a.flip) { g.translate(X * 2 + w, 0); g.scale(-1, 1); } if (a.s && a.s !== 1) g.drawImage(k, X, Y, w, h); else breathe(g, k, X, Y - (c.hot && a.n === c.hot && UI[0]?.dialog && tick % 16 < 5 && !CALM ? 1 : 0), a.x); g.restore(); if (c.hot && a.n && a.n !== c.hot && c.who.some(q => q.n === c.hot) && CAST[a.n]) { g.globalAlpha = .28; g.drawImage(silhouette(k, '#1c1038'), X, Y, w, h); g.globalAlpha = 1; } }
   if (c.lights) for (let i = 0; i < 30; i++) { const q = i * 2.4 + tick / 40, d = (tick * .7 + i * 11) % 120; rect(g, 120 + Math.cos(q) * d, 100 - d * .8 + Math.sin(q) * 14, 2, 2, ['#eafff4', '#74e0c0', '#c0a8ff', '#ffe28a'][i % 4]); }
   c.over?.(g); g.restore();
 }
@@ -4233,7 +4240,7 @@ async function cut(opts, lines, who) { if (scene !== 'cut') { await fadeOut(); c
 async function prologue() {
   const L = LOOK, mum = tamerArt(L.maren), gran = tamerArt(L.elder), mini = sculpt(up4shrink(LOOK.you), { size: 72 }); Sound.play('summit');
   await cut({ bg: 'summit', aurora: 1.6 }, ['Far in the north there is a valley where the sky dances every night.', 'Nobody there owns a beast. You ask one to walk with you. Sometimes it says yes. Sometimes it eats your hat.']);
-  await cut({ bg: 'summit', aurora: 1.6, who: [{ c: sprite('auroryx'), x: 120 }] }, 'The oldest of them is Auroryx. When it runs, the lights run after it.');
+  await cut({ bg: 'summit', aurora: 1.6, who: [{ c: sprite('auroryx'), x: 120 }] }, ['The oldest of them is Auroryx. When it runs, the lights run after it.', 'They say that it lit the first light there ever was, off the end of one horn. And then it lit the moon from that, and the stars, and every lamp in every window.', 'They say that it promised to look after them all. It has never once had a day off.']);
   await tween(1200, t => cutS.dark = t * .72); cutS.aurora = 0; await say('Then one night the lights went out.');
   await cut({ bg: 'meadow', dark: .5, who: [{ c: mum, x: 84 }, { c: mini, x: 146, flip: 1 }] }, ['Hey. Hey, look at me. I\'m only going up to ask it what\'s wrong.', 'Look after Gran. Don\'t let her tell you the goat story. I\'ll be home for supper.'], 'Mother');
   await cut({ bg: 'meadow', dark: .6, who: [{ c: mini, x: 120, flip: 1 }] }, ['That was forty nights ago.', 'Gran has told you the goat story eleven times.']); await fadeOut(); cutS = null; place('home', 4, 4, 'down'); await chapter('town'); await fadeIn(); await say('You wake up. It is nearly noon, and the window is still dark. Something smells like porridge.');
@@ -4257,7 +4264,7 @@ async function journalOld() {
   const n = F_().pages || 0, done = ['town', 'meadow', 'wood', 'ridge', 'summit', 'home'].filter(k => F_()['ch_' + k]); let at = 0;
   for (;;) { const back = push({ full: true, draw(g) { page(g, 'Journal', 'Back'); } }); const i = await choose([...PAGES.slice(0, n).map(p => p[0]), 'The story so far'], { x: 20, y: 26, w: 200, rows: 5, lh: 16, at, frame: g => { panel(g, 3, 108, 234, 66); text(g, 'Next', 13, 115, TEAL); wrap(goal(), 214).forEach((r, j) => text(g, r, 13, 128 + j * 11)); } }); drop(back); if (i < 0) return; at = i; if (i < n) await readPage(i); else await say(done.map(k => CHAPTERS[k][0] + ': ' + RECAP[k])); }
 }
-const RECAP = { town: 'The northern lights went out, and your mother climbed the mountain to ask why. She has not come home.', meadow: 'Bryn opened the first gate. The road beyond it is lined with jars that glow.', wood: 'A band called the Gleaners is bottling light. Their leader, Vesper, comes from a town that never had any.', ridge: 'Every jar hurts Auroryx. Your mother found it, and would not leave it alone.', summit: 'Vesper means to take the last of the light tonight.', home: 'The lights came back. So did she.' };
+const RECAP = { town: 'The northern lights went out, and your mother climbed the mountain to ask why. She has not come home.', meadow: 'Bryn opened the first gate. The road beyond it is lined with jars that glow.', wood: 'A band called the Gleaners is bottling light. Their leader, Vesper, comes from a town that never had any.', ridge: 'Every jar hurts Auroryx. Your mother found it, and would not leave it alone.', summit: 'Vesper means to take the last of the light tonight.', home: 'The lights came back. So did she. But Auroryx keeps on counting them, and it does not like the number.' };
 async function nibRuns() { await say(['Nib runs for the trees, trips, says "I meant to do that", and keeps running.', 'Something has fluttered out of a coat pocket.']); await gotPage(0); }
 async function sorrelPage() { await say(['She left this with me. "For whoever comes looking," she said.', 'Then she described you. Down to the socks. So I don\'t think "whoever" was quite honest.'], { who: 'Warden Sorrel' }); await gotPage(1); }
 async function cassTalk() {
@@ -4277,6 +4284,7 @@ async function reunion() {
   await cut({ bg: 'summit', aurora: 1.6, lights: 1, who: [{ c: ory, x: 176, y: 104 }, { c: mum, x: 118 }] }, 'Someone steps out from behind the great pale flank, one hand still wound in its mane.');
   await cut({ bg: 'summit', aurora: 1.8, lights: 1, who: [{ c: ory, x: 196, y: 100 }, { c: you, x: 60, flip: 1 }, { c: mum, x: 126 }] }, ["It wouldn't let go of me, and I couldn't make it understand. So I stayed. I sang to it. I ran out of songs around night twelve, so I started making them up.", "There's one about soup. It's nine verses long.", "Then I heard boots on the path, and I thought, I know that stomp. That's my scarf. That's my KID.", "Look how tall you've gotten. Look who you brought with you. Oh, come here."], 'Mother');
   await say(['You, too, Vesper. Don\'t look at your shoes. Ask it.'], { who: 'Mother' }); await cut({ bg: 'summit', aurora: 1.8, lights: 1, who: [{ c: tamerArt(LOOK.vesper), x: 76 }, { c: ory, x: 170, y: 108 }] }, ['Me? I... Hello. I\'m sorry. I\'m so sorry.', 'There\'s a town called Hollowmere. It\'s a long way, and it\'s not pretty. But my sister would... Would you? Some night?'], 'Vesper'); await say('Auroryx looks at Vesper for a long moment. Then it lifts its head, and the lights roll south, over the hills, farther than they have ever gone.');
+  await cut({ bg: 'summit', aurora: 1.8, lights: 1, who: [{ c: mum, x: 76 }, { c: ory, x: 170, y: 108 }] }, 'And it goes on looking. Its lips are moving. It looks at every light there is, all the way to the edge of the world, one at a time.'); await say(['It does that. It\'s counting them.', 'It lit every one of them, you know. It worries. It got to the end of the count, on night thirty, and it went back and did it all again.', '...I don\'t think it liked the number.'], { who: 'Mother' });
   await cut({ bg: 'summit', aurora: 2, who: [{ c: you, x: 80, flip: 1 }, { c: mum, x: 142 }] }, ['Well. I did say I\'d be home for supper.', 'I never said which one.'], 'Mother');
 }
 
@@ -4324,7 +4332,7 @@ const CODES = {
   NOLIMIT: () => joins('voidkit', 40),
   THESTRONGEST: () => joins('infinitsune', 70),
   TURNPAGE: () => turnPage(),
-  THEENDS: flip('ends', 'A new tab called Endings is in your menu. It skips to any big ending.', 'The Endings tab is hidden again.'),
+  THEENDS: flip('ends', 'A new tab called Chapters is in your menu. It starts any chapter you like.', 'The Chapters tab is hidden again.'),
   ALLTHELIGHTS: () => { const L = Object.keys(DEX).filter(k => DEX[k].light && DEX[k].root === k && !['noonling', 'duskling', 'dawnling'].includes(k) && !S_.tamed[k]); L.forEach(k => joins(k, 60)); return L.length ? `${L.length} Great Lights came to find you. They fill your team first, then the Lodge.` : 'The Great Lights are already with you.'; },
   SUNNYDAY: () => joins('noonling', 80),
   GOODNIGHT: () => joins('duskling', 80),
@@ -4510,9 +4518,12 @@ async function perform(ops, skipTo = 0) {
     await DO[o.cmd]?.(o, i) ?? (DO[o.cmd] ? 0 : (() => { throw Error('no such order: ' + o.cmd); })());
   }
 }
+// A beast with its light gone out, or with far too much of it: #auroryx:gray, #auroryx:white
+const tones = {};
+function toned(k) { const [id, how] = k.split(':'); if (!how) return sprite(id); return tones[k] ||= (() => { const a = sprite(id), c = mk(a.width, a.height), g = c.g; g.drawImage(a, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), q = d.data; for (let i = 0; i < q.length; i += 4) if (q[i + 3]) { const v = q[i] * .3 + q[i + 1] * .59 + q[i + 2] * .11; if (how === 'gray') { q[i] = v * .72; q[i + 1] = v * .73; q[i + 2] = v * .8; } else { const w = 150 + v * .42; q[i] = Math.min(255, w); q[i + 1] = Math.min(255, w); q[i + 2] = Math.min(255, w * .92 + 16); } } g.putImageData(d, 0, 0); return c; })(); }
 function stageOf(o) { // !cut backdrop | Mother, Marlo<, #wormlit*2, &lamp | dark:.4 aurora:1 lights
   const bg = o.a[0], who = (o.args[0] || '').split(',').map(q => q.trim()).filter(Boolean), f = optsOf(o.args[1]), n = who.length, X = [[], [120], [76, 164], [50, 120, 190], [36, 92, 148, 204], [26, 74, 120, 166, 214]][n];
-  return { bg, dark: +f.dark || 0, aurora: +f.aurora || 0, lights: f.lights, who: who.map((q, i) => { const m = /^([#&]?)([^*<]+?)(?:\*([\d.]+))?(<?)$/.exec(q), [, t, id, s, fl] = m, c = t === '#' ? sprite(id) : t === '&' ? thing_(id).c : id === 'You' ? tamerArt(LOOK.you) : tamerArt(nameLook(id) || (() => { throw Error('nobody called ' + id); })()); return { c, n: id, x: X[i], y: t ? 116 : 122, s: +s || (t === '&' ? 1.4 : 1), flip: (fl === '<') !== (id === 'You' && i === 0 && n > 1) }; }) };
+  return { bg, dark: +f.dark || 0, aurora: +f.aurora || 0, lights: f.lights, who: who.map((q, i) => { const m = /^([#&]?)([^*<]+?)(?:\*([\d.]+))?(<?)$/.exec(q), [, t, id, s, fl] = m, c = t === '#' ? toned(id) : t === '&' ? thing_(id).c : id === 'You' ? tamerArt(LOOK.you) : tamerArt(nameLook(id) || (() => { throw Error('nobody called ' + id); })()); return { c, n: id, x: X[i], y: t ? 116 : 122, s: +s || (t === '&' ? 1.4 : 1), flip: (fl === '<') !== (id === 'You' && i === 0 && n > 1) }; }) };
 }
 async function endCut() { if (scene !== 'cut') return; await fadeOut(); cutS = null; scene = 'world'; Sound.play(songNow()); await fadeIn(); }
 const songNow = () => nightNow() ? (M.room ? 'lullaby' : 'long') : M.song;
@@ -4525,8 +4536,8 @@ const DO = {
   async turn(o) { const f = findNpc(o.a[0]); if (f) f[1].dir = o.a[1]; }, async bang(o) { const f = findNpc(o.a[0]); if (!f) return; Sound.fx('alert'); f[1].bang = 1; await wait(520); f[1].bang = 0; }, async step(o) { const f = findNpc(o.a[0]); if (f) for (let i = 0; i < (+o.a[2] || 1); i++) await step(f[1], o.a[1]); },
   async card(o) { await bigCard(o.a.join(' '), o.args[0] || ''); }, async letter(o) { (S_.mail ||= []).includes(o.key) || S_.mail.push(o.key); Sound.fx('item'); await readLetter(o.key); }, async verse() { await versePage(bk()); }, async join(o) { Sound.fx('tame'); await say(joins(o.a[0], +o.a[1])); },
   async battle(o) { const n = WHO[o.a[0]]; if (!n) throw Error('no trainer ' + o.a[0]); await duel(n); },
-  async legend(o) { const [id, lv] = o.a, opt = optsOf(o.args[0]); const r = await battle({ foes: [makeBeast(id, +lv - Math.min(6, (S_.fell ||= {})[id] || 0), [12, 12, 12, 12])], boss: true, bg: opt.bg || DEX[id].bg || M.bg, song: opt.song, keep: o.args[1] }); if (r === 'lose') { S_.fell[id] = (S_.fell[id] || 0) + 1; await blackout(); throw new Halt(); } lastFight = r === 'tamed' ? 'tamed' : 'won'; await backToWorld(); },
-  async credits() { await longCredits(); }, async hatch(o) { await hatching(o.a[0]); }, async sing(o) { await choir([o.a.join(' '), ...o.args]); }, async mirror(o) { await selfDuel(); }, async save() { saveGame(); }, async lose(o) { await grandLoss(o); },
+  async legend(o) { const [id, lv] = o.a, opt = optsOf(o.args[0]), more = opt.grow ? opt.grow.split(',') : []; const r = await battle({ foes: [id, ...more].map((q, i) => makeBeast(q, +lv + i * 2 - Math.min(more.length ? 10 : 6, ((S_.fell ||= {})[id] || 0) * (more.length ? 2 : 1)), [12, 12, 12, 12])), boss: true, grow: more.length > 0, sky: +opt.sky || 0, rise: o.args[2], bg: opt.bg || DEX[id].bg || M.bg, song: opt.song, keep: o.args[1] }); if (r === 'lose') { S_.fell[id] = (S_.fell[id] || 0) + 1; await blackout(); throw new Halt(); } lastFight = r === 'tamed' ? 'tamed' : 'won'; await backToWorld(); },
+  async credits() { await longCredits(); }, async hatch(o) { await hatching(o.a[0]); }, async sing(o) { await choir([o.a.join(' '), ...o.args]); }, async mirror(o) { await selfDuel(); }, async restore() { await lightsHome(); }, async mine(o) { if (S_.tamed[o.a[0]]) await say(pages(o.args[0])); }, async save() { saveGame(); }, async lose(o) { await grandLoss(o); },
 };
 // A fight that nobody could have won. One after another, everyone you have steps out in front of you.
 async function grandLoss(o) {
@@ -4536,6 +4547,14 @@ async function grandLoss(o) {
     Sound.fx('crit'); await fadeOut('white', 140); cutS.who.splice(1, 1); await fadeIn(260); if (!i) await say(`The big lamp opens. ${DEX[b.id].name} can't see. It sits down in the snow, and it puts its face against your knee.`);
   }
   await say(L.length > 1 ? 'And then there is nobody left to send.' : 'There is nobody else to send.'); Sound.stop();
+}
+// Auroryx runs right around the world, and everywhere it goes the lights come back on.
+async function lightsHome() {
+  const c = sprite('celestoryx'), stops = [['shore', 'The lighthouse opens its eye. All the little boats turn around.'], ['gold', 'The moon goes up over the wheat, as round as a plate.'], ['marsh', 'The foxfire wakes up in the reeds, and pretends that it never went out.'], ['desert', 'Every shadow in the sand gets up, and finds its own feet.'], ['fire', 'Down in the Kettle, somebody turns up the stove.'], ['ice', 'The snow remembers how to glow.'], ['meadow', 'And in Fernhollow, on the porch with the red roof, one small lamp comes on. It was only ever waiting to be asked.']];
+  Sound.play('summit'); for (const [bg, line] of stops) {
+    const a = { c, x: -60, y: 84, fly: 1, flip: 1 }; if (scene === 'cut') await fadeOut('black', 160); cutS = { bg, dark: .82, aurora: 0, who: [a] }; scene = 'cut'; await fadeIn(160); Sound.fx('evolve');
+    await tween(1500, t => { a.x = lerp(-90, 330, t); a.y = 92 - Math.sin(t * Math.PI) * 26; cutS.dark = .82 * (1 - t); cutS.aurora = 1.7 * t; }); cutS.dark = 0; cutS.who = []; cutS.lights = 1; await say(line);
+  }
 }
 // A fight against yourself: the same team, just as strong, led by somebody with your face.
 async function selfDuel() {
@@ -4556,7 +4575,7 @@ async function hatching(id) {
 // The end of the long story: everybody who was in it goes by, underneath the song.
 async function longCredits() {
   Sound.play('last'); await fadeOut(); if (liveEl()) liveEl().textContent = 'Beast Light. The end.'; const names = [...new Set(Object.values(BOOKS).flatMap(b => b.npcs).filter(n => !n.thing && !n.mini && !n.beast).map(n => n.name))], big = ['Mother', 'Gran', 'Vesper', 'Mattie', 'Marlo', 'Meridian', 'Juno', 'Cass', 'Nib', 'Dell', 'Isolde', 'Bryn', 'Sorrel', 'Thane', 'Prime', 'None', 'Lauds', 'Terce'], arts = big.map(n => tamerArt(CAST[n])), team = S_.party.map(b => [sprite(b.id), DEX[b.id].name]);
-  const rows = [['Beast Light', GOLD], null, ['The people'], ...names.map(n => [n]), null, ['The beasts who walked with you', GOLD], ...team.map(t => [t[1]]), null, ['And the dark', GOLD], null, null, ['Good night.'], null, ['Sleep tight.']], tall = rows.length * 13 + 176; let y = 0;
+  const rows = [['Beast Light', GOLD], null, ['The people'], ...names.map(n => [n]), null, ['The beasts who walked with you', GOLD], ...team.map(t => [t[1]]), null, ['The keeper of the lights', GOLD], ['Auroryx'], null, ['And the dark', GOLD], null, null, ['Good night.'], null, ['Sleep tight.']], tall = rows.length * 13 + 176; let y = 0;
   await fadeIn(500); await new Promise(res => { const l = push({ full: true, update() { y += .8; if (y > tall) { drop(l); res(); } }, key(k) { if (k === 'a') y += 26; if (k === 'b' || k === 'start') { drop(l); res(); } }, draw(g) { g.drawImage(battleBg('dawn'), -PAD, 0); rect(g, -VX, 0, VW, H, 'rgba(24,12,44,.5)'); const i = Math.floor(y / 95) % (arts.length + team.length), c = i < arts.length ? arts[i] : team[i - arts.length][0], a = clamp(Math.min(y % 95, 95 - y % 95) / 14, 0, 1); g.globalAlpha = a; g.drawImage(c, 58 - c.width / 2, 142 - c.height); g.globalAlpha = 1; rows.forEach((r, j) => { const q = 176 + j * 13 - y; if (r && q > -12 && q < 176) textC(g, r[0], 164, q, r[1] || PAPER, INK); }); } }); });
   F_().won_all = 1; await fadeOut(); if (scene !== 'cut') await fadeIn();
 }
@@ -4654,7 +4673,7 @@ async function letters() { let at = 0; for (;;) { const L = [...S_.mail].reverse
 async function soFar() { const L = [1, ...Object.keys(BOOKS).map(Number)].filter(n => n < bk() || n === bk()); let at = L.length - 1; for (;;) { const back = push({ full: true, draw(g) { page(g, 'The story so far', 'Back'); } }), i = await choose(L.map(n => n === 1 ? 'Forty dark nights' : BOOKS[n].title), { x: 20, y: 24, w: 200, rows: 9, lh: 15, at }); drop(back); if (i < 0) return; at = i; const n = L[i]; await say(n === 1 ? Object.values(RECAP) : n < bk() ? BOOKS[n].recap : 'This part is still being written. By you. ' + goal()); } }
 async function crestBook() { const all = Array.from({ length: 16 }, (_, i) => i + 1); let sel = 0; await new Promise(res => { const l = push({ full: true, key(k) { const o = sel; if (k === 'a' || k === 'b') { Sound.fx('back'); drop(l); return res(); } sel += { left: -1, right: 1, up: -8, down: 8 }[k] || 0; if (sel < 0 || sel > 15) sel = o; if (o !== sel) Sound.fx('move'); }, draw(g) { page(g, 'Crests', `${crests()} of 16`); taps.push([170, 0, 70, 17, () => key('b')]); all.forEach((n, i) => { const x = 5 + i % 8 * 29, y = 30 + (i >> 3) * 38, has = F_()['crest' + n]; panel(g, x, y, 27, 32, i === sel ? '#ffe2a0' : PAPER, i === sel ? CORAL : INK); if (has) crestArt(g, x + 13.5, y + 16, n); else text(g, '?', x + 11, y + 12, '#c8b48c'); taps.push([x, y, 28, 34, () => { sel = i; Sound.fx('move'); }]); }); const n = all[sel], who = [...Object.values(WHO), ...Object.values(NPCS).flat()].find(q => q.warden === 'crest' + n); panel(g, 4, 114, 232, 34); text(g, F_()['crest' + n] ? crestOf(n) : 'Not won yet', 13, 121); text(g, F_()['crest' + n] ? `From ${who?.name || 'a Warden'}` : 'Some Warden, somewhere, has it on a shelf.', 13, 133, '#8a6a78'); } }); }); }
 const RUMOR = [['thalassor', 'Something in the Clover Meadow lake is humming.'], ['ursylva', 'There is a hill in the hidden glade of Whisperwood. It snores.'], ['phoenara', 'One ember still glows in an old nest on Thunder Ridge.'], ['nocturay', 'There is a patch of sky over the summit with no stars in it.'], ['auroryx', 'Auroryx still walks the summit. Perhaps it would come along?'], ['macelet', 'Something is swinging a very heavy mace, high up on Thunder Ridge.'], ['doomlet', 'Somebody very small has declared a kingdom in the hidden glade of Whisperwood.'], ['voidkit', 'On the summit, snow is falling around something it cannot touch.']];
-function rumors() { const L = RUMOR.filter(([id], i) => !S_.tamed[id] && (i < 5 || LEGENDS.every(l => S_.tamed[l]) && (i < 6 || S_.tamed.macelet))).map(q => q[1]); for (const M_ of Object.values(NPCS)) for (const q of M_) if (q.beast && q.o && q.when()) L.push(`${q.name} is still at ${MAPS[q.home].name}. It might like some company.`); return L.length ? L.slice(0, 6) : ['No rumors today. That is a rumor in itself.']; }
+function rumors() { const L = RUMOR.filter(([id], i) => !S_.tamed[id] && (i < 5 || LEGALLCH.every(l => S_.tamed[l]) && (i < 6 || S_.tamed.macelet))).map(q => q[1]); for (const M_ of Object.values(NPCS)) for (const q of M_) if (q.beast && q.o && q.when()) L.push(`${q.name} is still at ${MAPS[q.home].name}. It might like some company.`); return L.length ? L.slice(0, 6) : ['No rumors today. That is a rumor in itself.']; }
 function taleGoal() { const b = beatNow(); if (b) return b.goal || 'Go on.'; return bk() > LAST ? `Every light is home, and so is everybody else. ${Object.keys(S_.tamed).length} of ${Object.keys(DEX).length} beasts are in your Fieldbook.` : 'The road goes on.'; }
 // Every line in the original valley that asks what comes next now asks the books first.
 goal = () => F_().aurora ? taleGoal() : goalFirst();
@@ -4676,33 +4695,32 @@ async function turnPage() {
   }
   S_.redo = null; const n = bk(); await catchUp(n);
   const t = BOOKS[n]?.beats[0], map = !t ? 'dawnhill' : n === 2 ? 'town' : t.a[0] || S_.map, m = loadMap(map); placeFolk(m); let at_ = null; for (const q of m.room ? ['5,6'] : n === 2 ? ['6,9'] : ['2', '24,22']) { try { at_ = nook(m, ...spotOf(m, q), m.taken || new Set(), { trail: 1 }); break; } catch { /* a town has no trail to stand on */ } }
-  place(map, ...at_, 'down'); syncPos(); S_.rest = m.room ? S_.rest : { map, x: at_[0], y: at_[1] }; turned = 1; return n > LAST ? 'That was the last page. The sun is up, and everybody is home.' : `You turn the page. Book ${n}: ${BOOKS[n].title}. Your team is ready for it.`;
+  place(map, ...at_, 'down'); syncPos(); S_.rest = m.room ? S_.rest : { map, x: at_[0], y: at_[1] }; turned = 1; return n > LAST ? 'That was the last page. The sun is up, and everybody is home.' : `You turn the page. Chapter ${n}: ${BOOKS[n].title}. Your team is ready for it.`;
 }
 
-// ---- the Endings page: every big ending, and the way back to your own place in the story ----
-const ENDS = [[1, '', 'The lights come home'], [2, 'home'], [3, 'home'], [4, 'home'], [5, 'supper'], [6, 'home'], [7, 'home'], [8, 'home'], [9, 'home'], [10, 'late'], [11, 'court'], [12, 'palace'], [13, 'morning'], [14, 'minute'], [15, 'lit'], [16, 'step'], [17, 'window'], [18, 'heart'], [19, 'step19'], [20, 'song20'], [20, 'dawn20', 'The sunrise'], [20, 'home20', 'The very last ending'], [0, '', 'ANTI CHEAT']];
+// ---- the Chapters page: every chapter, and the way back to your own place in the story ----
+const allCh = () => [[1, ''], ...Object.values(BOOKS).map(b => [b.n, b.beats[0].id])]; // every chapter, from its first moment
 const STORY_OPS = ['set', 'unset', 'gone', 'back', 'lamps'], opsOf = t => [...Object.values(t.subs).flat(), ...t.ops], PLACE = ['bk', 'bt', 'map', 'x', 'y', 'dir', 'rest', 'out', 'mail', 'redo', 'flags'];
-async function skipToEnd(n, id) {
+async function toChapter(n, id) {
   if (!S_.mark) S_.mark = JSON.parse(JSON.stringify(Object.fromEntries(PLACE.map(k => [k, S_[k]])))); // your own place, kept until you come back to it
+  if (n === 1) { S_.flags = {}; delete S_.bk; delete S_.bt; S_.redo = null; nightfall = 0; const s = newSave(); S_.out = s.out; S_.rest = s.rest; S_.party.forEach(mend); turned = prologue; return; }
   const f = F_(), at = id ? BOOKS[n].at[id].i : 0; Object.assign(f, { hallIntro: 1, juno1: 1, aurora: 1, crest1: 1, crest2: 1, crest3: 1, won_vesper: 1, won_nib: 1, starter: f.starter || 'kindlit' }); for (const k in CHAPTERS) f['ch_' + k] = 1;
   const all = Object.values(BOOKS); for (const b of all) for (const t of b.beats) for (const o of opsOf(t)) if (STORY_OPS.includes(o.cmd)) delete f[({ gone: 'gone_', back: 'gone_', lamps: 'dark_' }[o.cmd] || '') + o.a[0]]; // start from a clean world, then live the story again, quickly
   for (const k in f) { const m = /^did_(\d+)_(.+)$/.exec(k); if (m && (+m[1] > n || +m[1] === n && BOOKS[n]?.beats.slice(at).some(t => m[2].startsWith(t.id + '_')))) delete f[k]; }
-  for (const b of all) { if (b.n > n || n === 1) break; const L = b.n < n ? b.beats : b.beats.slice(0, at);
+  for (const b of all) { if (b.n > n ) break; const L = b.n < n ? b.beats : b.beats.slice(0, at);
     for (const t of L) for (const o of opsOf(t)) { if (STORY_OPS.includes(o.cmd)) await DO[o.cmd](o); if (o.cmd === 'letter' && !(S_.mail ||= []).includes(o.key)) S_.mail.push(o.key); if (o.cmd === 'join' && !S_.tamed[o.a[0]]) joins(o.a[0], +o.a[1]); if (o.cmd === 'verse') f['verse_' + b.n] = 1; if (o.cmd === 'battle') { const w = WHO[o.a[0]]; f['won_' + w.id] = 1; if (w.warden) f[w.warden] = 1; } }
-    f['title_' + b.n] = 1; for (const q of b.npcs) { if (b.n < n && q.team) f['won_' + q.id] = 1; if (MAPS[q.home]?.houses?.some(h => h.to?.[0] === 'lodge')) f['been_' + q.home] = 1; } }
+    if (b.n < n) f['title_' + b.n] = 1; else delete f['title_' + b.n]; for (const q of b.npcs) { if (b.n < n && q.team) f['won_' + q.id] = 1; if (MAPS[q.home]?.houses?.some(h => h.to?.[0] === 'lodge')) f['been_' + q.home] = 1; } }
   S_.redo = null; nightfall = 0; await catchUp(n);
-  if (n === 1) { S_.bk = 2; S_.bt = 0; turned = async () => { await reunion(); await credits(); saveGame(); }; return; }
   S_.bk = n; S_.bt = at; const t = BOOKS[n].beats[at], map = t.a[0], m = loadMap(map); placeFolk(m); if (map === 'home') { const h = MAPS.homefires.houses.find(h => h.to?.[0] === 'home' || h.id === 'home'), d = loadMap('homefires').houses.find(q => q.id === h.id).door; S_.out = { map: 'homefires', x: d[0], y: d[1] + 1 }; }
   let spot = null; for (const q of m.room ? ['5,6'] : ['sq', '2', '50', '24,22']) { try { spot = nook(m, ...spotOf(m, q), m.taken || new Set(), { trail: 1 }); break; } catch { /* no such spot here */ } }
   place(map, ...spot, 'down'); syncPos(); if (!m.room) S_.rest = { map, x: spot[0], y: spot[1] }; turned = 1;
 }
-function ownPlace() { const was = S_.flags; Object.assign(S_, S_.mark); delete S_.mark; for (const k in was) if (/^item_/.test(k)) S_.flags[k] = was[k]; nightfall = 0; place(S_.map, S_.x, S_.y, S_.dir); turned = 1; }
-async function endsPage() {
+function ownPlace() { const was = S_.flags; for (const k of PLACE) delete S_[k]; Object.assign(S_, S_.mark); delete S_.mark; for (const k in was) if (/^item_/.test(k)) S_.flags[k] = was[k]; nightfall = 0; place(S_.map, S_.x, S_.y, S_.dir); turned = 1; }
+async function chaptersPage() {
   let at = 0; for (;;) {
-    const L = [...(S_.mark ? [{ t: 'Back to my own place', back: 1 }] : []), ...ENDS.map(([n, id, name]) => ({ t: name || BOOKS[n].title, r: !n ? 'Erases save' : name && n > 1 ? '' : String(n), n, id }))], back = push({ full: true, draw(g) { page(g, 'Endings', 'Back'); text(g, 'Pick an ending to skip to.', 14, 163, PAPER, '#0f5450'); } }), i = await choose(L, { x: 14, y: 22, w: 212, rows: 8, lh: 15, at }); drop(back); if (i < 0) return; at = i; const e = L[i];
+    const L = [...(S_.mark ? [{ t: 'Back to my own place', back: 1 }] : []), ...allCh().map(([n, id]) => ({ t: n === 1 ? 'Forty dark nights' : BOOKS[n].title, r: String(n), n, id }))], back = push({ full: true, draw(g) { page(g, 'Chapters', 'Back'); text(g, 'Pick a chapter to play.', 14, 163, PAPER, '#0f5450'); } }), i = await choose(L, { x: 14, y: 22, w: 212, rows: 8, lh: 15, at }); drop(back); if (i < 0) return; at = i; const e = L[i];
     if (e.back) { if (await ask('Go back to where you were before you skipped?')) { ownPlace(); return; } continue; }
-    if (!e.n) { if (await ask('This ending erases your save for real. You start again from nothing. Play it?', 'Play it', 'No way')) { turned = antiCheat; return; } continue; }
-    if (await ask(`Skip to ${e.id && e.n > 1 && !/^(dawn20|home20)$/.test(e.id) ? 'the end of ' : ''}"${e.t}"?${S_.mark ? '' : ' Your own place in the story will be kept.'}`)) { await skipToEnd(e.n, e.id); return; }
+    if (await ask(`Start chapter ${e.n}, "${e.t}"?${S_.mark ? '' : ' Your own place in the story will be kept.'}`)) { await toChapter(e.n, e.id); return; }
   }
 }
 </script>
@@ -4728,7 +4746,7 @@ roam(2, {
 });
 
 BOOK(2, 'Nine Hundred Steps', String.raw`
-recap: Vesper's little sister wrote for help, so you, Mother and Vesper went down the Nine Hundred Steps to Hollowmere, where the lamps were going out by themselves. Behind a bricked-up wall you found a glowworm that had been singing for three hundred years, and nobody had ever asked its name. You asked.
+recap: Vesper's little sister wrote for help, so you, Mother and Vesper went down the Nine Hundred Steps to Hollowmere, where the lamps were going out by themselves. Behind a bricked-up wall you found a glowworm that had been singing for three hundred years, and nobody had ever asked its name. You asked. And Auroryx came all the way south to look at it, because every light in the world was lit from its horns. It was counting them.
 
 == set | enter town | Meet Mother and Vesper by the south gate of Fernhollow.
 !cut meadow | Mother, You, Vesper<
@@ -4934,6 +4952,15 @@ Marlo: West road next! Salt air, big sky, seagulls with no manners. I'll be ther
 Mattie: The lamps went out here on the night the coach came in.
 Marlo: Did they? What bad luck!
 Mattie: Mm. / I'm not saying anything. I'm just writing it down.
+!cut night | #auroryx*1.2 | aurora:1.6 lights
+* That night there's green over Hollowmere. It's the first time ever. Nine hundred people stand at the bottom of the Steps with their heads back, and nobody can think of a thing to say.
+* And right up at the top, on the very last step, there's Auroryx. It isn't dancing. It's looking past you all, at the hole in the ground where the glowworm lives.
+!cut night | #auroryx, Mattie, Vesper< | aurora:1.4
+Mattie: It says that the worm's one of its. / It lit it. It lit ALL of them. The first one was off the end of its horn, and it lit the next one off that, and it promised that it'd look after them. It'd only turned its back for three hundred years.
+Vesper: It is telling you this?
+Mattie: No. It's counting. / I just happened to be standing near.
+* It gets to the end. It shakes its head, and it starts again. And then it goes, all at once, over the hills to the west, as if it had heard something fall.
+!end
 
 @duchess | Duchess | town 12,18 | ~ | until:gran thing:goat
 ~ The goat looks at you the way the sea looks at a sandcastle.
@@ -5121,7 +5148,7 @@ roam(3, {
 });
 
 BOOK(3, 'The Lighthouse That Left', String.raw`
-recap: In Saltwick, the lighthouse had stood up and walked away. You followed it into the fog and found Ingrid, who had been lost for eleven years. She had kept a lamp lit so that Orla could find her, and Orla had kept a lamp lit so that Ingrid could come home. Each of them thought that the other one was a star.
+recap: In Saltwick, the lighthouse had stood up and walked away. You followed it into the fog and found Ingrid, who had been lost for eleven years. She had kept a lamp lit so that Orla could find her, and Orla had kept a lamp lit so that Ingrid could come home. Each of them thought that the other one was a star. Auroryx was glad. But part of its mane has gone gray, and that means there's a light gone out that nobody's found.
 
 == sea | enter saltroad | Take the west tunnel out of Hollowmere, to the sea.
 !cut shore | Vesper, Mattie, Mother
@@ -5294,6 +5321,15 @@ Marlo: Well! That's a happy ending. Good. It's lucky that somebody went and look
 * You read it twice. Mattie reads it over your elbow, once, and copies out one line.
 Mattie: The dark says that it's wet next. / I said, "Wetter than this?" And it laughed. I've never heard it laugh before. It's rather nice.
 Marlo: The tide caves! North of town. I'll see you down there. I expect the coach floats!
+!cut shore | #auroryx*1.2 | dark:.35 aurora:1.2
+* You see it from the sea wall, after supper. Auroryx is standing on the water, a long way out. It doesn't sink. It's got its nose right up against the lighthouse glass, like a cow with a calf.
+!cut shore | Mattie, #auroryx | dark:.35 aurora:.8
+Mattie: That's another one that it lit. That's the third one. / It's come to say well done.
+* It turns its head. And there's a bit of its mane, just behind the ear, that isn't green any more. It's gone gray, like the end of a match.
+Mattie: Oh. / It's got one light in it for every light that there is. So when one of them goes out, then that bit goes out, too.
+Mother: But we've got this one back!
+Mattie: Yes. / That isn't the one.
+!end
 
 @orla | Keeper Orla | saltwick sq,1 | white c blue cream navy bun coat calm old | until:ingrid
 ~ I'll just stand here, if it's all the same to you. Somebody ought to be a bit lighthousey.
@@ -5458,7 +5494,7 @@ roam(4, {
 });
 
 BOOK(4, 'The Drowned Bell', String.raw`
-recap: Tollwater sank a hundred years ago, and nobody who lived there would admit it. You met Captain Prime of the Noon Court, a very sincere knight who had walked there along the bottom. Down in the Bell Deep you found the whale who had swallowed the town's bell, so that every lost boat would have something to steer by.
+recap: Tollwater sank a hundred years ago, and nobody who lived there would admit it. You met Captain Prime of the Noon Court, a very sincere knight who had walked there along the bottom. Down in the Bell Deep you found the whale who had swallowed the town's bell, so that every lost boat would have something to steer by. Old Tolliver remembered Auroryx. It once lit every window in the street, so that people could climb out.
 
 == caves | enter tidecave | Go north out of Saltwick. The tide caves have emptied, for now.
 * The caves are cold, blue and dripping. At the back of them there is a pool, and at the bottom of the pool there is a street.
@@ -5635,6 +5671,14 @@ Mother: What's in the drawer? / She never told me that there was anything in a d
 Mattie: "In her mouth, she had." Had what?
 * Outside, one by one, the lamps go out along the street. Nobody in Tollwater minds. They've got a whale.
 Marlo: Up the river stair next, east of town, and out into the sun! Harvest country! I hope you're hungry. They've got a table there that goes on until TEATIME.
+!cut sea | #auroryx*1.2 | aurora:1 dark:.2
+* You wouldn't think that the northern lights could get to the bottom of the sea. But they come down through the water that night, all wobbly, and there's Auroryx, walking along the drowned street with its mane floating up behind it.
+* It puts its ear against the bell. It listens for a long time.
+!cut sea | Tolliver, #auroryx | aurora:1 dark:.2
+Tolliver: I know that beast. It was here the night that the sea came in. It ran up and down this street, and it lit every window, so that people could see to climb out. / It never got a thank-you. I said to my wife, "Somebody ought to thank that goat."
+* He takes off his hat. "Thank you," he says.
+* Auroryx doesn't seem to know what to do. It goes a bit pink. Then it looks at its own side, where there's another gray patch, and it's off up the river as fast as it can go.
+!end
 
 @tolliver | Tolliver | drowned 10,15 | white c blue bone navy short vest calm old beard | from:town until:lodge
 ~ Barometer's fallen. It's fallen off the wall. It keeps floating away.
@@ -5788,7 +5832,7 @@ roam(5, {
 });
 
 BOOK(5, 'The Longest Table', String.raw`
-recap: In harvest country the moon would not come up, and two thousand people could not start their supper. You met Meridian, the Regent of Highnoon, who was kind and funny, and wants there to be no more night, for anybody, ever. The moon's own hare was too frightened to jump alone. So the whole town climbed the hill, and jumped with it.
+recap: In harvest country the moon would not come up, and two thousand people could not start their supper. You met Meridian, the Regent of Highnoon, who was kind and funny, and wants there to be no more night, for anybody, ever. The moon's own hare was too frightened to jump alone. So the whole town climbed the hill, and jumped with it. Auroryx is getting tired. It never sleeps, in case it loses one. And nobody's ever asked who looks after it.
 
 == stair | enter goldroad | Climb the river stair out of Tollwater, into the sun.
 !cut gold | Vesper, Mother, Mattie
@@ -5974,6 +6018,15 @@ Marlo: I had such a nice evening. I sat in the best chair! It was right by the..
 Mattie: Marlo, what color was your hair, when you were little?
 Marlo: Same as now! Red as a post box! Old Hob used to say that he could've warmed his hands on it. / Why?
 Mattie: No reason. / I'm just writing it down.
+!cut gold | #auroryx*1.2 | aurora:1.4 lights
+* Out in the stubble, underneath the moon, Auroryx is running. It goes all the way around the field, and then it goes around again. And the moon goes with it, like a dog on a lead.
+Harrow: My gran used to say that it takes the moon out for a walk. We all thought that she'd been at the cider.
+!cut gold | Mother, #auroryx | aurora:1.4
+* Then it stumbles. It's only the once. It stands there with its head down, and its sides going in and out. Mother's over the fence before anybody's seen her move.
+Mother: You're not sleeping, are you? / No. I know. You think that if you shut your eyes, then you'll lose one.
+* It puts its nose into her neck. It's gray all down one leg.
+Mother: Who looks after YOU, then? Hmm? / Who's counting you?
+!end
 
 @crumpet | General Crumpet | goldroad 46r | ginger b orange cream brown bun vest point apron:cream | from:stair until:town
 ~ Fire at will! / Which one's Will?
@@ -6141,7 +6194,7 @@ roam(6, {
 });
 
 BOOK(6, 'Lost and Found', String.raw`
-recap: In the marsh there was a whole town of people who had only stopped for one night, years ago, and were still waiting to be fetched. Everybody had been taught to run away from the light on the mire. You followed it. It was a badger, who had been trying to show people the way home for three hundred years.
+recap: In the marsh there was a whole town of people who had only stopped for one night, years ago, and were still waiting to be fetched. Everybody had been taught to run away from the light on the mire. You followed it. It was a badger, who had been trying to show people the way home for three hundred years. Auroryx has lost something, too. Once, a long time ago, somebody made a very small sun, and Auroryx got there too late.
 
 == reeds | enter reedway | Take the east road out of Longtable, down into the reeds.
 !cut marsh | Nib, Vesper, Mattie
@@ -6344,6 +6397,15 @@ Marlo: Hmm? What won't?
 Mattie: Nothing. / It was kind, Marlo. It was a really kind thing to do.
 !letter Delivered by frog | Dear you, / They say that you are in the marsh, and that you have been following strange lights. I read that bit out loud to your chair. / I taught your mother that rhyme, and my mother taught me. I've been turning it over all morning. I never did meet anybody that it happened to. / I'll tell you something else that I have never told your mother. On the morning after the ninth night, the oil had all gone, and I hadn't got one lamp left. So I went out to look for my goat in the pitch black, in the snow, with my hands in front of me. I have never been so far from a light in my life. / And I wasn't lonely. That's all. I ought to have been, and I wasn't. I had the oddest feeling that somebody was holding the gate. / I expect that it was the goat. / Dry socks! | Love, Gran
 Marlo: East next! Out into the dunes! There's a city there that gets up and moves, every single day, so that it can stay in the shade. I'll never find it. / I know! I'll leave my lamp on, and it can find ME!
+!cut marsh | Dell, #auroryx | aurora:1 dark:.3
+* There's one more customer at the Lost Property Office. It's had to put its horns in sideways.
+Dell: Name? / Right. And what is it that you've lost?
+* Auroryx breathes on the counter. It draws in the steam with the end of its nose. It's a circle, with little lines coming out of it, all the way around. It's a sun.
+Dell: Big, or small?
+* It thinks about it. It holds its hoof up, about as high as a six-year-old child.
+Mattie: It says that it was new. It says that somebody MADE one, once, and it was so little, and it was so frightened. And it heard it crying, and it ran and ran. But by the time that it got there, it was too late. / It's never told anybody. It thinks that's when it started going gray.
+Dell: ...I'll put it down as "still looking".
+!end
 
 @nibsix | Nib | reedway 22 | Nib | from:reeds
 ~ If anyone asks, that's north. And so is that. It's a very big north, round here.
@@ -6528,7 +6590,7 @@ roam(7, {
 });
 
 BOOK(7, 'The City of Shadows', String.raw`
-recap: Out in the desert, the Noon Court had hung up a lamp so bright that nobody had a shadow any more. Without a shadow, nobody could rest. You beat Captain Prime in an honorable duel, and you answered some truly terrible riddles. Then somebody opened the lamp, and all of the shadows came home. It was five past twelve at last.
+recap: Out in the desert, the Noon Court had hung up a lamp so bright that nobody had a shadow any more. Without a shadow, nobody could rest. You beat Captain Prime in an honorable duel, and you answered some truly terrible riddles. Then somebody opened the lamp, and all of the shadows came home. It was five past twelve at last. In Umbrel you saw Auroryx's shadow. It was a hundred times too big. There's something in there that it's holding in.
 
 == dunes | enter duneway | Go east out of Lost-and-Found, where the reeds turn into sand.
 !cut desert | Vesper, Mattie, Mother
@@ -6743,6 +6805,14 @@ Marlo: Did you see those two? They've been sitting there for three hours. They h
 Mother: The GOAT ate it. / The goat ATE the end of the GOAT STORY!
 * It is quite some time before anybody can speak.
 Marlo: Up the mountain, next! Did I ever tell you, Old Hob learned to cook up there? He took me, once, when I was tiny. I can't have been here a year. I don't remember anything about it. / Well. I remember somebody ENORMOUS, crying into a saucepan.
+!cut desert | #auroryx, Sill< | aurora:1.2
+* Auroryx is standing in the square, in the very last of the sun. Everybody in Umbrel's stopped to look. They aren't looking at the oryx. They're looking at its shadow.
+* It goes right across the square. It goes up the wall. It goes over the roofs, and out across the dunes, and it's got horns like two mountains. It doesn't match. It's a hundred times too big.
+Sill: A shadow is what you are, when you are not being careful. / That one is very careful. It holds itself in, all of the time. It has got a great deal more light in there than it ever lets anybody see.
+Vesper: And if it should stop being careful?
+Sill: Then I should like to be standing behind somebody that it trusts.
+* Sill's looking at you. Auroryx is, too.
+!end
 
 @dinger | Dinger | umbrel 13,20 | ~cap vest | from:dunes
 ~ I ring the gong. "HOUR!" That's the job. It's been twelve o'clock for nine days. I'm supposed to do it twelve times. I've done it two hundred and sixteen. I just want to lie DOWN.
@@ -6916,7 +6986,7 @@ roam(8, {
 });
 
 BOOK(8, 'The Mountain\'s Kitchen', String.raw`
-recap: On top of a mountain there was a dragon called Chef Bellows, who had cooked for everybody for six hundred years, and could no longer taste anything. Nobody had dared to tell her. Cass did, and then he gave her some burnt toast. It was the first thing that anybody had ever made for her, and it made her cry.
+recap: On top of a mountain there was a dragon called Chef Bellows, who had cooked for everybody for six hundred years, and could no longer taste anything. Nobody had dared to tell her. Cass did, and then he gave her some burnt toast. It was the first thing that anybody had ever made for her, and it made her cry. Auroryx has been giving its own light away, to every lamp that goes out. There isn't very much left.
 
 == cinder | enter cinderpath | Take the east road out of Umbrel, and up the mountain.
 !cut fire | Mother, Vesper, Mattie
@@ -7101,6 +7171,14 @@ Mother: Eat your soup.
 !letter No goat this time | Dear you, / So you are at the Kettle. I have thought about that soup every winter for sixty years. Bring me some in a jar. / I have shut the goat in the yard. I have a full bottle of ink, and a long evening, and nobody here but me. So. / On the ninth night, out of the snow, came my goat Duchess, all by herself, and as dry as toast. And in her mouth, she had a / There's somebody at the door. / It was Wynn. She wanted to know if fish ever sleep. We had cocoa. Then she wanted to know if they KNOW that they're asleep. / I've quite forgotten what I was telling you. It can't have been important. / Eat something plain. | Love, Gran
 Mother: She had a WHAT? / I'm going to go home, and I'm going to sit on that woman until she tells me.
 Marlo: Next stop's the Library! It's down through the rust woods, where it's always autumn. They've got every book there that nobody ever finished! / I've got one in there myself. I got as far as "Once".
+!cut fire | Bellows, #auroryx | aurora:.8 dark:.2
+* When you go to say goodbye, there's somebody lying down in front of the big oven. It's Auroryx. It's got its legs all folded up under it, and it's shivering.
+Bellows: It is FREEZING, poor creature! It has been giving it away! I have watched it! A stove goes out, and it breathes on it! A candle goes out, and it breathes on that! It has not kept back ONE CRUMB for itself!
+: I know this illness. All of the best cooks have it. They feed nine hundred, and then they eat a cold potato, standing up.
+* He puts a bowl of soup down, by its nose. Auroryx looks at it. It looks at him. It pushes it across the floor to you.
+Bellows: You SEE? / No. NO. You will EAT it. I shall STAND here.
+* It takes him twenty minutes. But it eats it all.
+!end
 
 @dell8 | Dell | cinderpath 44l | Dell | from:critic until:town
 ~ I gave a restaurant one star, once, because the forks were smug. They sent me flowers.
@@ -7273,7 +7351,7 @@ roam(9, {
 });
 
 BOOK(9, 'The Library of Unfinished Things', String.raw`
-recap: In the Library, somebody was taking the last page out of all the books. It was the candle, who has sat up with every child who ever begged for one more page, and who was afraid of being blown out at the end. You found out that Nooning is the old name for Highnoon. Vesper worked out who Marlo is, and shouted it. Everyone else already knew.
+recap: In the Library, somebody was taking the last page out of all the books. It was the candle, who has sat up with every child who ever begged for one more page, and who was afraid of being blown out at the end. You found out that Nooning is the old name for Highnoon. Vesper worked out who Marlo is, and shouted it. Everyone else already knew. And there was one more last page. It said that if all the lights are ever let loose, Auroryx will take them all into itself, and forget who it is. And then somebody will have to stand in front of it until it remembers.
 
 == rust | enter rustwood | Take the east road down out of the Kettle, into the rust woods.
 !cut autumn | Vesper, Mother, Mattie
@@ -7471,6 +7549,15 @@ Marlo: There's a letter come for you! It was up at the Library. They'd got it fi
 !letter Filed under: Unfinished | Dear you, / They tell me that this is where a letter goes if you don't end it. So I expect that you will get this one. / On the ninth night, out of the snow, my goat Duchess came home. She was as dry as toast. And in her mouth she had / and in her mouth she had / I find that I can't write it down. It isn't the goat, this time. There is nobody at the door. I've been carrying the end of that sentence around for thirty years, and I have been so glad, every time that somebody knocked. / It's such a small thing. It would fit in a teacup. I went up and had another look at it. I've washed it. I don't know why I washed it. / Somebody must have made it. That's what I think about. Somebody sat by a fire, and counted the stitches. | 
 * There isn't any "Love, Gran". There is only a gap, where it ought to be.
 Marlo: North, next! Up on to the plains! There's a train there that only runs at NIGHT! I've always wanted to have a go on the whistle!
+!cut library | Folio, Mattie, Vesper< | dark:.25
+Folio: Before you go! We were putting the last pages back, and we found THIS one. It belongs to a very old book. It's called "The Keeper."
+: "And if ever the lights are all let loose at once, with nobody to hold them, then the Keeper will take them all into itself, to keep them safe. / And it will be too much. It will forget its own name, and it will forget its friends. And it will be the brightest and the most terrible thing that there has ever been."
+Vesper: That is not a very nice ending.
+Folio: It isn't the ending. There's one more line. It's been rubbed out, and written in, and rubbed out again. / "Then somebody will have to stand in front of it, and not run away, until it remembers."
+Mattie: Who?
+Folio: It doesn't say. / They're all called "Unfinished" because nobody's DONE them yet.
+* When you go outside there's a green light on the roof of the Library. It's been reading over your shoulder.
+!end
 
 @odell9 | Odell | rustwood 52l | Odell | from:rust until:home
 ~ Don't tell me who did it! / Do you know who did it? / Don't TELL me!
@@ -7643,7 +7730,7 @@ roam(10, {
 });
 
 BOOK(10, 'The Night Train', String.raw`
-recap: The Night Train wouldn't run, because there wasn't any night. Then all the lamps went out, and three hundred people cheered, and nobody had ever cheered for the dark before. On board, somebody opened a whole crate of stolen lights. It was everybody. They had each let out just one. And the engine had asked for two things all along. The second one was an evening off, and an apple.
+recap: The Night Train wouldn't run, because there wasn't any night. Then all the lamps went out, and three hundred people cheered, and nobody had ever cheered for the dark before. On board, somebody opened a whole crate of stolen lights. It was everybody. They had each let out just one. And the engine had asked for two things all along. The second one was an evening off, and an apple. But there's only one light left that's big enough for Meridian's sum. It's the one that belongs to Auroryx.
 
 == storm | enter stormline | Take the north road out of the Library, and up on to the plains.
 !cut rail | Mother, Mattie, Vesper<
@@ -7952,7 +8039,7 @@ Marlo: Did you HEAR me? I did the WHISTLE! I did it the whole of the way! They'v
 !letter From Juno | HELLO. / GRAN ASKED ME TO WRITE TO YOU BECAUSE SHE'S GOT A SORE HAND. SHE HASN'T. SHE KEEPS ON SITTING DOWN WITH A PEN AND THEN GETTING UP AGAIN. / SHE HAS BEEN UP TO LOOK IN THAT DRAWER SIX TIMES TODAY. I SAID WHAT'S IN IT. SHE SAID "NOTHING". THEN SHE SAID "NONE OF YOUR BUSINESS". IT CAN'T BE BOTH. / LAST NIGHT A LADY ON THE RADIO SAID GOOD NIGHT. WE WERE ALL IN THE HALL HAVING THIRD SUPPER. AND THE WHOLE VALLEY SAID IT BACK. BRYN SAID IT TO A ROCK. / I THINK THAT GRAN WAS CRYING BUT SHE SAID IT WAS THE ONIONS. WE WERE HAVING PUDDING. | FROM JUNO, THE LOUD ONE
 * Doctor Terce is sitting on a suitcase, all on his own. He is doing a sum on the back of the swan. He does it again. Then he turns it over, and does it on the other side.
 Terce: That was the last of the little ones. There aren't any more. And the big ones all keep getting BETTER. / So it's no good. She'd never do it, now. Unless there was just the one. If it was as big as all the rest of them put together. And there's only... there's only one that's...
-* He looks up. So does everybody. To the north, above the mountains, the whole of the sky is green. It's dancing.
+* He looks up. So does everybody. To the north, on top of the highest mountain, there's something very small, with two long horns. It's Auroryx. And above it the whole of the sky is green, and dancing.
 Terce: Oh, dear. / I do wish that I hadn't said that out LOUD.
 Mother: That's MINE. / I mean, it isn't MINE. It's only come down to see where I've got to. It worries.
 * Lauds comes out of the radio room. She's got a piece of paper in her hand. She isn't smiling, and it makes her look about ten.
@@ -8141,7 +8228,7 @@ roam(11, {
 });
 
 BOOK(11, 'The Quiet Ice', String.raw`
-recap: Up in Hushing it's so cold that words freeze as soon as you say them. People carry them home, and thaw them out by the stove. Out on the ice you found hundreds of the same word, thirty years old. It was Meridian, shouting for Wick. You took the nicest things that anybody could think of to a tired old bear, and the whole valley lit up. Then the Regent came for the green light. Mother wouldn't let go of it. So it took her, too.
+recap: Up in Hushing it's so cold that words freeze as soon as you say them. People carry them home, and thaw them out by the stove. Out on the ice you found hundreds of the same word, thirty years old. It was Meridian, shouting for Wick. You took the nicest things that anybody could think of to a tired old bear, and the whole valley lit up. Then the Regent came for Auroryx, and for all of its light. It could have fought her. It gave itself up, so that she'd turn the big lamp off you. And Mother wouldn't let go of it. So it took her, too.
 
 == pass | enter hushpass | Go up into the snow, over the Hushing Pass.
 !cut ice | Vesper, Mother, Mattie<
@@ -8291,13 +8378,14 @@ Vesper: "Eleven is snow, when the moon has gone out." / I have been taking those
 == light | light glowlar | It would like to go for a walk, and collect some more. See if it'll come with you.
 
 == court | now glowfield | Wait. What's that, in the sky?
-!cut ice | Mattie, Mother, Vesper< | aurora:2 lights
+!cut ice | Mother, #auroryx*1.1 | aurora:2 lights
 * And then everything goes green.
-* It comes down out of the sky, all of it, like somebody shaking out a sheet. It has left the oryx asleep on the mountain, and it's come by itself. It goes once around the valley. Then it comes up behind Mother, and puts whatever it has for a chin on the top of her head.
+* It comes down out of the sky, all of it, like somebody shaking out a sheet. And Auroryx comes down in the middle of it, one step at a time, as if there were stairs. It goes once around the valley. It's thin, and it's nearly half gray. Then it comes up behind Mother, and puts its chin on the top of her head.
 Mother: There you are. You great soft THING. I told you. I said that I'd be back by the spring. / It used to do this, up there. It got worried if I went behind a rock.
 !wait 900
 * And then, over the top of the hill, come the lamps.
 !cut ice | Prime, Terce, Meridian, None<, Lauds< | aurora:1.4
+* Auroryx gets in front of you all. It puts its horns down.
 * There are nineteen of them, on a long white sledge. It's so bright that the snow stops glowing. I think it's shy.
 * Captain Prime won't look at you. Nobody will. Not even None.
 Meridian: Hello, dears. / Oh, you've gone BLUE. Somebody find them a blanket. Lauds, there's a love.
@@ -8332,10 +8420,16 @@ Meridian: Oh. / I'd forgotten that I ever sounded like that.
 * She has turned around before you can even blink. She's got both of her hands around the flame. And you can see that that's the end of it. She has been turning around for thirty years.
 Meridian: Quickly, please, Doctor. While it's still.
 !lose ice
+!cut ice | #auroryx, Mattie, Meridian< | aurora:1.6 lights
+* There isn't anybody left standing up but Auroryx. It could knock that sledge right off the hill. You can see it think about it.
+* It looks at your beasts, sitting down in the snow. It looks at you. It looks at the big lamp, pointing straight at the lot of you. And it lifts its horns up out of the way.
+Mattie: No. No, DON'T. / It says, "If I come, will you turn that off?"
+Meridian: ...Yes, dear. Of course I will.
+* And she does. She keeps her promises. That's what's so awful.
 !cut ice | Terce, Prime, Mother, Meridian< | aurora:1.6 lights
-Terce: The sum comes out, now. It comes out EXACTLY. I've checked it, and I've checked it. I was so hoping that it wouldn't.
+Terce: It's lit every light that there is. So it's as big as all of them put together. The sum comes out, now. It comes out EXACTLY. I've checked it, and I've checked it. I was so hoping that it wouldn't.
 Prime: I told her that it was me. About the jars. She thanked me for being honest. She said that I was KIND. / I wish that she had shouted.
-* The green light starts to go. It goes a bit at a time, like a scarf being pulled through a keyhole. It isn't fighting. It's holding on to Mother. And Mother is holding on to it.
+* Auroryx starts to go. It goes into the light, and the light goes into the jar, a bit at a time, like a scarf being pulled through a keyhole. It isn't fighting. But it's holding on to Mother. And Mother is holding on to it.
 Meridian: You've got to let go of it, dear.
 Mother: No.
 Meridian: It'll take you as well.
@@ -8350,7 +8444,7 @@ Mother: Hey. Hey, look at me. / I'll be home for supper.
 !set lightsTaken
 !flash
 !cut ice | Vesper, You, Mattie< | dark:.72
-* And then there isn't any green. There aren't any lamps. There isn't anybody there.
+* And then there isn't any Auroryx. There isn't any green. There aren't any lamps. There isn't anybody there.
 !wait 1500
 * Something drops into the snow, in front of your boots. It's about as long as your finger. You pick it up, and you turn it over. "I'll be home for supper."
 !go hushing sq down
@@ -8537,7 +8631,7 @@ roam(12, {
 });
 
 BOOK(12, 'High Noon', String.raw`
-recap: Highnoon is the brightest, kindest city in the world, and nobody there has been to bed for years. They're all tired. They all think that they're the only one. And nobody has told the Regent, because they don't like to upset her. Mother's up on the terraces, with one arm in a jar, holding on to the green light. You couldn't bring her home for supper, so you took her supper to her. And then somebody sent you a message, on a piece of very burned toast.
+recap: Highnoon is the brightest, kindest city in the world, and nobody there has been to bed for years. They're all tired. They all think that they're the only one. And nobody has told the Regent, because they don't like to upset her. Mother's up on the terraces, with one arm in a jar, holding on to Auroryx. You couldn't bring her home for supper, so you took her supper to her. And then somebody sent you a message, on a piece of very burned toast.
 
 == road | enter noongate | Take the White Road north, to Highnoon.
 !cut noon | Mattie, Vesper<
@@ -8663,7 +8757,7 @@ Miss Beam: I'm a bit deaf on this side.
 
 == terraces | enter terraces | Mother's up on the terraces, to the east. Don't tip the bowl.
 * It's a garden, with fountains. It's full of sunflowers, and they don't know which way to look. There's a sun on every side. They've all got stiff necks.
-* There's a jar standing in the middle. It's as tall as a house. The whole of the northern lights is in it, folded up small, and going slowly around and around, like somebody who can't get comfortable.
+* There's a jar standing in the middle. It's as tall as a house. Auroryx is in there, with the whole of the northern lights, all folded up small. It's going slowly around and around, like somebody who can't get comfortable. You can see one horn, and then a hoof, and then one very tired eye.
 * And there's a person sitting on the grass, with her back against the glass.
 
 == supper | talk mum12 | Go to her.
@@ -8685,7 +8779,8 @@ Mother: Nobody does, here. I've tried. I shut my eyes, and it's all red. It's li
 : SHE doesn't, either. She brings me my breakfast herself, on a tray. She cuts the toast into soldiers. Then she sits down on the grass, and we talk. We do a year each. I tell her about when you were four, and you tried to post yourself to the moon. And she tells me about when Wick was four. / We've got as far as six.
 !wait 700
 : And after that there isn't any more, on her side. So I've been doing two.
-* The green light goes around once, and leans on her shoulder from the inside.
+* Auroryx goes around once, and leans on her shoulder from the inside. It looks out at you through the glass. Its lips are moving.
+Mattie: It's still COUNTING. / It's worried about them. There's nobody out there to look after them, while it's in here.
 Mother: I was going to HATE her, kid. I had it all planned. / She's made it really difficult.
 !end
 
@@ -9146,6 +9241,8 @@ Mattie: Hello. / I've brought your bit back. Everybody said that it was lovely.
 Mattie: Ves.
 Vesper: I know. I see it.
 * There isn't a cloud. There isn't a moon. It's as clear as a bell. And there's nothing there.
+Mattie: Auroryx lit all of those. It took it a thousand years. / If it could see this, I think that it would break its heart.
+* A long way down the hill, in Highnoon, there's a very small green light. It's going around and around in a jar. It's going a lot faster than it was.
 Mattie: Somebody's picked them all up.
 !end
 
@@ -9295,7 +9392,7 @@ roam(14, {
 });
 
 BOOK(14, 'The Stars in the Drawer', String.raw`
-recap: All of the stars had gone. Warden Parallax kept them in a drawer, on four thousand little cards, so that nobody would forget. But nobody had taken them. It was only that somebody had left the lamps on. You read Meridian's old notebook. It was her own little sun that stopped the mornings, and made the Long Night, and she doesn't know. And on the very last page there's something in crayon that she's never seen. The dark stood up, and it held out its coat, and it gave everybody one minute. Captain Prime saw a star. And then the lamps began to move.
+recap: All of the stars had gone. Warden Parallax kept them in a drawer, on four thousand little cards, so that nobody would forget. But nobody had taken them. It was only that somebody had left the lamps on. You read Meridian's old notebook. It was her own little sun that stopped the mornings, and made the Long Night, and she doesn't know. And on the very last page there's something in crayon that she's never seen. The dark stood up, and it held out its coat, and it gave everybody one minute. Captain Prime saw a star. And then the lamps began to move. And the biggest stars of all were in the shape of Auroryx, with a gap where its heart ought to be.
 
 == hill | enter starpath | Climb the Star Path, to the Observatory.
 !cut dark | Mattie, Vesper<
@@ -9458,6 +9555,10 @@ Vesper: I have been asked that once before. I did not know, then. / Nobody dropp
 Mattie: That's enough. That was really good. You can sit down now.
 !flash
 !cut dark | Prime, Vesper<, Mattie<
+Mattie: LOOK. There. Right in the middle.
+* It takes you a while. And then you can't see how you ever missed it. It's got two long horns, and a mane that goes halfway across the sky. It's the biggest one up there. All of the others start at the end of its nose.
+Parallax: The Keeper! I'd forgotten the KEEPER! / Oh, but there's one of its stars missing. There, where the heart would be. There's only a gap.
+Mattie: It isn't missing. / She's got it in a JAR.
 * And it's all white again.
 * Everybody claps. It goes on for ages. You can't see who it's for. It's somewhere behind the coal shed, with its coat over its head.
 Prime: I have stood on a box, and I have told CHILDREN that there is nothing out there. / I thought that we were keeping something out.
@@ -9626,7 +9727,7 @@ roam(15, {
 });
 
 BOOK(15, 'The Second Sun', String.raw`
-recap: They lit it a day early. You climbed nine hundred steps, past some of the people who had once pretended to be Wick, because they had needed a bed. At the top everybody finally told Meridian the truth, and they did it all at once. She very nearly stopped. And then a lamp flickered, and her hand did it all on its own. The Second Sun came up. It was beautiful. It was also about one minute old, and nobody had asked it. It started to cry. It took a great big breath, and it breathed in every light in the world. The tower broke. You fell, all the way down. And something very big, and very soft, caught you.
+recap: They lit it a day early. You climbed nine hundred steps, past some of the people who had once pretended to be Wick, because they had needed a bed. At the top everybody finally told Meridian the truth, and they did it all at once. She very nearly stopped. And then a lamp flickered, and her hand did it all on its own. The Second Sun came up. It was beautiful. It was also about one minute old, and nobody had asked it. It started to cry. It took a great big breath, and it breathed in every light in the world, and every bit of light that Auroryx had. The tower broke. You fell, all the way down. And something very big, and very soft, caught you.
 
 == shadows | now highnoon | Run back to Highnoon!
 !cut noon | Vesper, Mattie, Prime<, None< | dark:.35
@@ -9779,7 +9880,10 @@ Mother: Oh, no. Oh, LOVE. / It's only a BABY!
 * This one breathes in LIGHT.
 !shake 4
 * It breathes in the stairs. It breathes in the street. It breathes in every lamp, and every window, and every stove, all the way out to the sea. It gets the moon. It gets the stars, right down to the small ones at the back.
-* The big jar cracks from top to bottom. The tower cracks after it. / And Meridian runs. She doesn't run for the stairs. She runs straight at it, with both of her arms out.
+* The big jar cracks from top to bottom. And out of it comes Auroryx, all legs, like a foal. It's stone gray. There isn't one spark left on it. The little sun's breathed that in, too.
+!cut tower | #auroryx:gray*1.2 | dark:.1
+* It looks up. It sees every light that it ever lit, going out, all at once. And it makes a sound that you didn't know it could make.
+* The tower cracks. / And Meridian runs. She doesn't run for the stairs. She runs straight at it, with both of her arms out.
 !set longnight
 !set nocoach
 !cut blind | | dark:.95
@@ -9922,7 +10026,7 @@ roam(16, {
 });
 
 BOOK(16, 'The Long Night', String.raw`
-recap: Something very big, and very soft, set all of you down in Gran's cabbages. There wasn't a light left in the world, so everybody was lost. And then, one at a time, everybody got found. The dark was up all night, carrying people home. Gran told the goat story, right to the end. She put a very small mitten on the table. And Marlo said, "That's funny. I've got the other one." Marlo's Wick. They always were. They went out on the step, where there wasn't any lamp at all, and they said, "Oh. It's YOU." And the dark was so tired that it sat down on the doorstep, and went to sleep. But it's having a bad dream. So somebody has to go in after it.
+recap: Something very big, and very soft, set all of you down in Gran's cabbages. There wasn't a light left in the world, so everybody was lost. And then, one at a time, everybody got found. The dark was up all night, carrying people home. Gran told the goat story, right to the end. She put a very small mitten on the table. And Marlo said, "That's funny. I've got the other one." Marlo's Wick. They always were. They went out on the step, where there wasn't any lamp at all, and they said, "Oh. It's YOU." And the dark was so tired that it sat down on the doorstep, and went to sleep. But it's having a bad dream. So somebody has to go in after it. Auroryx came by in the dark, all gray, looking for one light that was still on. It didn't find one.
 
 == cabbages | enter homefires | Find out where you've landed.
 !cut blind | | dark:.95
@@ -10181,6 +10285,9 @@ Mattie: Shh. / It's crying.
 Mattie: It's having a bad dream. I don't expect that it's ever had one. It won't know that you're allowed to wake up.
 Marlo: I'll go. I'm good at that. I did it before.
 Mattie: You can't. I think that it's dreaming about YOU. / I'll do it. I know all of the kinds.
+* There's something else out here, too. It's in the snow, by the gate. It's hoofprints. They come right up to the edge of the porch, and they stop. And then they go away again, toward Highnoon.
+Mattie: That's Auroryx. / It came to see if there was one left. It thought that there might be, in the porch. It hasn't got any light of its own now. It's going around all of the places in the dark, and it's knocking.
+Gran: And I never HEARD it. Oh, the poor old thing. / You find it, when you've done. You tell it that there's a bed here.
 * She pushes up her sleeve, and she puts her hand into the dark. It goes in up to the elbow, like a sink.
 * Then she holds out the other one to you.
 Mattie: Don't let go. And if you see anybody you know, be nice to them. It might be you.
@@ -10328,7 +10435,7 @@ roam(17, {
 });
 
 BOOK(17, 'The Road of Lamps', String.raw`
-recap: The dark was asleep on Gran's doorstep, and crying. So you and Mattie took hold of each other's hands, and went in. In its own dream it's only small. It's got something in its arms, and it's trying to get along a road. But there's a lamp every few yards, and it can't go past a lamp. They weren't lamps. They were the Great Lights. So you asked them what they wanted. It was the first time that anybody had. And one by one, they all moved over. You met yourself, and you were kind. And then the little dark got all the way to the end, to the very last window, and it still couldn't get in. So it climbed down into a well.
+recap: The dark was asleep on Gran's doorstep, and crying. So you and Mattie took hold of each other's hands, and went in. In its own dream it's only small. It's got something in its arms, and it's trying to get along a road. But there's a lamp every few yards, and it can't go past a lamp. They weren't lamps. They were the Great Lights. So you asked them what they wanted. It was the first time that anybody had. And one by one, they all moved over. You met yourself, and you were kind. And then the little dark got all the way to the end, to the very last window, and it still couldn't get in. So it climbed down into a well. Only one of the lamps had nobody on it. It was number one, and it belonged to Auroryx.
 
 == pink | enter dreamroad | Look around. You've never been in somebody else's dream.
 !cut dream | Mattie | lights
@@ -10445,6 +10552,9 @@ Mattie: Everybody wishes on it. They all say, "I want." They say, "Please can I.
 Mattie: It's a corridor. I don't like corridors. / They're just a lot of rooms not letting you in.
 * The little dark gets hold of the end of your scarf.
 Mattie: It says that somebody's down there. It's somebody who looks like you. / Remember what I said.
+!cut dream | #duskling, &lamp | dark:.3
+* There's one more lamp, just outside the door. It's the tallest of them all. It's got a number one on it. There isn't anybody there. There's only a ring of hoofprints, going around and around the bottom of the post, where somebody's paced a hole in the ground.
+Mattie: That's Auroryx's. / It isn't asleep, so it isn't in here. It doesn't ever sleep. / It says that number one's always the last one to bed.
 
 == you | near dreamhall end 3 | Go all the way along to the last door. Somebody's standing in front of it.
 !cut dream | You
@@ -10603,7 +10713,7 @@ roam(18, {
 delete MAPS.welltop.wild;
 
 BOOK(18, 'The Well of Night', String.raw`
-recap: At the bottom of the dark's dream there's a well. That's where the Small Hours live, One and Two and Three. They keep all of the sorrys that anybody's ever said out loud, at night, when they thought there was nobody there. And they were all about the same night. Every one of them thought that it was their fault. At the very bottom, you found out what the dark was so ashamed of. It had only leaned in to hear the end of the song. It got too close, and it breathed, and it blew out the lamp. You told it what somebody ought to have told it thirty years ago. And then it woke up. It had slept for eight whole hours. And it said that it would like to try again.
+recap: At the bottom of the dark's dream there's a well. That's where the Small Hours live, One and Two and Three. They keep all of the sorrys that anybody's ever said out loud, at night, when they thought there was nobody there. And they were all about the same night. Every one of them thought that it was their fault. At the very bottom, you found out what the dark was so ashamed of. It had only leaned in to hear the end of the song. It got too close, and it breathed, and it blew out the lamp. You told it what somebody ought to have told it thirty years ago. And then it woke up. It had slept for eight whole hours. And it said that it would like to try again. There was a sorry that belonged to Auroryx, too. It had heard the lamp go out, and it ran and ran, and it was too late.
 
 == down | enter welltop | Find out where the well goes.
 !cut well | Mattie
@@ -10636,6 +10746,9 @@ Three: And he comes up again with his collar turned up, and he says that it's on
 !end
 
 == sorrys | each jar18a jar18b jar18c jar18d jar18e | Go into the Room of Sorrys. Listen to the five jars on the tables.
+* There's one more, on the floor. It's behind the door. It's much too heavy to lift. It's green, all around the edges. You get down on your knees, and you put your ear against the lid.
+* It isn't words. It's hooves, running, as hard as they can. And they're not getting there. They're not getting there. They're not getting there.
+Mattie: That's Auroryx. That's the same night, too. / It heard the lamp go out. It heard the little sun start to cry. And it was on the wrong side of the world. / It's been running to that house for thirty years.
 * You put the last of the lids back on. Mattie has sat down on the floor.
 Mattie: They're all the same one. / They're all sorry about the same NIGHT. And every one of them thinks that it was them.
 : They've all been lying there, in their own houses, next door to each other. All saying it to the ceiling. For thirty YEARS.
@@ -10869,7 +10982,7 @@ roam(19, {
 });
 
 BOOK(19, 'Soup', String.raw`
-recap: The dark carried everybody up to Highnoon. All of the light in the world was in one old house at the top of the street, and so was Meridian. It was so bright in there that she couldn't see out, and nobody could get in. So Marlo put a pan in the middle of the road. Everyone had brought something to put in it. And the light couldn't stop a SMELL. Meridian came to the door, and she tasted it, and she said, "It wants salt." And Marlo said, "I put a pinch in. I always think that there ought to be another one." And the two of them said, "And now you." So she had to put the baby down. She only put it down for a minute. But nobody had ever told it that people come back.
+recap: The dark carried everybody up to Highnoon. All of the light in the world was in one old house at the top of the street, and so was Meridian. It was so bright in there that she couldn't see out, and nobody could get in. So Marlo put a pan in the middle of the road. Everyone had brought something to put in it. And the light couldn't stop a SMELL. Meridian came to the door, and she tasted it, and she said, "It wants salt." And Marlo said, "I put a pinch in. I always think that there ought to be another one." And the two of them said, "And now you." So she had to put the baby down. She only put it down for a minute. But nobody had ever told it that people come back. And when it ran away, up into the sky, somebody went after it. Auroryx hadn't got one spark left. It went anyway.
 
 == line | enter frozennoon | You're here. Everybody's here.
 !cut ice | Mother, Marlo, Vesper<, Gran<, Mattie< | dark:.4
@@ -10967,6 +11080,8 @@ Gran: I wrote you a letter. I've got so used to it. I wrote it this morning, and
 == step19 | enter meridianhouse | Go up to the house with Marlo. Take her some supper.
 !cut kitchen | | lights
 * You go up with your eyes shut. Marlo's got the bowl. You've got the back of Marlo's coat. It's like walking into the sun. It IS walking into the sun.
+* There's somebody lying across the step. You nearly fall over it. It's gray, and it's as cold as a gate, and you can feel all of its ribs.
+Marlo: It's Auroryx! / It's been lying here all this time. It couldn't get in, either. It's put its back against the door, so that nobody'd let the draft in on the baby.
 * You feel the step. You both mind it.
 * "One is the green light," somebody's singing, on the other side of the door. She's hoarse. She's nearly gone. "That dances for free..." She's been singing it for four days. She gets to nineteen. And then she goes back to the beginning.
 !wait 700
@@ -11048,6 +11163,12 @@ Mother: Oh, no. Oh, love, no, she's only over THERE...
 * It goes up. It goes through the roof. It takes the chimney with it. It gets bigger, and bigger, and it's frightened, and the bigger that it gets the more frightened it is. It climbs up the sky on its hands and knees, crying, as far away from everybody as it can get.
 * It leaves a sort of stair behind it. It's the color of toffee, and it's hot.
 !wait 900
+!cut dawn | #auroryx:gray*1.2 | dark:.2
+* Out on the step, something gets up. It takes it three goes. It hasn't got any light, and it's hardly got any legs. It looks up at the sky.
+Mattie: Auroryx, NO! It's too BIG! You haven't got anything LEFT!
+* But it's heard a little sun crying. And this time it isn't on the wrong side of the world.
+* It runs. It goes up the hot stair like a deer going up a hill. It gets smaller, and smaller, until you can't tell which one's Auroryx, and which one's only a spark.
+!wait 700
 !cut kitchen | Meridian, Marlo<, Mother<, Mattie<
 Meridian: I put it DOWN. / I put it down, and I turned my BACK. I've done it AGAIN...
 Marlo: No, you haven't. / Mum. No, you haven't. You only had your supper. You're allowed to have your SUPPER.
@@ -11171,7 +11292,7 @@ roam(20, {
 });
 
 BOOK(20, 'The Twentieth Light', String.raw`
-recap: The little sun had run all the way to the top of the sky. So everybody went up after it, one step at a time. It didn't want to fight. It was only five days old, and nobody had ever put it to bed. You asked it what it wanted, and it wanted a story. So Marlo told it one. It was the one about the dark. And they asked the dark in, to hear the end. And then the whole world sang, one line each, and Meridian sang the last one. "Twenty is you, love. Twenty is you." It was the right one. It always had been. And then it was night, and everybody went to sleep. And then, for the first time in a very long time, it was morning.
+recap: The little sun had run all the way to the top of the sky. And Auroryx went after it, and it took every light in the world into itself, to keep the little sun safe. It was too much. It forgot who you were. So you stood in front of it, and you didn't run away, until it remembered. Then somebody asked the little sun what it wanted, and it wanted a story. So Marlo told it one. It was the one about the dark. And they asked the dark in, to hear the end. And then the whole world sang, one line each, and Meridian sang the last one. "Twenty is you, love. Twenty is you." It was the right one. It always had been. And Auroryx ran right around the world, and it put all of the lights back. And then it was night, and everybody went to sleep. And then, for the first time in a very long time, it was morning.
 
 == foot | enter noonstair | The sun has gone up, and it's left a stair behind. Go up after it.
 !cut tower | Meridian, Marlo, Mother<, Vesper<, Mattie< | dark:.2
@@ -11240,24 +11361,62 @@ Juno: CASS!
 !heal
 !end
 
-== sun | enter sunheart | Go in to the little sun.
+== sun | enter sunheart | Go in. Auroryx got here first.
 !cut dawn | #noonstar*1.25 | lights
 * It isn't little.
 * It fills the whole of the top of the sky. It's got every light in the world inside it. And its face is all screwed up, and it's bright red. It's gone right past crying, and come out on the other side.
 Meridian: Oh, my poppet.
-* They all try things. Of course they do. Terce shakes a box of screws at it. Bellows makes it an egg. Lauds does the weather. Mother does her song. It gets worse.
-Gran: Don't all of you crowd it! It's not HUNGRY! It isn't POORLY! It's been up for five DAYS!
-* It hits out at the air with both hands. It doesn't mean to. There's a wind like an oven door.
-Mattie: It doesn't want to hurt anybody. It doesn't know where to PUT it all. It's too much for one person.
-: Somebody's got to let it have its shout out. Somebody that it can't break.
-* Everybody looks at you. You've already got your sleeves rolled up.
-!legend noonstar 92 | bg:dawn song:last | It isn't the time for that. It wants its mum.
-* And then it's all gone. It doesn't go out. It just sits down, with a bump. It puts its thumb in its mouth. Its breath's still catching, the way that it does.
-* It's looking at all of you. It's waiting to see if you're cross.
+Mattie: It's too much. It's got ALL of them in there. It doesn't know where to put them. It's going to... / It's going to go POP.
+* It takes one more great big breath. And somebody walks out in front of it.
+!cut dawn | #auroryx:gray<, #noonstar | lights
+* It's Auroryx. It's as gray as a dishcloth. There's hardly anything of it. It walks straight up to the biggest, hottest, most frightened thing that there's ever been, and it puts its nose against its cheek.
+!wait 900
+Mattie: It says, "There you are." / It says, "I'm sorry I was late."
+!wait 900
+Mattie: It says, "Give them to me. I'll hold them. You're only small."
+!song off
+!shake 4
+!flash
+!cut dawn | #noonling*1.3, Meridian< | dark:.2
+* And the little sun gives them to it. All of them. The lighthouse, and the moon, and the match, and every star that there is. It lets go, and it sits down with a bump, and it's the size of a baby again. Meridian's got it before it's even finished sitting.
+Meridian: I've got you. I've got you. / Oh, you KIND beast. Thank you. Thank...
+* Nobody's looking at the baby.
+!shake 6
+!cut dawn | #auroryx:white*1.5 | aurora:2 lights
+* Auroryx is getting brighter. The gray's gone. The green's gone. It's white, right through to the bones. It's standing perfectly still, the way that you do with a cup that's much too full.
+* It's trembling.
+Vesper: "And it will be too much." It was in the Library. "It will forget its own name, and it will forget its friends."
+Mother: Hey. Hey, you great soft thing. It's ME. It's Maren. We had forty nights. I did you the one about the SOUP...
+* It turns its head. There's nothing in its eyes but light. It doesn't know her.
+!wait 1000
+Mother: ...It's never not known me.
+Mattie: "Then somebody will have to stand in front of it, and not run away, until it remembers." / That was the last page. It was UNFINISHED. It was waiting for...
+* Everybody looks at you.
+* You've been here before. It was a long way down, and it was a long time ago. It was only you, and some snow, and a frightened beast that thought you'd come to take something else away.
+* You've already got your sleeves rolled up.
+!mine auroryx | And there's a warm nose in the middle of your back. It's your own Auroryx, the piece of it that it gave you to look after. It hasn't forgotten. It'll have to remember for both of them.
+!legend auroryx 88 | bg:dawn song:last grow:boreoryx,celestoryx sky:.8 | It can't hear you. It doesn't know its own name! | turns around, with every light in the world behind its eyes!
+!song off
+!cut dawn | #celestoryx:white*1.2<, You | aurora:1.6 lights
+* It's stopped.
+* It's swaying. It's got its head right down. You could run, now. Anybody would. You walk up to it, instead. It's so bright that you've got to do it with your eyes shut. You put your hand out, and you find the place just behind its ear.
+? * You haven't got a speech. What do you say? | Auroryx. It's me. | You can put it down, now.
+1> * "Auroryx," you say. "It's me. I've brought you back." / Its ear goes round. It's the first name that anybody's called it for days.
+2> * "You can put it down, now," you say. "You weren't late. You're here." / It breathes in. It's been waiting for thirty years for somebody to say that.
+!wait 1400
+!flash
+!cut dawn | #auroryx<, You | aurora:1.2 lights
+!song summit
+* And there's Auroryx. It's only Auroryx, with its silly beard, and its knees gone. It looks at you. It looks at Mother. And it lowers its horns until they rest, very lightly, on your shoulder.
+Mother: THERE you are.
+Mattie: It says that it dreamed that it was everything. / It didn't like it. There wasn't anybody to talk to.
+* It's still got them all. You can see them, going around and around inside of it, ever so carefully. It takes one out, a small gold one. It breathes it on to the top of the baby's head, and it tucks it in.
+Mattie: That one's its own. It's got to have its own. / It'll hold on to the others, for now. It'll put them back when the baby's gone off. It doesn't want to wake it.
+* The little sun's put its thumb in its mouth. Its breath's still catching, the way that it does. It's looking at all of you. It's waiting to see if you're cross.
 !end
 
 == ask | talk noon20 | It's stopped shouting. Somebody ought to ask it what it wants.
-!cut dawn | #noonling*1.4, Meridian<, Marlo< | lights
+!cut dawn | #noonling*1.3, Meridian<, Marlo<, #auroryx | lights
 * You get down on your knees, so that you're not so tall. You don't say, "There, there." You don't say, "Don't cry." You ask it.
 * It looks at you for a long while. Its bottom lip goes in and out. And then it holds up both of its arms, and it says one word. It's the first one that it's ever said.
 !wait 900
@@ -11320,8 +11479,9 @@ Marlo: You start. / I'll help.
 Meridian: I don't think that I can, love. I've not got any voice left.
 !wait 800
 * And down on the stair, somebody coughs.
-Gran: I know the first one.
-!sing Gran, Juno, Cass | One is the green light that dances for free, | meadow
+Gran: I know the first one. / I've sung it all my life. I never once thought to ask who it was ABOUT.
+* She's looking at Auroryx. So's everybody. Auroryx looks behind it, to see who they mean.
+!sing Gran, #auroryx, Juno | One is the green light that dances for free, | meadow
 !sing Pell, Isolde | Two is the glowworm that's brighter than me, | ridge
 !sing Skerry, Orla, Ingrid | Three is the lamp that the lost sailors keep, | sea
 !sing Brine | Four is the bell and the glow in the deep, | cave
@@ -11365,10 +11525,26 @@ Meridian: It was always going to be.
 !cut night | #noonling | dark:.2
 !song lullaby
 * The little sun's asleep. Its mouth is open.
-* It breathes out. It's a long, slow one. And all of the light comes out with it, a bit at a time, like fluff from a dandelion. Every one of them knows its own way home. There goes the lighthouse. There goes the match. There goes the lamp from Gran's porch.
+* Auroryx has been standing at the back, all this time, as still as a cupboard. It's been holding every light in the world, and it hasn't let one of them rattle. It bends down, and it listens to the baby breathe. In. And out. And in.
+* Then it looks at you.
+Mattie: It wants to know if it's time.
+? * It's asking YOU. | Go on, then. | I'll race you.
+1> * "Go on, then," you say. "Put them back. They'll all be wondering where they've got to."
+2> * "I'll race you," you say. Auroryx looks at your boots. It's far too polite to laugh.
+* It goes to the very edge of the sky. It gives itself a shake. And every one of those lights comes up in its mane, green, and gold, and silver, right down to the end of its tail.
+Mother: Go on, you great soft thing. / RUN!
+!restore
+!cut night | #auroryx<, Mattie<, Mother< | dark:.1 aurora:1
+* It comes trotting back up the stairs. It's puffed. It's green again, every hair, from its nose to its tail. There isn't one bit of gray.
+* It turns around, and it looks at the whole world. Its lips start to move. It goes all the way to the end. You all hold your breath.
+!wait 1200
+Mattie: It says... / It says, "That's all of them."
+!wait 1200
+* And Auroryx folds up its legs, and it puts its head down on Mother's boots. It hasn't shut its eyes for thirty years. It shuts them.
 Mattie: Look UP.
-!cut stars | | lights aurora:.7
-* There are stars. They're all of them there. They've been there the whole time, and there are so MANY. And the green light's come out to dance, right across the middle, and it's dancing for free.
+!cut stars | | lights aurora:1.4
+!song stars
+* There are stars. They're all of them there, and there are so MANY. And the green light's come out to dance, right across the middle. It's doing it all on its own. Its keeper's having a night off.
 * And in between them all, there's the dark. It isn't doing anything. It's just holding everything up.
 * You've never seen a real night before. Not a proper one, with somebody in it.
 !unset lightsTaken
@@ -11424,10 +11600,10 @@ Marlo: She said that she'd just shut them for a minute. / I'm going to stay up. 
 !cut dawn | | dark:.3
 * There's a line. It's only a gray one, to begin with. And then it's pink.
 !wait 900
-!cut dawn | You, #compline< | dark:.12
+!cut dawn | You, #compline<, #auroryx< | dark:.12
 * It's never seen one. It's always had to go home before the end.
 * It could go now. You can see it start to get up. It's just from habit. And then the baby wakes up, over in the ashes, and it has a good stretch, and it looks around. It's got no idea what it's meant to do. It looks at the dark.
-* And the dark holds out a hand, and it gives it a leg up.
+* And the dark holds out a hand, and it gives it a leg up. And Auroryx, who's done this before, goes on ahead to show it the way.
 !flash
 !cut dawn | | lights
 !unset longnight
@@ -11472,7 +11648,12 @@ Prime: I have handed in my badge! It is Tobin's, now! I am going to go somewhere
 Marlo: We're stopping here. Mum and me. There's an inn, over there, and it hasn't got a roof on, and it's got a STEP. We're going to call it... / We haven't decided. I like "The Two Pinches."
 Meridian: It'll have a lamp by the door. / Only a small one. And we're going to turn it off, when everybody's in.
 !wait 900
-* The dark's got to go, now. It's got a whole other side of the world to see to. It gets up, and it puts its boots back on. It stands there, and it turns its hat around in its hands.
+* Auroryx is waiting by the gate. It's got a whole sky to get back to. But it's had a proper sleep, and a fried egg, and somebody's put a daisy chain on one of its horns.
+Mother: You come down whenever you like. You don't have to wait until something's WRONG. / And you don't have to count us, either. We'll count each other.
+* It goes along the table, and it puts its nose against everybody, one at a time. It isn't counting. It's only saying goodbye. It gets to you last.
+Mattie: It says that there's always been one light it didn't light. It's never known where it came from. It's been walking next to it since that day in the snow. / It says it's you.
+!wait 1000
+* The dark's got to go, too. It's got a whole other side of the world to see to. It gets up, and it puts its boots back on. It stands there, and it turns its hat around in its hands.
 Meridian: You'll be back tonight?
 Mattie: "If that's all right."
 Meridian: Supper's at seven. I'll leave the window open. / It's only soup.
@@ -11549,6 +11730,11 @@ Meridian: Supper's at seven. I'll leave the window open. / It's only soup.
 ~home20> I fell asleep on guard. I told Captain Prime. She said that's the best thing that can happen to a guard. She said that it means everybody's safe.
 @skerry20 | Skerry | dawnhill 42,23 left | Skerry | from:song20
 ~ The lighthouse will be all right for one night. There's nobody out there to be lost. They're all HERE.
+@ory20a | Auroryx | sunheart sun+5,4 | ~ | from:sun until:song20 mini:auroryx
+~ It's standing very, very still. There's a whole night sky going around inside of it. It gives you a small nod. It daren't do a big one.
+@ory20 | Auroryx | dawnhill 28,24 | ~ | from:song20 until:home20 mini:auroryx
+~ It's fast asleep. It's got one ear on Mother's side of the blanket. Every time that it breathes out, the whole sky goes a bit greener.
+~dawn20> It's having a lie-in. It's never had one before. It opens one eye, to see if anybody minds. Nobody does.
 @dark20 | The Dark | eggfield 36,24 | ~ | from:home20 mini:duskling
 ~ It's having a nap in the shade under a tree. It's found out that it's allowed to have a bit of itself out in the daytime.
 $junolast | Juno | - | Juno | doodledoo, tomorrowl, sunflounder+1, dewfawn+1 | 6000 | gift:feast*3 big bg:tower song:warden
@@ -11947,7 +12133,7 @@ const evenTeam = () => { const L = S_.party.filter(fairBeast).slice(0, 3).map(b 
 const newF = b => ({ b, mod: { atk: 0, def: 0, spd: 0 } });
 function hostFight({ kind, who, foes = [], foeName = '', bg = 'meadow', key = '', song = '' }) {
   const id = 'f' + NET.id.slice(0, 4) + Date.now().toString(36), F = refs[id] = { id, kind, who, seats: who.map(w => ({ ...w, team: null })), n: 0, picks: {}, t: Date.now(), out: null, foeName };
-  if (foes.length) { F.foes = foes.map(newF); F.boss = F.foes[0]; F.bossMax = 1; }
+  if (foes.length) { F.foes = foes.map(newF); F.boss = F.foes[0]; F.bossMax = 1; F.grow = !foeName && foes.length > 1; }
   F.drop = pid => { const s = F.seats.find(s => s.id === pid); if (s && !s.gone) { s.gone = 1; F.try(); } }; const send = (ev, over) => { F.last = { id, n: F.n, ev, over, st: F.seats.map(s => s.team ? { i: s.i, h: s.heals, g: s.gone ? 1 : 0, t: s.team.map(f => ({ id: f.b.id, hp: f.b.hp, st: f.b.st, lv: f.b.lv, max: stat(f.b, 'hp'), mv: f.b.moves.map(m => m.n), u: f.b.moves.map(m => m.u) })) } : { i: 0, h: 0, g: 1, t: [] }), boss: F.boss && { id: F.boss.b.id, lv: F.boss.b.lv, hp: F.boss.b.hp, max: F.bossMax, st: F.boss.b.st } }; F.t = Date.now(); for (const s of F.seats) if (!s.gone || s.id === NET.id) NET.sure(s.id, 'round', F.last); if (over) { clearInterval(F.clock); setTimeout(() => delete refs[id], 30000); } };
   const live = () => F.seats.filter(s => s.team && !s.gone && s.team.some(f => f.b.hp > 0));
   F.try = late => {
@@ -11970,7 +12156,7 @@ function referee(F, L) {
     if (pow) { const { n: n0, m: mu, crit } = hurt(a, d, m.n), pw = f => F.seats[key_(f)]?.pw || '', n = pw(d).includes('g') ? 0 : pw(a).includes('b') ? Math.max(n0, d.b.hp) : n0, real = Math.min(n, d.b.hp); say_(`${name(a)} used ${m.n}!`, { ...base, n, big: mu > 1 || crit ? 1 : mu < 1 ? -1 : 0, hp: [hp(d, d.b.hp - n)] }); if (q.drain) ev.push({ hp: [hp(a, a.b.hp + real * q.drain)] }); if (q.recoil) ev.push({ hp: [hp(a, a.b.hp - max(a) * q.recoil * .5)] }); if (d.b.hp > 0) { if (q.st && R() * 100 < q.ch) afflict_(d, q.st); if (q.foe && R() * 100 < (q.ch || 100)) shift_2(d, ...q.foe); } }
     else { say_(`${name(a)} used ${m.n}!`, base); if (q.own) shift_2(a, ...q.own); if (q.foe) shift_2(d, ...q.foe); if (q.st) afflict_(d, q.st); if (q.heal) say_(`${name(a)} feels better.`, { hp: [hp(a, a.b.hp + (a === F.boss ? stat(a.b, 'hp') : max(a)) * q.heal)] }); }
   };
-  const fell = () => { if (F.boss && F.boss.b.hp <= 0) { const nx = F.foes.find(f => f.b.hp > 0); say_(`${name(F.boss)} is worn out.`, { out: 9 }); if (nx) { F.boss = nx; F.bossMax = nx.b.hp = Math.round(stat(nx.b, 'hp') * F.more); say_(`${F.foeName} sends out ${DEX[nx.b.id].name}!`, { foe: { id: nx.b.id, lv: nx.b.lv, hp: nx.b.hp, max: F.bossMax } }); } } for (const s of L) { const f = act(s); if (f.b.hp <= 0 && !f.down) { f.down = 1; say_(`${name(f)} is worn out.`, { out: key_(f) }); const j = s.team.findIndex(q => q.b.hp > 0); if (j >= 0) { s.i = j; say_(`${s.name} sends out ${DEX[act(s).b.id].name}!`, { swap: [key_(act(s)), j] }); } } } };
+  const fell = () => { if (F.boss && F.boss.b.hp <= 0) { const nx = F.foes.find(f => f.b.hp > 0); const old = name(F.boss); say_(F.grow && nx ? `${old} staggers. It doesn't fall!` : `${old} is worn out.`, F.grow && nx ? {} : { out: 9 }); if (nx) { F.boss = nx; F.bossMax = nx.b.hp = Math.round(stat(nx.b, 'hp') * F.more); say_(F.grow ? `The light pours in. It is ${DEX[nx.b.id].name} now!` : `${F.foeName} sends out ${DEX[nx.b.id].name}!`, { foe: { id: nx.b.id, lv: nx.b.lv, hp: nx.b.hp, max: F.bossMax } }); } } for (const s of L) { const f = act(s); if (f.b.hp <= 0 && !f.down) { f.down = 1; say_(`${name(f)} is worn out.`, { out: key_(f) }); const j = s.team.findIndex(q => q.b.hp > 0); if (j >= 0) { s.i = j; say_(`${s.name} sends out ${DEX[act(s).b.id].name}!`, { swap: [key_(act(s)), j] }); } } } };
   const Q = []; for (const s of L) { const p = F.picks[s.id] || {}, f = act(s); if (Number.isInteger(p.s) && s.team[p.s]?.b.hp > 0 && p.s !== s.i) { s.i = p.s; act(s).mod = { atk: 0, def: 0, spd: 0 }; say_(`${s.name} sends out ${DEX[act(s).b.id].name}!`, { swap: [F.seats.indexOf(s), s.i] }); continue; }
     if (p.h && s.heals > 0) { s.heals--; const t = duel_ ? f : L.map(act).filter(q => q.b.hp > 0).sort((a, b) => a.b.hp / max(a) - b.b.hp / max(b))[0]; const was = t.b.st; t.b.st = null; say_(`${s.name} throws a Salve to ${name(t)}!`, { heal: key_(t), st: was && [key_(t), null], hp: [hp(t, t.b.hp + max(t) * .5)] }); continue; }
     const ms = f.b.moves.filter(m => m.u > 0), foe = duel_ ? act(L.find(q => q !== s)) : F.boss, m = f.b.moves[p.m]?.u > 0 ? f.b.moves[p.m] : ms.sort((a, b) => MOVES[b.n][1] * matchup(MOVES[b.n][0], DEX[foe.b.id].type) - MOVES[a.n][1] * matchup(MOVES[a.n][0], DEX[foe.b.id].type))[0] || { n: 'Flail', u: 0 }; Q.push([eff(f, 'spd') + (MOVES[m.n][4].first ? 999 : 0) + R(), () => { const d = duel_ ? act(L.find(q => q !== s)) : F.boss; go(f, d, m); }]); }
@@ -12086,9 +12272,9 @@ async function spoils(o, r, used) {
 // ---- the admin: one code that opens everything, and that can send people out of a room ----
 // The code itself is not in here. It opens a locked key; orders signed with that key are the only ones that friends' games obey.
 const ADMIN = (() => {
-  const PUB = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEsoYZwLd8yD7UF43zEdIamHuozBWpX1c4n/MKdmH71E95h/ptrOS7xnO9OJLqGh5DSCt/26Bl6N5QsXPWhIjjw==', SALT = '9mtxFc/OBXeZSjWaKQ7Mdw==', IV = 'evmtZSpt+ho0pbMM', BOX = 'cs/wPiusSqjiDKA1OwLeGr09EOUFmHFNjE+5OqGs+IZT7wjp+js39mLuToWOZ+0JIyImt98DXXyMAW4sa3PXu5uFjddEtXdfqKPtQ6olKZxrH9d4kknRirsGcnUmfwwPjL/aNnO7EHeQb3CoXfbCZ+dBB5UVE2ow5R1pCoiI7uqmBbtYI3o/89u3T1Nfff5Vfn69GWH/5XOKPA==', enc = new TextEncoder(), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), to = b => btoa(String.fromCharCode(...new Uint8Array(b))), EC = { name: 'ECDSA', namedCurve: 'P-256' }, HOW = { name: 'ECDSA', hash: 'SHA-256' }; let key = null, pub = null;
+  const PUB = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEsoYZwLd8yD7UF43zEdIamHuozBWpX1c4n/MKdmH71E95h/ptrOS7xnO9OJLqGh5DSCt/26Bl6N5QsXPWhIjjw==', SALT = '/7u9IKP4k2edmFWA+qDk5A==', IV = 'UvzPKXJljnSrRwZ4', BOX = 'kpFWzllJVfULjTcvb94wKp15pQOPn0lDj/lA1BcjB+NDUUjkFNFOJ1SUadKN2bbKXhHfyo7fu/uy0ebMhB/C1Ucg+qQ0FzYBkQOFKFYhdj0Uovl9qETCWOuE7O/o0gMZXIBJWDJ6rCFmaKreRUtHa1Srp2KcCha537tTe3OubGHysHHr02fQgW8Mcz/DUte07eJFc63XQOEs9g==', enc = new TextEncoder(), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), to = b => btoa(String.fromCharCode(...new Uint8Array(b))), EC = { name: 'ECDSA', namedCurve: 'P-256' }, HOW = { name: 'ECDSA', hash: 'SHA-256' }; let key = null, pub = null;
   const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }, load = k => { try { return localStorage.getItem(k); } catch { return null; } };
-  const A = { get on() { return !!key; }, LEN: 10 };
+  const A = { get on() { return !!key; }, LEN: 9 };
   A.enter = async code => { try { const raw = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']), w = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un(SALT), iterations: 600000 }, raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); key = await crypto.subtle.importKey('pkcs8', await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(IV) }, w, un(BOX)), EC, false, ['sign']); store('tamewild.admin', code); return true; } catch { return false; } };
   A.quit = () => { key = null; store('tamewild.admin', null); };
   A.sign = async o => { const s = JSON.stringify(o); return { o: s, s: to(await crypto.subtle.sign(HOW, key, enc.encode(s))) }; };
@@ -12122,7 +12308,7 @@ async function banList() {
     const b = L[i].o; if (!await ask(`Let ${cleanName(b.name)} play again?`, 'Unban', 'No')) continue; const o = { do: 'unban', dev: b.dev, name: b.name, t: Math.max(Date.now(), b.t + 1) }, d = await ADMIN.sign(o); ADMIN.keep(o, d); if (NET.on) NET.all('order', d); await say(`${cleanName(b.name)} can play again. They need to join a room that you are in.`); }
 }
 // ---- everything at once ----
-const SWITCHES = { NEVERFALL: "Can't be hurt", BOOPSNOOT: 'One-hit wins', TRUSTME: 'Charms always work', GHOSTFOOT: 'No wild beasts', ZOOMIES: 'Twice as fast', OPENROAD: 'All gates open', THEENDS: 'Endings tab' };
+const SWITCHES = { NEVERFALL: "Can't be hurt", BOOPSNOOT: 'One-hit wins', TRUSTME: 'Charms always work', GHOSTFOOT: 'No wild beasts', ZOOMIES: 'Twice as fast', OPENROAD: 'All gates open', THEENDS: 'Chapters tab' };
 async function allCheats() { S_.admin = 1; S_.cheat = Object.fromEntries(LIT.map(([, k]) => [k, true])); for (const c of ['RICHGRAN', 'HONEYPOT', 'BOOKWORM', 'PIKEMAN', 'WARMSOUP']) await CODES[c](); Sound.fx('crest'); saveGame(); await say('Every cheat is on. You have every beast, 99 of every item, and a lot of coins.'); }
 async function adminCode(code) {
   code ??= (await typeWord('Admin code', 'Type the admin code...', 'Only the owner of the game has this.', ADMIN.LEN))?.toUpperCase(); if (!code) return false; const b = push({ key() {}, draw(g) { panel(g, 50, 74, 140, 24); textC(g, 'Checking...', 120, 83); } }), ok = await ADMIN.enter(code); drop(b); if (!ok) { Sound.fx('bump'); await say('That is not the admin code.'); return false; } await say('Welcome, admin!'); if (S_?.party.length) await allCheats(); else await say('In the game, open Menu, then Admin tools, to get everything.'); return true;
@@ -12216,8 +12402,8 @@ async function interact() {
 async function mainMenu() {
   let i = 0; for (;;) {
     const info = push({ draw(g) { panel(g, 4, 4, 136, 122); text(g, `${S_.coins} coins`, 13, 11); textR(g, `${Math.floor(S_.time / 3600)}:${String(Math.floor(S_.time / 60) % 60).padStart(2, '0')}`, 131, 11, '#8a6a78'); const have = Array.from({ length: 16 }, (_, i) => i + 1).filter(n => F_()['crest' + n]); if (crests() < 4) [1, 2, 3].forEach(n => { if (F_()['crest' + n]) crestArt(g, 26 + (n - 1) * 22, 31, n); else { rect(g, 21 + (n - 1) * 22, 29, 10, 3, '#e3c892'); rect(g, 24 + (n - 1) * 22, 26, 3, 9, '#e3c892'); } }); else have.forEach((n, i) => crestArt(g, 17 + i % 8 * 14, 27 + (i >> 3) * 9, n, .5)); const t = F_().aurora && book()?.title, y = crests() > 8 ? 44 : crests() < 4 ? 43 : 36; if (t) text(g, t, 13, y, CORAL); wrap(goal(), 118).slice(0, 7).forEach((r, j) => text(g, r, 13, y + (t ? 12 : 2) + j * 10, TEAL)); } });
-    const L = ['Team', 'Bag', 'Fieldbook', ...(S_.room ? ['Friends'] : []), 'Journal', 'Save', 'Sound: ' + (Sound.on ? 'on' : 'off'), ...(ADMIN.on ? ['Admin tools'] : NET.on || S_.room ? [] : ['Cheat codes']), ...(cheat('ends') && !S_.room ? ['Endings'] : []), 'Main menu', 'Close']; i = await choose(L, { x: 144, y: 4, w: 92, rows: 10, lh: L.length > 9 ? 14 : 15, at: i }); drop(info);
-    if (i < 0 || L[i] === 'Close') return; if (L[i] === 'Endings') { await endsPage(); if (turned) return; continue; } if (L[i] === 'Admin tools') { await adminTools(); if (turned) return; continue; } if (L[i] === 'Cheat codes') { await cheatPage(); if (turned) return; continue; } if (L[i] === 'Main menu') { if (await ask(F_().starter ? 'Save, and go to the main menu?' : 'Go to the main menu? The game only saves once you have a partner.', 'Main menu', 'Stay')) return toTitle(); continue; } if (L[i] === 'Friends') { await togetherMenu(); if (closeMenu) { closeMenu = 0; return; } continue; } if (i === 0) { if (S_.party.length) await teamMenu(); else await say('Nobody walks with you yet. Isolde can help with that.'); } if (i === 1) await bagMenu(false); if (i === 2) await fieldbook(); if (L[i] === 'Journal') await journal(); if (L[i] === 'Save') await saveAsk(); if (L[i]?.startsWith('Sound')) { Sound.toggle(); soundLabel(); }
+    const L = ['Team', 'Bag', 'Fieldbook', ...(S_.room ? ['Friends'] : []), 'Journal', 'Save', 'Sound: ' + (Sound.on ? 'on' : 'off'), ...(ADMIN.on ? ['Admin tools'] : NET.on || S_.room ? [] : ['Cheat codes']), ...(cheat('ends') && !S_.room ? ['Chapters'] : []), 'Main menu', 'Close']; i = await choose(L, { x: 144, y: 4, w: 92, rows: 10, lh: L.length > 9 ? 14 : 15, at: i }); drop(info);
+    if (i < 0 || L[i] === 'Close') return; if (L[i] === 'Chapters') { await chaptersPage(); if (turned) return; continue; } if (L[i] === 'Admin tools') { await adminTools(); if (turned) return; continue; } if (L[i] === 'Cheat codes') { await cheatPage(); if (turned) return; continue; } if (L[i] === 'Main menu') { if (await ask(F_().starter ? 'Save, and go to the main menu?' : 'Go to the main menu? The game only saves once you have a partner.', 'Main menu', 'Stay')) return toTitle(); continue; } if (L[i] === 'Friends') { await togetherMenu(); if (closeMenu) { closeMenu = 0; return; } continue; } if (i === 0) { if (S_.party.length) await teamMenu(); else await say('Nobody walks with you yet. Isolde can help with that.'); } if (i === 1) await bagMenu(false); if (i === 2) await fieldbook(); if (L[i] === 'Journal') await journal(); if (L[i] === 'Save') await saveAsk(); if (L[i]?.startsWith('Sound')) { Sound.toggle(); soundLabel(); }
   }
 }
 async function teamMenu() {
@@ -12314,7 +12500,7 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '1.9'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '2.1'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
   g.drawImage(logoC, Math.round((W - logoC.width) / 2), 22 + Math.round(Math.sin(tick / 50) * 1.5)); ['kindlit', 'axopip', 'fawnfern'].forEach((id, i) => { const x = 14 + i * 70, y = [98, 101, 97][i]; g.fillStyle = 'rgba(16,40,40,.4)'; g.beginPath(); g.ellipse(x + 36, y + 66, 25, 5, 0, 0, 7); g.fill(); breathe(g, sprite(id), x, y, i * 21); }); for (let x = -112; x < W + 112; x += 16) g.drawImage(tallArt(THEME.meadow), x + 8, 168); textR(g, 'v' + VERSION, W - 4, 4, '#c0b0e8');
