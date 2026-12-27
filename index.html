@@ -4673,7 +4673,7 @@ async function letters() { let at = 0; for (;;) { const L = [...S_.mail].reverse
 async function soFar() { const L = [1, ...Object.keys(BOOKS).map(Number)].filter(n => n < bk() || n === bk()); let at = L.length - 1; for (;;) { const back = push({ full: true, draw(g) { page(g, 'The story so far', 'Back'); } }), i = await choose(L.map(n => n === 1 ? 'Forty dark nights' : BOOKS[n].title), { x: 20, y: 24, w: 200, rows: 9, lh: 15, at }); drop(back); if (i < 0) return; at = i; const n = L[i]; await say(n === 1 ? Object.values(RECAP) : n < bk() ? BOOKS[n].recap : 'This part is still being written. By you. ' + goal()); } }
 async function crestBook() { const all = Array.from({ length: 16 }, (_, i) => i + 1); let sel = 0; await new Promise(res => { const l = push({ full: true, key(k) { const o = sel; if (k === 'a' || k === 'b') { Sound.fx('back'); drop(l); return res(); } sel += { left: -1, right: 1, up: -8, down: 8 }[k] || 0; if (sel < 0 || sel > 15) sel = o; if (o !== sel) Sound.fx('move'); }, draw(g) { page(g, 'Crests', `${crests()} of 16`); taps.push([170, 0, 70, 17, () => key('b')]); all.forEach((n, i) => { const x = 5 + i % 8 * 29, y = 30 + (i >> 3) * 38, has = F_()['crest' + n]; panel(g, x, y, 27, 32, i === sel ? '#ffe2a0' : PAPER, i === sel ? CORAL : INK); if (has) crestArt(g, x + 13.5, y + 16, n); else text(g, '?', x + 11, y + 12, '#c8b48c'); taps.push([x, y, 28, 34, () => { sel = i; Sound.fx('move'); }]); }); const n = all[sel], who = [...Object.values(WHO), ...Object.values(NPCS).flat()].find(q => q.warden === 'crest' + n); panel(g, 4, 114, 232, 34); text(g, F_()['crest' + n] ? crestOf(n) : 'Not won yet', 13, 121); text(g, F_()['crest' + n] ? `From ${who?.name || 'a Warden'}` : 'Some Warden, somewhere, has it on a shelf.', 13, 133, '#8a6a78'); } }); }); }
 const RUMOR = [['thalassor', 'Something in the Clover Meadow lake is humming.'], ['ursylva', 'There is a hill in the hidden glade of Whisperwood. It snores.'], ['phoenara', 'One ember still glows in an old nest on Thunder Ridge.'], ['nocturay', 'There is a patch of sky over the summit with no stars in it.'], ['auroryx', 'Auroryx still walks the summit. Perhaps it would come along?'], ['macelet', 'Something is swinging a very heavy mace, high up on Thunder Ridge.'], ['doomlet', 'Somebody very small has declared a kingdom in the hidden glade of Whisperwood.'], ['voidkit', 'On the summit, snow is falling around something it cannot touch.']];
-function rumors() { const L = RUMOR.filter(([id], i) => !S_.tamed[id] && (i < 5 || LEGALLCH.every(l => S_.tamed[l]) && (i < 6 || S_.tamed.macelet))).map(q => q[1]); for (const M_ of Object.values(NPCS)) for (const q of M_) if (q.beast && q.o && q.when()) L.push(`${q.name} is still at ${MAPS[q.home].name}. It might like some company.`); return L.length ? L.slice(0, 6) : ['No rumors today. That is a rumor in itself.']; }
+function rumors() { const L = RUMOR.filter(([id], i) => !S_.tamed[id] && (i < 5 || LEGENDS.every(l => S_.tamed[l]) && (i < 6 || S_.tamed.macelet))).map(q => q[1]); for (const M_ of Object.values(NPCS)) for (const q of M_) if (q.beast && q.o && q.when()) L.push(`${q.name} is still at ${MAPS[q.home].name}. It might like some company.`); return L.length ? L.slice(0, 6) : ['No rumors today. That is a rumor in itself.']; }
 function taleGoal() { const b = beatNow(); if (b) return b.goal || 'Go on.'; return bk() > LAST ? `Every light is home, and so is everybody else. ${Object.keys(S_.tamed).length} of ${Object.keys(DEX).length} beasts are in your Fieldbook.` : 'The road goes on.'; }
 // Every line in the original valley that asks what comes next now asks the books first.
 goal = () => F_().aurora ? taleGoal() : goalFirst();
@@ -11953,7 +11953,7 @@ function townTeam(n, L) { const lv = BOOK_LV[n]; return L.map((k, i) => { const 
 // ---- playing together: the line between friends ----
 // Everybody in a room listens to one channel on a free public relay. What is sent there is locked with the room code.
 const NET = (() => {
-  const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], MAXP = 4, GONE = 20000;
+  const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], GONE = 20000;
   const enc = new TextEncoder(), dec = new TextDecoder(), rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => (b % 36).toString(36)).join('');
   const cat = (...L) => { const o = new Uint8Array(L.reduce((n, a) => n + a.length, 0)); let i = 0; for (const a of L) { o.set(a, i); i += a.length; } return o; };
   const str = s => { const b = enc.encode(s); return cat([b.length >> 8, b.length & 255], b); };
@@ -11966,15 +11966,18 @@ const NET = (() => {
       if (dead) return; buf = new Uint8Array(0); try { ws = new WebSocket(url, 'mqtt'); } catch { return again(); } const me = ws; ws.binaryType = 'arraybuffer'; const slow = setTimeout(() => me.close(), 12000);
       ws.onopen = () => me.send(packet(0x10, cat(str('MQTT'), [4, 2, 0, 40], str('bl' + rid(16)))));
       ws.onmessage = e => { alive = Date.now(); buf = cat(buf, new Uint8Array(e.data)); for (;;) { if (buf.length < 2) return; let n = 0, i = 1, k = 0, b; do { if (i >= buf.length || k > 3) return; b = buf[i++]; n |= (b & 127) << 7 * k++; } while (b & 128); if (n > 60000) return me.close(); if (buf.length < i + n) return; const type = buf[0] >> 4, body = buf.subarray(i, i + n); buf = buf.slice(i + n);
-        if (type === 2) { if (body[1]) return me.close(); clearTimeout(slow); me.send(packet(0x82, cat([0, 1], str(topic), [0]))); } if (type === 9) { tries = 0; set(true); } if (type === 3) { const t = body[0] << 8 | body[1]; heard(body.slice(2 + t)); } } };
+        if (type === 2) { if (body[1]) return me.close(); clearTimeout(slow); me.send(packet(0x82, cat([0, 1], str(topic), [0]))); } if (type === 9) { tries = 0; set(true); } if (type === 3) { const t = body[0] << 8 | body[1]; heard(body.slice(2 + t), dec.decode(body.subarray(2, 2 + t))); } } };
       ws.onclose = () => { clearTimeout(slow); if (me === ws) { set(false); again(); } }; ws.onerror = () => {};
     };
     const again = () => { if (!dead) setTimeout(open, Math.min(15000, 800 * 2 ** tries++)); };
     timer = setInterval(() => { if (!up) return; if (Date.now() - alive > 45000) return ws.close(); try { ws.send(packet(0xC0, [])); } catch {} }, 15000); open();
     return { get up() { return up; }, send(b) { if (up && ws.readyState === 1) ws.send(packet(0x30, cat(str(topic), b))); }, stop() { dead = true; clearInterval(timer); try { ws.send(packet(0xE0, [])); ws.close(); } catch {} } };
   }
-  const N = { on: false, code: '', id: '', peers: new Map(), hear: Object.create(null) }; const early = new Set(); let links = [], key = null, seq = 0, seen = new Set(), wait_ = new Map(), turn = 0, since = 0, settled = false;
-  async function lock(code) { const raw = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('beast light, together, 1'), iterations: 150000 }, raw, 384)); key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']); return 'beastlight/1/' + [...bits.slice(32)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+  const PUBT = 'beastlight/1/public/', N = { max: 4, PUBMAX: 8, on: false, code: '', id: '', peers: new Map(), hear: Object.create(null) }; const early = new Set(); let links = [], key = null, seq = 0, seen = new Set(), wait_ = new Map(), turn = 0, since = 0, settled = false;
+  // Public servers: anybody may listen, so they share one key, and each has a channel with a plain number.
+  const pubN = code => +(/^Server (\d+)$/.exec(code)?.[1] || 0);
+  async function derive(code) { const n = pubN(code); if (n) code = 'public servers'; const raw = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('beast light, together, 1'), iterations: 150000 }, raw, 384)), k = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']); return [k, n ? PUBT + n : 'beastlight/1/' + [...bits.slice(32)].map(b => b.toString(16).padStart(2, '0')).join('')]; }
+  async function lock(code) { N.max = pubN(code) ? N.PUBMAX : 4; const [k, topic] = await derive(code); key = k; return topic; }
   async function raw(o) { if (!key) return; const iv = crypto.getRandomValues(new Uint8Array(12)), k = key, b = cat(iv, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(JSON.stringify(o))))); if (k === key) for (const l of links) l.send(b); }
   async function heard(b) {
     if (!key || b.length < 29 || b.length > 40000) return; let m; try { m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))); } catch { return; }
@@ -11982,7 +11985,7 @@ const NET = (() => {
     if (m.to && m.to !== N.id) return; if (m.k === 'ok') { wait_.delete(m.d); return; } if (m.s && m.k !== 'order' && !N.peers.has(m.i)) return; // not met yet: they will say it again
     if (m.s) raw({ i: N.id, k: 'ok', n: ++seq, to: m.i, d: m.i + m.n });
     if (m.k === 'at' && N.refuse?.(m.i, m.d)) return; const id = m.i + m.n; if (seen.has(id)) return; seen.add(id); if (seen.size > 900) seen = new Set([...seen].slice(-500)); let p = N.peers.get(m.i);
-    if (m.k === 'bye') { if (p) { N.peers.delete(m.i); N.hear.left?.(p); } return; } if (m.k === 'at' && !settled && (m.d?.in || +m.d?.since < since || +m.d?.since === since && m.i < N.id)) early.add(m.i); if (!p && m.k === 'order') return void N.hear.order?.({ id: m.i }, m.d); if (!p) { if (m.k !== 'at') return; if (N.peers.size >= MAXP - 1) { if (!m.d?.in) turn = Math.min(turn, Date.now() - 2300); return; } p = { id: m.i, t: 0 }; }
+    if (m.k === 'bye') { if (p) { N.peers.delete(m.i); N.hear.left?.(p); } return; } if (m.k === 'at' && !settled && (m.d?.in || +m.d?.since < since || +m.d?.since === since && m.i < N.id)) early.add(m.i); if (!p && m.k === 'order') return void N.hear.order?.({ id: m.i }, m.d); if (!p) { if (m.k !== 'at') return; if (N.peers.size >= N.max - 1) { if (!m.d?.in) turn = Math.min(turn, Date.now() - 2300); return; } p = { id: m.i, t: 0 }; }
     p.t = Date.now(); if (m.k === 'at') { const d = m.d || {}, fresh_ = !N.peers.has(p.id); N.peers.set(p.id, p); N.hear.at?.(p, d, fresh_); if (fresh_) turn = 0; return; }
     N.hear[m.k]?.(p, m.d || {});
   }
@@ -11994,7 +11997,14 @@ const NET = (() => {
   N.at = () => { turn = Date.now(); if (N.on && N.hear.where) raw({ i: N.id, k: 'at', n: ++seq, d: { ...N.hear.where(), since, in: settled ? 1 : 0 } }); };
   N.up = () => links.some(l => l.up);
   N.join = async code => { N.leave(); if (!globalThis.crypto?.subtle || !globalThis.WebSocket) return 'none'; N.id = rid(12); const topic = await lock(code); N.on = true; early.clear(); settled = false; N.code = code; N.why = ''; since = Date.now(); links = (N.relays || RELAYS).map(u => link(u, topic, heard, () => N.at())); const end = Date.now() + 15000; while (N.on && Date.now() < end && !N.up()) await new Promise(r => setTimeout(r, 100)); if (!N.on) return N.why || 'offline';
-    if (!N.up()) { N.leave(); return 'offline'; } N.at(); await new Promise(r => setTimeout(r, 2600)); if (!N.on) return N.why || 'offline'; if (N.barred?.()) { N.leave(); return 'ban'; } if (early.size >= MAXP) { N.leave(); return 'full'; } settled = true; N.at(); return 'ok'; };
+    if (!N.up()) { N.leave(); return 'offline'; } N.at(); await new Promise(r => setTimeout(r, 2600)); if (!N.on) return N.why || 'offline'; if (N.barred?.()) { N.leave(); return 'ban'; } if (early.size >= N.max) { N.leave(); return 'full'; } settled = true; N.at(); return 'ok'; };
+  // Looks in from outside: how many are playing on each public server, without joining any.
+  N.peek = () => {
+    const seen_ = new Map(); let k = null, L = [], dead = false; const at = Date.now();
+    const see = async (b, topic) => { const n = topic.startsWith(PUBT) ? +topic.slice(PUBT.length) : 0; if (!n || !k || b.length < 29 || b.length > 40000) return; let m; try { m = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k, b.slice(12)))); } catch { return; } if (typeof m?.i !== 'string' || m.i.length !== 12) return; const id = n + '.' + m.i; if (m.k === 'bye') seen_.delete(id); else if (m.k === 'at' && m.d?.in && (seen_.has(id) || seen_.size < 500)) seen_.set(id, Date.now()); };
+    (async () => { if (!globalThis.crypto?.subtle || !globalThis.WebSocket || N.on) return; [k] = await derive('Server 1'); if (!dead) L = (N.relays || RELAYS).map(u => link(u, PUBT + '+', see, () => {})); })();
+    return { get up() { return L.some(l => l.up); }, get ready() { return Date.now() - at > 3500; }, count(n) { let c = 0; for (const [id, t] of seen_) if (Date.now() - t > 9000) seen_.delete(id); else if (id.startsWith(n + '.')) c++; return c; }, stop() { dead = true; L.forEach(l => l.stop()); } };
+  };
   N.leave = why => { N.why = why || ''; if (N.on) raw({ i: N.id, k: 'bye', n: ++seq, d: 0 }); const old = links; links = []; setTimeout(() => old.forEach(l => l.stop()), 400); const k = key; if (N.on && k) { const iv = crypto.getRandomValues(new Uint8Array(12)); crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(JSON.stringify({ i: N.id, k: 'bye', n: ++seq, d: 0 }))).then(e => old.forEach(l => l.send(cat(iv, new Uint8Array(e))))); } N.on = false; key = null; N.peers.clear(); wait_.clear(); seen.clear(); };
   setInterval(() => { if (!N.on) return; const now = Date.now(); if (now - turn > 2500) N.at(); for (const [id, w] of wait_) { if (!N.peers.has(w.o.to)) wait_.delete(id); else if (now - w.at > 1300) { w.at = now; raw(w.o); } } for (const p of [...N.peers.values()]) if (now - p.t > GONE) { N.peers.delete(p.id); N.hear.left?.(p); } }, 400);
   return N;
@@ -12014,10 +12024,10 @@ const atFriend = (x, y) => NET.on && friends().find(p => hereWith(p) && p.x === 
 const toast = []; const tell = s => { toast.push({ s, t: 200 }); if (toast.length > 3) toast.shift(); };
 
 NET.barred = () => ADMIN.banned(ADMIN.dev);
-NET.hear.where = () => ({ dev: ADMIN.dev, b: ADMIN.banned(ADMIN.dev) ? 1 : 0, name: me_().name, coat: me_().coat, m: S_.map, o: M?.room ? S_.out?.map || '' : '', x: YOU.x, y: YOU.y, d: YOU.dir, run: YOU.run ? 1 : 0, lead: S_.party[0]?.id || '', lv: Math.max(1, ...S_.party.map(b => b.lv)), busy: busyNow() ? 1 : 0 });
+NET.hear.where = () => ({ dev: ADMIN.dev, b: ADMIN.banned(ADMIN.dev) ? 1 : 0, name: me_().name, coat: me_().coat, m: S_.map, o: M?.room ? S_.out?.map || '' : '', x: YOU.x, y: YOU.y, d: YOU.dir, run: YOU.run ? 1 : 0, lead: S_.party[0]?.id || '', lv: Math.max(1, ...S_.party.map(b => b.lv)), busy: busyNow() ? 1 : 0, st: rankOf(F_(), S_.bk, S_.bt) });
 NET.hear.at = (p, d, fresh_) => {
-  const was = p.m; Object.assign(p, { dev: /^[a-z0-9]{16}$/.test(d.dev) ? d.dev : p.dev || p.id, name: cleanName(d.name), coat: num(d.coat, 0, COATS.length - 1), m: String(d.m || '').slice(0, 40), o: String(d.o || '').slice(0, 40), x: num(d.x, 0, 200), y: num(d.y, 0, 200), dir: ['up', 'down', 'left', 'right'].includes(d.d) ? d.d : 'down', run: !!d.run, lead: isBeast(d.lead) ? d.lead : '', lv: num(d.lv, 1, 100), busy: !!d.busy });
-  if (was !== p.m || p.px === undefined || Math.abs(p.px - p.x * 16) + Math.abs(p.py - p.y * 16) > 80) { p.px = p.x * 16; p.py = p.y * 16; } if (fresh_) { Sound.fx('item'); tell(`${p.name} is here!`); if (S_?.room && !S_.joining) NET.sure(p.id, 'tale', taleNow()); } if (S_?.room) (S_.pals ||= {})[p.dev] = p.name;
+  const was = p.m; Object.assign(p, { dev: /^[a-z0-9]{16}$/.test(d.dev) ? d.dev : p.dev || p.id, name: cleanName(d.name), coat: num(d.coat, 0, COATS.length - 1), m: String(d.m || '').slice(0, 40), o: String(d.o || '').slice(0, 40), x: num(d.x, 0, 200), y: num(d.y, 0, 200), dir: ['up', 'down', 'left', 'right'].includes(d.d) ? d.d : 'down', run: !!d.run, lead: isBeast(d.lead) ? d.lead : '', lv: num(d.lv, 1, 100), busy: !!d.busy, st: num(d.st, 0, 99999) });
+  if (was !== p.m || p.px === undefined || Math.abs(p.px - p.x * 16) + Math.abs(p.py - p.y * 16) > 80) { p.px = p.x * 16; p.py = p.y * 16; } if (fresh_) { Sound.fx('item'); tell(`${p.name} is here!`); if (S_?.room && !S_.joining && !isPublic()) NET.sure(p.id, 'tale', taleNow()); } if (S_?.room && !isPublic()) (S_.pals ||= {})[p.dev] = p.name;
 };
 NET.hear.left = (p, quiet) => { if (!quiet) tell(`${p.name} has gone.`); for (const f of Object.values(refs)) f.drop(p.id); for (const t of Object.values(trades)) if (t.with === p.id) t.off = 1; };
 NET.hear.say = (p, d) => { const s = PHRASES[num(d.i, 0, PHRASES.length - 1)]; p.says = s; p.sayT = 260; Sound.fx('talk'); if (!hereWith(p)) tell(`${p.name}: ${s}`); };
@@ -12052,9 +12062,9 @@ const shut = v => { if (v) closeMenu = 1; return v; };
 // The page for your room: who is here, and what you can do together.
 async function togetherMenu() {
   for (;;) {
-    if (!NET.on) { if (!await ask('You are not connected to your friends right now.', 'Reconnect', 'Go back')) return; const r = await connecting(S_.room); if (r !== 'ok') { outWhy = ''; await say(JOINSAY[r] || JOINSAY.offline); if (r === 'ban') { closeMenu = 1; await toTitle(); } return; } continue; }
-    const P_ = friends(), back = push({ full: true, draw(g) { page(g, `Room ${NET.code}`, NET.up() ? 'Back' : 'Reconnecting...'); panel(g, 128, 22, 108, 128); [{ name: me_().name + ' (you)', coat: me_().coat, m: S_.map, lv: Math.max(1, ...S_.party.map(b => b.lv)) }, ...friends()].forEach((p, i) => { const y = 27 + i * 30; g.drawImage(person(friendLook[p.coat]).down[0], 133, y + 1); text(g, p.name, 153, y); text(g, `Lv ${p.lv}`, 153, y + 9, TEAL); text(g, clip_(MAPS[p.m]?.name || 'On the road', 78), 153, y + 18, '#8a6a78'); }); } });
-    const L = [...P_.map(p => p.name), 'Say something', 'My name and coat', ADMIN.on ? 'Admin tools' : 'Admin code', 'Room code'], i = await choose(L, { x: 4, y: 22, w: 120, rows: 8, lh: 15 }); drop(back); if (i < 0) return; if (i < P_.length) { if (shut(await friendMenu(P_[i]))) return; continue; } const c = L[i];
+    if (!NET.on) { if (!await ask('You are not connected to your friends right now.', 'Reconnect', 'Go back')) return; const r = await connecting(roomCode()); if (r !== 'ok') { outWhy = ''; await say(joinSay(r) || JOINSAY.offline); if (r === 'ban') { closeMenu = 1; await toTitle(); } return; } continue; }
+    const P_ = friends(), back = push({ full: true, draw(g) { page(g, isPublic() ? `Public ${NET.code.toLowerCase()}` : `Room ${NET.code}`, NET.up() ? 'Back' : 'Reconnecting...'); panel(g, 128, 22, 108, 128); [{ name: me_().name + ' (you)', coat: me_().coat, m: S_.map, lv: Math.max(1, ...S_.party.map(b => b.lv)) }, ...friends()].forEach((p, i, a) => { if (a.length > 4) { if (i < 8) { text(g, clip_(p.name, 66), 135, 28 + i * 12); textR(g, `Lv ${p.lv}`, 230, 28 + i * 12, TEAL); } return; } const y = 27 + i * 30; g.drawImage(person(friendLook[p.coat]).down[0], 133, y + 1); text(g, p.name, 153, y); text(g, `Lv ${p.lv}`, 153, y + 9, TEAL); text(g, clip_(MAPS[p.m]?.name || 'On the road', 78), 153, y + 18, '#8a6a78'); }); } });
+    const L = [...P_.map(p => p.name), 'Say something', 'My name and coat', ADMIN.on ? 'Admin tools' : 'Admin code', ...(isPublic() ? [] : ['Room code'])], i = await choose(L, { x: 4, y: 22, w: 120, rows: 8, lh: 15 }); drop(back); if (i < 0) return; if (i < P_.length) { if (shut(await friendMenu(P_[i]))) return; continue; } const c = L[i];
     if (c === 'Say something') { if (shut(await sayMenu())) return; } if (c === 'My name and coat') await whoAmI(); if (c === 'Admin tools') { await adminTools(); if (turned) { closeMenu = 1; return; } } if (c === 'Admin code') await adminCode(); if (c === 'Room code') await say(`Your room code is ${S_.room}. Friends type it in from the main menu, under Multiplayer.`);
   }
 }
@@ -12062,35 +12072,56 @@ async function goTo(p) { if (!Object.hasOwn(MAPS, p.m) || !NET.peers.has(p.id)) 
 async function travel(map, x, y, out) { await fadeOut(); if (out) S_.out = out; place(map, x, y); syncPos(); await fadeIn(); }
 
 // ---- the main menu ----
-// Every room is an adventure of its own, with its own team. Your solo game is never touched.
+// Every room is an adventure of its own, but the beasts are the ones from your solo game: one team, one sanctuary, wherever you play.
+const PUBLIC = 'Public', SERVERS = 8, isPublic = () => S_?.room === PUBLIC, roomCode = () => isPublic() ? 'Server ' + S_.srv : S_.room, joinSay = r => r === 'full' && isPublic() ? 'That server is full. Try another one.' : JOINSAY[r] || JOINSAY.offline;
+function bringBeasts() { // from the solo save into this room. What a room had before that goes to the sanctuary.
+  const s = bestSave(); if (!s?.flags?.starter || !s.party.length) return false; const own = S_.bond ? [] : [...S_.party, ...S_.box]; if (S_.bond && S_.bond !== s.run) { S_.seen = {}; S_.tamed = {}; }
+  S_.party = s.party; S_.box = [...s.box, ...own]; Object.assign(S_.seen, s.seen); Object.assign(S_.tamed, s.tamed); S_.bond = s.run; S_.odd = s.cheated || s.cheat && Object.keys(s.cheat).length ? 1 : 0; if (!S_.party.some(b => b.hp > 0)) S_.party.forEach(mend);
+  const f = F_(); if (!f.starter) { Object.assign(f, { starter: s.flags.starter, hallIntro: 1, juno1: 1 }); Object.assign(S_.bag, { charm: 15, gcharm: 3, salve: 8, treat: 6, fern: 1 }); } return true;
+}
+function takeHome() { const s = S_.bond && S_.party.length && bestSave(); if (s && s.run === S_.bond) keepSolo(Object.assign(s, { party: S_.party, box: S_.box, seen: S_.seen, tamed: S_.tamed, t: Date.now() })); }
 const ROOMK = 'tamewild.room.', roomSaves = () => { const L = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(ROOMK)) { const s = readSave(localStorage.getItem(k)); if (s?.room && s.party.length) L.push(s); } } } catch {} return L.sort((a, b) => b.t - a.t); };
-function saveRoom() { S_.at_ = undefined; let ok = false; if (F_().starter) try { localStorage.setItem(ROOMK + S_.room, JSON.stringify(S_)); ok = true; } catch {} shareTale(); return ok; }
+function saveRoom() { S_.at_ = undefined; let ok = false; if (F_().starter) try { localStorage.setItem(ROOMK + S_.room, JSON.stringify(S_)); ok = true; } catch {} if (ok) takeHome(); shareTale(); return ok; }
 const JOINSAY = { full: 'That room is full. Four friends is the most.', none: 'This device cannot play online.', offline: 'Could not connect. Check that you are online, then try again.', get ban() { return OUT.ban; }, get kick() { return OUT.kick; } };
 async function connecting(code) { const b = push({ key() {}, draw(g) { panel(g, 50, 74, 140, 24); textC(g, 'Connecting' + '.'.repeat(1 + (tick >> 4) % 3), 120, 83); } }); inbox = null; sentTale = ''; const r = await NET.join(code); drop(b); sentK = ''; return r; }
 async function toTitle() { if (F_().starter) saveGame(); if (NET.on) NET.leave(); calls = []; inbox = null; await fadeOut(); cutS = null; S_ = null; scene = 'title'; void title(); await fadeIn(); }
 async function multiTitle() { // true once a game is under way
   let at = 0; for (;;) {
-    const R = roomSaves().slice(0, 20), back = push({ full: true, draw(g) { page(g, 'Multiplayer', 'Back'); panel(g, 4, 130, 232, 42); wrap('Play the whole story with up to three friends. Your solo game stays as it is.', 214).forEach((r, i) => text(g, r, 13, 139 + i * 12)); } });
-    const L = [{ t: 'New adventure' }, { t: 'Join with a code' }, ...R.map(s => ({ t: `Room ${s.room}`, r: clip_(Object.values(s.pals || {}).join(', ') || DEX[s.party[0].id].name, 100) })), { t: 'My name and coat' }, { t: ADMIN.on ? 'Admin: signed in' : 'Admin code' }], i = await choose(L, { x: 20, y: 22, w: 200, rows: 6, lh: 16, at }); drop(back); if (i < 0) return false; at = i;
+    const R = roomSaves().filter(s => s.room !== PUBLIC).slice(0, 20), back = push({ full: true, draw(g) { page(g, 'Multiplayer', 'Back'); panel(g, 4, 130, 232, 42); wrap('Your solo beasts come with you! Whatever happens to them here counts in your solo game too.', 214).forEach((r, i) => text(g, r, 13, 139 + i * 12)); } });
+    const L = [{ t: 'Public servers' }, { t: 'New adventure' }, { t: 'Join with a code' }, ...R.map(s => ({ t: `Room ${s.room}`, r: clip_(Object.values(s.pals || {}).join(', ') || DEX[s.party[0].id].name, 100) })), { t: 'My name and coat' }, { t: ADMIN.on ? 'Admin: signed in' : 'Admin code' }], i = await choose(L, { x: 20, y: 22, w: 200, rows: 6, lh: 16, at }); drop(back); if (i < 0) return false; at = i;
     if (i === L.length - 2) { await whoAmI(); continue; } if (i === L.length - 1) { if (!ADMIN.on) await adminCode(); else await say('Start a game, then open Menu and Admin tools.'); continue; } if (!me_().name && !await whoAmI()) continue;
-    if (i === 0) { const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'BCDFGHJKLMNPRSTVWXYZ'[b % 20]).join(''); if (await openRoom(code, null, true)) return true; continue; }
-    if (i === 1) { const c = (await typeWord('Join with a code', 'Type the room code...', 'Six letters. Ask the friend who made the room.', 6))?.toUpperCase(); if (!c) continue; if (c.length < 6) { await say('A room code has six letters.'); continue; } if (await openRoom(c, roomSaves().find(s => s.room === c) || null, false)) return true; continue; }
-    const s = R[i - 2], k = await choose(['Continue', 'Delete'], { x: 80, y: 60, w: 80 }); if (k === 0 && await openRoom(s.room, s, false)) return true; if (k === 1 && await ask(`Delete your team in room ${s.room}? This cannot be undone.`, 'Delete', 'Keep it')) try { localStorage.removeItem(ROOMK + s.room); } catch {}
+    if (i === 0) { if (await publicPage()) return true; continue; }
+    if (i === 1) { const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'BCDFGHJKLMNPRSTVWXYZ'[b % 20]).join(''); if (await openRoom(code, null, true)) return true; continue; }
+    if (i === 2) { const c = (await typeWord('Join with a code', 'Type the room code...', 'Six letters. Ask the friend who made the room.', 6))?.toUpperCase(); if (!c) continue; if (c.length < 6) { await say('A room code has six letters.'); continue; } if (await openRoom(c, roomSaves().find(s => s.room === c) || null, false)) return true; continue; }
+    const s = R[i - 3], k = await choose(['Continue', 'Delete'], { x: 80, y: 60, w: 80 }); if (k === 0 && await openRoom(s.room, s, false)) return true; if (k === 1 && await ask(`Delete your team in room ${s.room}? This cannot be undone.`, 'Delete', 'Keep it')) try { localStorage.removeItem(ROOMK + s.room); } catch {}
   }
 }
-async function openRoom(code, save, fresh) {
-  S_ = save ? structuredClone(save) : newSave(); S_.room = code; S_.joining = 1; const r = await connecting(code), quit = async s => { if (NET.on) NET.leave(); S_ = null; outWhy = ''; if (s) await say(s); return false; };
-  if (r !== 'ok') { if (r !== 'offline' || !save) return quit(JOINSAY[r] || JOINSAY.offline); if (!await ask('Could not reach your friends. Play on by yourself for now?', 'Play', 'Go back')) return quit(); }
+// Open to everybody: pick a server, and walk about with whoever is there. You keep a place of your own in the story.
+async function publicPage() {
+  const look = NET.peek(); let at = 0; try { for (;;) {
+    const L = Array.from({ length: SERVERS }, (_, i) => ({ t: `Server ${i + 1}`, get r() { return look.up && look.ready ? `${look.count(i + 1)} of ${NET.PUBMAX}` : '...'; } }));
+    const back = push({ full: true, draw(g) { page(g, 'Public servers', 'Back'); textC(g, 'Anybody can join. Use a nickname!', 120, 160, PAPER, '#0f5450'); } }), i = await choose(L, { x: 50, y: 24, w: 140, rows: 8, lh: 15, at }); drop(back); if (i < 0) return false; at = i;
+    const s = readSave(localStorage.getItem(ROOMK + PUBLIC)); if (await openRoom(PUBLIC, s?.party.length ? s : null, false, i + 1)) return true;
+  } } finally { look.stop(); }
+}
+async function openRoom(code, save, fresh, srv) {
+  S_ = save ? structuredClone(save) : newSave(); S_.room = code; if (srv) S_.srv = srv; S_.joining = 1; const own = bringBeasts(), r = await connecting(roomCode()), quit = async s => { if (NET.on) NET.leave(); S_ = null; outWhy = ''; if (s) await say(s); return false; };
+  if (r !== 'ok') { if (r !== 'offline' || !save) return quit(joinSay(r)); if (!await ask('Could not connect. Play on by yourself for now?', 'Play', 'Go back')) return quit(); }
   delete S_.joining; Sound.fx('crest'); if (save) { if (inbox) { hearTale(inbox); inbox = null; } if (NET.on && friends().length) await say(`${friends().map(p => p.name).join(', ')} ${friends().length > 1 ? 'are' : 'is'} here!`); shareTale(); await fadeOut(); resume(); await fadeIn(); script(taleEnter); return true; }
-  if (fresh) { await say(`Your room code is ${code}. Tell your friends! You can see it again under Menu, Friends.`); await prologue(); return true; }
+  if (srv) { await say(friends().length ? `You are on public server ${srv}, with ${friends().length} other ${friends().length > 1 ? 'players' : 'player'}!` : `You are the first one on public server ${srv}! Others can join at any time.`); return quickStart(own); }
+  if (fresh) { await say(`Your room code is ${code}. Tell your friends! You can see it again under Menu, Friends.`); await prologue(); if (own) await ownTeam(); return true; }
   if (!friends().length) return quit('Nobody is in that room right now. Check the code, and ask your friend to open the room first.'); const end = Date.now() + 5000; while (!inbox && Date.now() < end && NET.on) await new Promise(q => setTimeout(q, 60)); if (!NET.on) return quit(OUT[NET.why] || JOINSAY.offline);
-  const far = inbox && (inbox.f.aurora || inbox.f.crest1) || friends().some(p => p.lv >= 12); await say(`You are in! ${friends().map(p => p.name).join(', ')} ${friends().length > 1 ? 'are' : 'is'} here.`); if (!far) { await prologue(); return true; } return quickStart();
+  const far = inbox && (inbox.f.aurora || inbox.f.crest1) || !inbox && friends().some(p => p.lv >= 12); await say(`You are in! ${friends().map(p => p.name).join(', ')} ${friends().length > 1 ? 'are' : 'is'} here.`); if (!far) { await prologue(); if (own) await ownTeam(); return true; } return quickStart(own);
 }
 // Your friends are well on their way: pick a partner, grow it to match them, and start beside them.
-async function quickStart() {
-  const ids = ['kindlit', 'axopip', 'fawnfern']; await say('Your friends are already on the road. Pick a partner, and catch up with them!'); let sel = 0; const l = push({ full: true, draw(g) { drawSky(g); panel(g, 74, 8, 92, 92, '#cfeadf'); breathe(g, sprite(ids[sel]), 84, 16); } }), i = await choose(ids.map(k => DEX[k].name), { x: 66, y: 106, w: 108, lh: 16, cancel: false, onMove: s => sel = s }); drop(l);
-  const f = F_(), top = Math.max(8, ...friends().map(p => p.lv)) - (friends().some(p => p.lv > 12) ? 2 : 0); let id = ids[i]; Object.assign(f, { starter: id, hallIntro: 1, juno1: 1 }); for (const k in CHAPTERS) f['ch_' + k] = 1; const lv = clamp(top, 8, 98); while (DEX[id].evo && lv >= DEX[id].evo[0]) { S_.seen[id] = S_.tamed[id] = 1; id = DEX[id].evo[1]; } S_.seen[id] = S_.tamed[id] = 1; S_.party.push(makeBeast(id, lv, [15, 15, 15, 15])); Object.assign(S_.bag, { charm: 15, gcharm: 3, salve: 8, treat: 6, fern: 1 });
-  if (inbox) { hearTale(inbox); inbox = null; } if (f.aurora) await catchUp(bk()); const p = friends().find(p => Object.hasOwn(MAPS, p.m) && !MAPS[p.m].room); S_.rest = { map: 'town', x: 6, y: 9 }; await fadeOut(); if (p) place(p.m, p.x, p.y, 'down'); else place('town', 12, 11, 'down'); syncPos(); await fadeIn(); saveGame(); return true;
+const ownTeam = async () => { saveGame(); await say(`${DEX[S_.party[0].id].name} is already at the door. Your own beasts came along!`); };
+async function quickStart(own) {
+  const f = F_(), pub = isPublic(); if (own) await ownTeam(); else await pickPartner(pub); if (!pub) for (const k in CHAPTERS) f['ch_' + k] = 1;
+  if (inbox && !pub) { hearTale(inbox, own); if (f.aurora && !own) await catchUp(bk()); } inbox = null; const p = !pub && friends().find(p => Object.hasOwn(MAPS, p.m) && !MAPS[p.m].room); S_.rest = { map: 'town', x: 6, y: 9 }; await fadeOut(); if (p) place(p.m, p.x, p.y, 'down'); else place('town', 12, 11, 'down'); syncPos(); await fadeIn(); saveGame(); return true;
+}
+async function pickPartner(pub) {
+  const ids = ['kindlit', 'axopip', 'fawnfern']; await say(pub ? 'Nobody here walks alone. Pick a partner!' : 'Your friends are already on the road. Pick a partner, and catch up with them!'); let sel = 0; const l = push({ full: true, draw(g) { drawSky(g); panel(g, 74, 8, 92, 92, '#cfeadf'); breathe(g, sprite(ids[sel]), 84, 16); } }), i = await choose(ids.map(k => DEX[k].name), { x: 66, y: 106, w: 108, lh: 16, cancel: false, onMove: s => sel = s }); drop(l);
+  const f = F_(), top = pub ? 8 : Math.max(8, ...friends().map(p => p.lv)) - (friends().some(p => p.lv > 12) ? 2 : 0); let id = ids[i]; Object.assign(f, { starter: id, hallIntro: 1, juno1: 1 }); const lv = clamp(top, 8, 98); while (DEX[id].evo && lv >= DEX[id].evo[0]) { S_.seen[id] = S_.tamed[id] = 1; id = DEX[id].evo[1]; } S_.seen[id] = S_.tamed[id] = 1; S_.party.push(makeBeast(id, lv, [15, 15, 15, 15])); Object.assign(S_.bag, { charm: 15, gcharm: 3, salve: 8, treat: 6, fern: 1 });
 }
 const clip_ = (s, w) => { while (textW(s) > w) s = s.slice(0, -1); return s; };
 async function sayMenu() { const i = await choose(PHRASES, { x: 20, y: 40, w: 200, cols: 2, rows: 6, lh: 15 }); if (i < 0) return false; NET.all('say', { i }); bubble = { s: PHRASES[i], t: 260 }; return true; }
@@ -12128,7 +12159,7 @@ async function trade(p, id) {
 // ---- battles with friends. One player's game is the referee; everybody else shows what it says. ----
 const seatOf = id => ({ id, name: id === NET.id ? me_().name : NET.peers.get(id)?.name || 'Friend' }), sideOf = (F, k) => F.kind === 'duel' ? k : k < 9 ? 0 : 1;
 // In a save that has used cheat codes, the ultimate beasts stay at home, unless it is the admin's.
-const codeOnly = b => ['macelet', 'voidkit', 'doomlet'].includes(DEX[b.id].root || b.id), fairBeast = b => ADMIN.on || !cheated() || !codeOnly(b);
+const codeOnly = b => ['macelet', 'voidkit', 'doomlet'].includes(DEX[b.id].root || b.id), fairBeast = b => ADMIN.on || !(cheated() || S_.odd) || !codeOnly(b);
 const evenTeam = () => { const L = S_.party.filter(fairBeast).slice(0, 3).map(b => b.id); return L.length ? L : [F_().starter]; };
 const newF = b => ({ b, mod: { atk: 0, def: 0, spd: 0 } });
 function hostFight({ kind, who, foes = [], foeName = '', bg = 'meadow', key = '', song = '' }) {
@@ -12206,29 +12237,30 @@ let mainF = null; const matters = id => { if (!mainF) { mainF = new Set(); for (
 const sharedF = k => k.startsWith('won_') ? k === 'won_all' || matters(k.slice(4)) : !/^(item_|got_|been_|ch_|title_|verse_)/.test(k) && !['starter', 'juno1', 'hallIntro', 'thanked'].includes(k);
 const rankOf = (f, b, t) => f.aurora ? (b ?? 2) * 1000 + (t || 0) : 0;
 let inbox = null, sentTale = ''; const taleNow = () => ({ bk: S_.bk ?? null, bt: S_.bt || 0, f: Object.fromEntries(Object.entries(S_.flags).filter(([k, v]) => v && sharedF(k)).map(([k]) => [k, 1])), pick: S_.pick || {}, mail: S_.mail || [] });
-function shareTale() { if (!NET.on || !S_?.room || S_.joining) return; const s = taleNow(), j = JSON.stringify(s); if (j === sentTale) return; sentTale = j; NET.all('tale', s); }
+function shareTale() { if (!NET.on || !S_?.room || S_.joining || isPublic()) return; const s = taleNow(), j = JSON.stringify(s); if (j === sentTale) return; sentTale = j; NET.all('tale', s); }
 NET.hear.tale = (p, d) => {
-  if (!d.f || typeof d.f !== 'object') return; const f = {}; for (const k of Object.keys(d.f).slice(0, 3000)) if (/^[\w.]{1,70}$/.test(k) && !Object.hasOwn(Object.prototype, k) && sharedF(k)) f[k] = 1; const b = d.bk === null ? null : num(d.bk, 2, LAST + 1), s = { bk: b, bt: num(d.bt, 0, BOOKS[b]?.beats.length - 1 || 0), f, pick: {}, mail: (Array.isArray(d.mail) ? d.mail : []).filter(k => typeof k === 'string' && Object.hasOwn(MAIL, k)) };
+  if (isPublic() || !d.f || typeof d.f !== 'object') return; const f = {}; for (const k of Object.keys(d.f).slice(0, 3000)) if (/^[\w.]{1,70}$/.test(k) && !Object.hasOwn(Object.prototype, k) && sharedF(k)) f[k] = 1; const b = d.bk === null ? null : num(d.bk, 2, LAST + 1), s = { bk: b, bt: num(d.bt, 0, BOOKS[b]?.beats.length - 1 || 0), f, pick: {}, mail: (Array.isArray(d.mail) ? d.mail : []).filter(k => typeof k === 'string' && Object.hasOwn(MAIL, k)) };
   if (d.pick && typeof d.pick === 'object') for (const k of Object.keys(d.pick).slice(0, 200)) if (/^\w{1,40}$/.test(k)) s.pick[k] = num(d.pick[k], 0, 9); if (!inbox || rankOf(f, s.bk, s.bt) >= rankOf(inbox.f, inbox.bk, inbox.bt)) inbox = s;
 };
 // Takes over the story from a friend who is further along. True when that changed where you are in it.
-function hearTale(s) {
+function hearTale(s, late) {
   const f = F_(), mine = rankOf(f, S_.bk, S_.bt), theirs = rankOf(s.f, s.bk, s.bt), first = !f.aurora && s.f.aurora; if (theirs < mine) { sentTale = ''; shareTale(); return false; }
-  if (theirs > mine) { for (const k of Object.keys(f)) if (sharedF(k) && !s.f[k]) delete f[k]; for (let r = first ? 2000 : mine; r < theirs; r++) { const t = BOOKS[r / 1000 | 0]?.beats[r % 1000]; if (!t) { r = ((r / 1000 | 0) + 1) * 1000 - 1; continue; } for (const o of [...t.ops, ...Object.values(t.subs).flat()]) if (o.cmd === 'join' && !S_.tamed[o.a[0]]) joins(o.a[0], +o.a[1]); } if (s.bk !== null) S_.bk = s.bk; S_.bt = s.bt; S_.redo = null; wantK = ''; }
+  if (theirs > mine) { for (const k of Object.keys(f)) if (sharedF(k) && !s.f[k]) delete f[k]; if (!late) for (let r = first ? 2000 : mine; r < theirs; r++) { const t = BOOKS[r / 1000 | 0]?.beats[r % 1000]; if (!t) { r = ((r / 1000 | 0) + 1) * 1000 - 1; continue; } for (const o of [...t.ops, ...Object.values(t.subs).flat()]) if (o.cmd === 'join' && !S_.tamed[o.a[0]]) joins(o.a[0], +o.a[1]); } if (s.bk !== null) S_.bk = s.bk; S_.bt = s.bt; S_.redo = null; wantK = ''; }
   let grew = theirs > mine; for (const k in s.f) if (!f[k]) { f[k] = 1; grew ||= /^(crest|won_)/.test(k); } S_.pick = { ...s.pick, ...S_.pick }; for (const k of s.mail) if (!(S_.mail ||= []).includes(k)) S_.mail.push(k); if (M && scene === 'world') { nightfallCheck(); Sound.play(songNow()); } sentTale = JSON.stringify(taleNow()); if (F_().starter && scene !== 'title') saveGame(); return grew;
 }
 
 // A part of the story that everybody should see. Whoever sets it off brings the others along.
 let GROUP = null; const fought = new Map(), arrived = new Map();
 async function gather(w, fn) {
-  if (GROUP || !NET.on || !S_.room) return fn(); const who = friends().filter(p => p.lead).map(p => p.id); if (!who.length) return fn();
+  if (GROUP || !NET.on || !S_.room) return fn(); const who = friends().filter(p => p.lead && (!isPublic() || !p.busy && hereWith(p) && Math.abs(p.x - YOU.x) + Math.abs(p.y - YOU.y) < 9 && p.st === rankOf(F_(), S_.bk, S_.bt))).slice(0, 3).map(p => p.id); // among strangers: only who stands right here, at the same point in the story
+  if (!who.length) return fn();
   const k = JSON.stringify(w), id = NET.id.slice(0, 6) + Date.now().toString(36); GROUP = { id, k, host: NET.id, who: [...who, NET.id], n: {} }; for (const p of who) NET.sure(p, 'scene', { id, k, w, who: GROUP.who, map: S_.map, x: YOU.x, y: YOU.y, out: M.room ? S_.out : null });
   try { return await fn(); } finally { endGroup(); }
 }
 function endGroup() { const g = GROUP; GROUP = null; if (g && g.host !== NET.id && NET.on) NET.sure(g.host, 'through', { id: g.id }); if (S_?.room) saveGame(); }
 NET.hear.through = (p, d) => { (arrived.get(d.id + '!') || arrived.set(d.id + '!', new Set()).get(d.id + '!')).add(p.id); };
 NET.hear.scene = (p, d) => {
-  if (!S_?.room || !F_().starter || !d.w || typeof d.k !== 'string' || !Array.isArray(d.who) || !Object.hasOwn(MAPS, d.map)) return; const g = { id: String(d.id).slice(0, 24), k: d.k, host: p.id, who: d.who.slice(0, 4).map(String), n: {} };
+  if (!S_?.room || !F_().starter || !d.w || typeof d.k !== 'string' || !Array.isArray(d.who) || !Object.hasOwn(MAPS, d.map)) return; if (isPublic() && (!hereWith(p) || Math.abs(p.x - YOU.x) + Math.abs(p.y - YOU.y) > 12)) return void NET.sure(p.id, 'through', { id: String(d.id).slice(0, 24) }); const g = { id: String(d.id).slice(0, 24), k: d.k, host: p.id, who: d.who.slice(0, 4).map(String), n: {} };
   if (GROUP && GROUP.k === d.k) { if (p.id < GROUP.host && !GROUP.at) Object.assign(GROUP, g); return; } // two of you set it off at the same moment
   tell(`${p.name} is in the next part!`); calls.push(() => joinScene(g, d));
 };
@@ -12500,7 +12532,7 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '2.1'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '2.2'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
   g.drawImage(logoC, Math.round((W - logoC.width) / 2), 22 + Math.round(Math.sin(tick / 50) * 1.5)); ['kindlit', 'axopip', 'fawnfern'].forEach((id, i) => { const x = 14 + i * 70, y = [98, 101, 97][i]; g.fillStyle = 'rgba(16,40,40,.4)'; g.beginPath(); g.ellipse(x + 36, y + 66, 25, 5, 0, 0, 7); g.fill(); breathe(g, sprite(id), x, y, i * 21); }); for (let x = -112; x < W + 112; x += 16) g.drawImage(tallArt(THEME.meadow), x + 8, 168); textR(g, 'v' + VERSION, W - 4, 4, '#c0b0e8');
@@ -12510,7 +12542,7 @@ async function title() {
   for (;;) {
     const s = bestSave(), L = [...(s ? ['Continue', 'New game'] : ['New game']), 'Multiplayer'], i = await choose(L.map((t, j) => ({ t, r: t === 'Continue' ? `${DEX[s.party[0]?.id]?.name || 'Day one'}${s.party[0] ? ' ' + s.party[0].lv : ''}` : '' })), { x: 50, y: 66, w: 140, lh: 15, cancel: false }); 
     if (L[i] === 'Multiplayer') { if (await multiTitle()) return; continue; } if (s && i === 0) { S_ = s; await fadeOut(); resume(); await fadeIn(); script(taleEnter); return; }
-    if (s && !await ask('Start over? Your old adventure will be replaced.', 'Start over', 'Go back')) continue; if (cloud.state === 'wait') { const b = push({ draw(g) { panel(g, 40, 74, 160, 22); textC(g, 'Checking for a saved game...', 120, 82); } }); await Promise.race([cloud.done, wait(8000)]); drop(b); if (!s && bestSave()) continue; }
+    if (s && !await ask('Start over? Your old adventure and its beasts will be replaced.', 'Start over', 'Go back')) continue; if (cloud.state === 'wait') { const b = push({ draw(g) { panel(g, 40, 74, 160, 22); textC(g, 'Checking for a saved game...', 120, 82); } }); await Promise.race([cloud.done, wait(8000)]); drop(b); if (!s && bestSave()) continue; }
     S_ = newSave(); if (cloud.save) cloud.save = null; await prologue(); return;
   }
 }
@@ -12522,7 +12554,8 @@ let gone = null; try { gone = localStorage.getItem('tamewild.gone'); } catch {} 
 const readSave = j => { try { const s = JSON.parse(j); return s?.v === 1 && s.map in MAPS && !(gone && s.run === gone) ? s : null; } catch { return null; } };
 try { local = readSave(localStorage.getItem('tamewild.save')); } catch {}
 const bestSave = () => { const a = [local, cloud.save].filter(Boolean).sort((a, b) => b.t - a.t)[0]; return a ? structuredClone(a) : null; };
-function saveGame() { if (!S_) return false; syncPos(); S_.t = Date.now(); if (S_.room) return saveRoom(); const j = JSON.stringify(S_); let ok = false; try { localStorage.setItem('tamewild.save', j); local = readSave(j); ok = true; } catch {} if (cloud.state === 'on' && !cloud.hold) { ok = true; cloud.next = { json: j, t: S_.t }; flush(); } return ok; }
+function saveGame() { if (!S_) return false; syncPos(); S_.t = Date.now(); if (S_.room) return saveRoom(); return keepSolo(S_); }
+function keepSolo(s) { const j = JSON.stringify(s); let ok = false; try { localStorage.setItem('tamewild.save', j); local = readSave(j); ok = true; } catch {} if (cloud.state === 'on' && !cloud.hold) { ok = true; cloud.next = { json: j, t: s.t }; flush(); } return ok; }
 async function eraseSave() {
   gone = S_.run || null; local = cloud.save = cloud.next = null; try { localStorage.removeItem('tamewild.save'); if (gone) localStorage.setItem('tamewild.gone', gone); } catch {}
   if (cloud.state !== 'on' || cloud.hold) return; for (let i = 0; cloud.writing && i < 50; i++) await new Promise(r => setTimeout(r, 100)); if (!cloud.next) try { await cloud.ref.delete(); } catch { cloud.failed = true; }
