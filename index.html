@@ -2763,7 +2763,7 @@ const shinyStar = (g, x, y) => { const c = '#ffd04a'; for (const [a, b, w, h] of
 // ---- living pictures: any beast on any page breathes, blinks and fidgets ----
 const POOL = new Map();
 function livePic(id, s, tag = '') {
-  const k = `${id}|${s}|${tag}`; let a = POOL.get(k); if (a) POOL.delete(k); else a = LIVE.make(id, { s, s1: s, seed: hash(tag.length + id.length, s * 100 | 0, 31) * 400 }); POOL.set(k, a); if (POOL.size > 48) POOL.delete(POOL.keys().next().value); return a;
+  const k = `${id}|${s}|${tag}`; let a = POOL.get(k); if (a) POOL.delete(k); else a = LIVE.make(id, { s, s1: s, seed: hash(tag.length + id.length, s * 100 | 0, 31) * 400 }); POOL.set(k, a); if (POOL.size > 72) POOL.delete(POOL.keys().next().value); return a;
 }
 // c: a picture made by sprite() or pic(). x, y: where its corner would be.
 function breathe(g, c, x, y, phase = 0, s = 1, o) {
@@ -4353,11 +4353,24 @@ function page(g, title, right) { // shared backdrop for the full-screen books
   fill(g, '#1d8a82'); for (let y = 0; y < H; y += 16) for (let x = -112; x < W + 112; x += 16) if ((x + y) / 16 % 2) rect(g, x, y, 16, 16, '#1b827b');
   rect(g, -VX, 0, VW, 17, INK); rect(g, -VX, 17, VW, 1, GOLD); text(g, title, 8, 5, PAPER); if (right) textR(g, right, W - 8, 5, GOLD);
 }
+// What a beast's own types beat, and which types hit it hard: ['Bloom', ...], ['Tide x4', ...]
+const beats = id => Object.keys(TYPES).filter(t => DEX[id].type.some(q => STRONG[q].includes(t)));
+const fears = id => Object.keys(TYPES).map(t => [t, matchup(t, DEX[id].type)]).filter(q => q[1] > 1).sort((a, b) => b[1] - a[1]);
+// Against one foe: how hard its best attack hits, and how hard the foe's types hit back.
+const versus = (b, id) => [Math.max(...b.moves.filter(m => MOVES[m.n][1]).map(m => matchup(MOVES[m.n][0], DEX[id].type)), 0), Math.max(...DEX[id].type.map(t => matchup(t, DEX[b.id].type)))];
+const upDown = (g, x, y, up) => { for (let i = 0; i < 4; i++) rect(g, x + 3 - i, y + (up ? i : 6 - i), 1 + i * 2, 1, up ? '#2c9456' : CORAL); rect(g, x + 2, up ? y + 4 : y, 3, 3, up ? '#2c9456' : CORAL); };
+function typeRow(g, label, L, none, y) {
+  text(g, label, 8, y + 2, PAPER, '#0f5450'); const x0 = 66, room = 236 - x0, full = L.reduce((a, [t, m]) => a + textW(t + (m > 2 ? ' x4' : '')) + 9, 0) <= room; let x = x0; if (!L.length) return text(g, none, x0, y + 2, '#bfe6da', '#0f5450');
+  for (const [t, m] of L) x += chip(g, (full ? t : t.slice(0, 3)) + (m > 2 ? ' x4' : ''), x, y, TYPES[t]);
+}
+const typeStrip = (g, b, y = 142) => { typeRow(g, 'Strong on', beats(b.id).map(t => [t, 2]), 'nothing special', y); typeRow(g, 'Weak to', fears(b.id), 'nothing at all', y + 11); };
+const facingNow = () => scene === 'battle' && B?.foe?.b ? B.foe.b.id : null;
 function beastCard(g, b, x, y, on, tag) {
-  panel(g, x, y, 114, 43, on ? '#ffe2a0' : PAPER, on ? CORAL : INK); const out = b.hp <= 0;
-  if (out) g.globalAlpha = .45; breathe(g, sprite(skin(b), 'mini'), x + 4, y + 14, y, 1, { mood: out ? 'low' : b.st || '', A: on && !out ? { y: Math.abs(Math.sin(tick / 8)) * 7, jaw: .3 } : undefined }); g.globalAlpha = 1;
-  text(g, DEX[b.id].name, x + 7, y + 6, out ? '#a05a5a' : INK); if (b.shiny) shinyStar(g, x + 25, y + 32); textR(g, (textW(DEX[b.id].name) > 72 ? '' : 'Lv') + b.lv, x + 108, y + 6, '#8a6a78');
-  hpBar(g, x + 36, y + 20, 70, b.hp / stat(b, 'hp')); textR(g, `${b.hp}/${stat(b, 'hp')}`, x + 108, y + 28); if (b.st) chip(g, ...[STATUS[b.st][0], x + 35, y + 27, STATUS[b.st][1]]); else if (out) chip(g, 'Out', x + 35, y + 27, '#a05a5a'); if (tag) textR(g, tag, x + 108, y + 6, CORAL);
+  panel(g, x, y, 114, 38, on ? '#ffe2a0' : PAPER, on ? CORAL : INK); const out = b.hp <= 0;
+  if (out) g.globalAlpha = .45; breathe(g, sprite(skin(b), 'mini'), x + 4, y + 10, y, 1, { mood: out ? 'low' : b.st || '', A: on && !out ? { y: Math.abs(Math.sin(tick / 8)) * 7, jaw: .3 } : undefined }); g.globalAlpha = 1;
+  text(g, DEX[b.id].name, x + 7, y + 6, out ? '#a05a5a' : INK); if (b.shiny) shinyStar(g, x + 25, y + 27); textR(g, (textW(DEX[b.id].name) > 72 ? '' : 'Lv') + b.lv, x + 108, y + 6, '#8a6a78');
+  hpBar(g, x + 36, y + 17, 70, b.hp / stat(b, 'hp')); textR(g, `${b.hp}/${stat(b, 'hp')}`, x + 108, y + 25); if (b.st) chip(g, ...[STATUS[b.st][0], x + 35, y + 23, STATUS[b.st][1]]); else if (out) chip(g, 'Out', x + 35, y + 23, '#a05a5a'); if (tag) textR(g, tag, x + 108, y + 6, CORAL);
+  const foe = facingNow(); if (foe && !out && !b.st) { const [hit, hurt] = versus(b, foe); if (hit > 1) upDown(g, x + 38, y + 25, true); if (hurt > 1) upDown(g, x + 48, y + 25, false); }
 }
 // Choose a beast from the team. Returns an index or -1.
 function pickBeast(title, { note = '', allow = () => true, at = 0, cancel = true } = {}) {
@@ -4366,7 +4379,8 @@ function pickBeast(title, { note = '', allow = () => true, at = 0, cancel = true
     const fire = () => { const r = allow(S_.party[sel], sel); if (r !== true) { Sound.fx('bump'); msg = r || 'That will not work.'; return; } Sound.fx('ok'); end(sel); };
     const l = push({
       full: true, key(k) { const o = sel; if (k === 'a') return fire(); if (k === 'b') { if (cancel) { Sound.fx('back'); end(-1); } return; } if (k === 'up') sel -= 2; if (k === 'down') sel += 2; if (k === 'left' && sel % 2) sel--; if (k === 'right' && !(sel % 2)) sel++; if (sel < 0 || sel >= n) sel = o; if (o !== sel) { Sound.fx('move'); msg = note; } },
-      draw(g) { page(g, title, cancel ? 'Back' : ''); S_.party.forEach((b, i) => { const x = 4 + i % 2 * 118, y = 22 + (i >> 1) * 45; beastCard(g, b, x, y, i === sel); taps.push([x, y, 114, 43, () => { if (sel === i) fire(); else { sel = i; fire(); } }]); }); for (let i = n; i < 6; i++) { const x = 4 + i % 2 * 118, y = 22 + (i >> 1) * 45; pill(g, x, y, 114, 43, '#176f69'); } text(g, msg, 8, 162, PAPER, '#0f5450'); if (cancel) taps.push([190, 0, 50, 17, () => key('b')]); },
+      draw(g) { page(g, title, cancel ? 'Back' : ''); S_.party.forEach((b, i) => { const x = 4 + i % 2 * 118, y = 22 + (i >> 1) * 40; beastCard(g, b, x, y, i === sel); taps.push([x, y, 114, 38, () => { if (sel === i) fire(); else { sel = i; fire(); } }]); }); for (let i = n; i < 6; i++) { const x = 4 + i % 2 * 118, y = 22 + (i >> 1) * 40; pill(g, x, y, 114, 38, '#176f69'); }
+        const c = S_.party[sel], foe = facingNow(); if (c && foe) { const [hit, hurt] = versus(c, foe), nm_ = DEX[foe].name; upDown(g, 9, 144, true); text(g, `Hits ${nm_} for x${hit}`, 20, 144, hit > 1 ? '#a8f0b8' : PAPER, '#0f5450'); upDown(g, 9, 155, false); text(g, `${nm_} hits back for x${hurt}`, 20, 155, hurt > 1 ? '#ffc0b0' : PAPER, '#0f5450'); } else if (c) typeStrip(g, c); text(g, msg, 8, 166, PAPER, '#0f5450'); if (cancel) taps.push([190, 0, 50, 17, () => key('b')]); },
     });
   });
 }
@@ -5398,10 +5412,11 @@ async function brighten(f, b) {
   B.shake = 4; await tween(700, t => { w.big = 1 + t * .25; w.now = 1; B.sky = (B.sky || 0) + .012; }); B.shake = 0; const n = fighter(b, true), v = n.act; Object.assign(v, { tint: '#ffffff', big: 1.25, seed: w.seed }); void ACTS.to(v, 'call', 10); Object.assign(f, n, { box: 0 }); S_.seen[b.id] ||= 1; B.last = 0;
   await tween(400, t => { v.big = 1.25 - t * .25; v.now = 1; }); v.big = 1; v.tint = null; void ACTS.cry(v); await tween(180, t => f.box = t); await say([`All the light in the world comes pouring into it. It's ${DEX[b.id].name} now!`, B.team[B.team.length - 1] === b ? 'You can\'t tell where it stops and the sky starts. There\'s nothing held back now. This is everything it\'s got.' : 'It still doesn\'t know who you are.']);
 }
-const pace = lv => { if (!F_().aurora || bk() > LAST) return 1; const d = lv - (BOOK_LV[bk()] || 30); return d > 3 ? 1 / (1 + (d - 3) * .5) : d < 1 ? 1 + Math.min(7, 1 - d) * .3 : 1; };
+const pace = lv => { if (!F_().aurora || bk() > LAST) return 1; const d = lv - (BOOK_LV[bk()] || 30); return d > 6 ? 1 / (1 + (d - 6) * .25) : d < 1 ? 1 + Math.min(7, 1 - d) * .3 : 1; };
+const xpShare = (b, amount) => Math.max(1, Math.floor(amount * 2 * pace(b.lv))); // the whole team learns from every fight, whoever fought it
 async function gain(list, amount) {
   for (const b of S_.party) {
-    if (b.hp <= 0 || b.lv >= 100) continue; const n = Math.max(1, Math.floor(amount * (list.has(b) ? 1 : .5) * pace(b.lv))), act_ = b === B.me.b; if (act_) await note(`${DEX[b.id].name} gained ${n} XP.`, 360);
+    if (b.hp <= 0 || b.lv >= 100) continue; const n = xpShare(b, amount), act_ = b === B.me.b; if (act_) await note(`${DEX[b.id].name} gained ${n} XP.`, 360);
     let left = n; while (left > 0 && b.lv < 100) {
       const lo = expAt(b.lv), hi = expAt(b.lv + 1), take = Math.min(left, hi - b.exp), from = (b.exp - lo) / (hi - lo); b.exp += take; left -= take; const to = (b.exp - lo) / (hi - lo);
       if (act_) { Sound.fx('exp'); await tween(180 + 420 * (to - from), t => B.me.xp = lerp(from, to, t)); }
@@ -5732,8 +5747,8 @@ async function reunion() {
 
 // Turn around and talk to the beast that follows you.
 const PARTNER = { Ember: ['~ sneezes. There goes your sleeve. It looks at you as if YOU did it.', '~ is as warm as new bread, and knows it, and is charging you one belly rub.'], Tide: ['~ has found a puddle! Cancel everything! There\'s a PUDDLE!', '~ shakes itself dry. All over you. It looks so much better now.'], Bloom: ['~ has grown its first flower. It\'s standing very, very still. Please say something nice.', '~ has found the one patch of sun, and it isn\'t sharing.'], Volt: ['~ bumps your hand. ZAP. It\'s laughing. That was on purpose.', '~ is humming. Now your teeth are humming. Now the fence is humming.'], Stone: ['~ has brought you a rock. It went all the way back for it. It\'s THE rock.', '~ leans on you. You\'re now part of the wall. It\'s quite nice, being part of the wall.'], Gale: ['~ is chasing a leaf. The leaf is winning.', '~ puffs itself up to twice its size. You gasp. It\'s thrilled.'], Shade: ['~ was in front of you. Now it\'s behind you. Now it\'s in front of you. It could do this all day.', '~ is staring at the empty air beside your head. Now it\'s nodding.'], Wild: ['~ sniffs your pocket. It knows. It\'s known for an hour.', '~ yawns, and yawns, and yawns, and falls over.'], Void: ['~ knows what you\'re about to say. It thinks you should say it anyway. It liked it.', '~ is NOT looking at you. It\'d like you to notice how much it isn\'t.'] };
-async function partnerTalk() {
-  const b = S_.party[0], n = DEX[b.id].name, k = b.hp / stat(b, 'hp'); if (k < .3) return say(`${n} is limping, and has decided that you won't notice. You notice.`); if (b.st === 'burn') return say(`${n} smells a bit like burnt toast. It's embarrassed about it.`); Sound.fx('ok');
+async function partnerTalk(b = S_.party[0]) {
+  const n = DEX[b.id].name, k = b.hp / stat(b, 'hp'); if (k < .3) return say(`${n} is limping, and has decided that you won't notice. You notice.`); if (b.st === 'burn') return say(`${n} smells a bit like burnt toast. It's embarrassed about it.`); Sound.fx('ok');
   const own = { macelet: '~ lets you hold the mace. You hold it for nearly one second. It claps.', macemperor: '~ takes a bow. The maces swing round. There used to be a tree there.', macelord: '~ is polishing the mace. You can see your own face in it. Your face is thinking about running.', doomlet: '~ has fined you one berry for loud walking. The fine is now two berries.', doomarch: '~ has decided that you may stand beside it. Do you understand what an honor this is? It would like you to say so.', infinitsune: '~ lifts one paw. The wind stops. The birds stop. The whole world holds still. Boop. Right on the nose.' }[b.id];
   return say((own && Math.random() < .5 ? own : pick([...DEX[b.id].type.flatMap(t => PARTNER[t]), F_().aurora ? '~ looks up at the lights. Then it looks at you. It looks at you for longer.' : '~ looks up at the empty sky, and shuffles in until it\'s touching your boot.'])).replace('~', n));
 }
@@ -13464,11 +13479,13 @@ const me_ = () => ME_, saveMe = () => { try { localStorage.setItem('tamewild.me'
 const atFriend = (x, y) => NET.on && friends().find(p => hereWith(p) && p.x === x && p.y === y), busyNow = () => !!(busy || UI.length || scene !== 'world' || calls.length);
 const toast = []; const tell = s => { toast.push({ s, t: 200 }); if (toast.length > 3) toast.shift(); };
 
+const DIRS_ = ['up', 'down', 'left', 'right'];
 NET.barred = () => ADMIN.banned(ADMIN.dev);
-NET.hear.where = () => ({ dev: ADMIN.dev, b: ADMIN.banned(ADMIN.dev) ? 1 : 0, name: me_().name, coat: me_().coat, m: S_.map, o: M?.room ? S_.out?.map || '' : '', x: YOU.x, y: YOU.y, d: YOU.dir, run: YOU.run ? 1 : 0, lead: S_.party[0]?.id || '', lv: Math.max(1, ...S_.party.map(b => b.lv)), busy: busyNow() ? 1 : 0, st: rankOf(F_(), S_.bk, S_.bt) });
+NET.hear.where = () => ({ dev: ADMIN.dev, b: ADMIN.banned(ADMIN.dev) ? 1 : 0, name: me_().name, coat: me_().coat, m: S_.map, o: M?.room ? S_.out?.map || '' : '', x: YOU.x, y: YOU.y, d: YOU.dir, run: YOU.run ? 1 : 0, lead: S_.party[0]?.id || '', t: M?.noFollow ? [] : S_.party.flatMap((b, i) => TEAM[i] && !TEAM[i].hide ? [[skin(b), TEAM[i].x, TEAM[i].y, TEAM[i].dir]] : []), lv: Math.max(1, ...S_.party.map(b => b.lv)), busy: busyNow() ? 1 : 0, st: rankOf(F_(), S_.bk, S_.bt) });
 NET.hear.at = (p, d, fresh_) => {
-  const was = p.m; Object.assign(p, { dev: /^[a-z0-9]{16}$/.test(d.dev) ? d.dev : p.dev || p.id, name: cleanName(d.name), coat: num(d.coat, 0, COATS.length - 1), m: String(d.m || '').slice(0, 40), o: String(d.o || '').slice(0, 40), x: num(d.x, 0, 200), y: num(d.y, 0, 200), dir: ['up', 'down', 'left', 'right'].includes(d.d) ? d.d : 'down', run: !!d.run, lead: isBeast(d.lead) ? d.lead : '', lv: num(d.lv, 1, 100), busy: !!d.busy, st: num(d.st, 0, 99999) });
-  if (was !== p.m || p.px === undefined || Math.abs(p.px - p.x * 16) + Math.abs(p.py - p.y * 16) > 80) { p.px = p.x * 16; p.py = p.y * 16; } if (fresh_) { Sound.fx('item'); tell(`${p.name} is here!`); if (S_?.room && !S_.joining && !isPublic()) NET.sure(p.id, 'tale', taleNow()); } if (S_?.room && !isPublic()) (S_.pals ||= {})[p.dev] = p.name;
+  const was = p.m; Object.assign(p, { dev: /^[a-z0-9]{16}$/.test(d.dev) ? d.dev : p.dev || p.id, name: cleanName(d.name), coat: num(d.coat, 0, COATS.length - 1), m: String(d.m || '').slice(0, 40), o: String(d.o || '').slice(0, 40), x: num(d.x, 0, 200), y: num(d.y, 0, 200), dir: DIRS_.includes(d.d) ? d.d : 'down', run: !!d.run, lead: isBeast(d.lead) ? d.lead : '', lv: num(d.lv, 1, 100), busy: !!d.busy, st: num(d.st, 0, 99999) });
+  if (was !== p.m || p.px === undefined || Math.abs(p.px - p.x * 16) + Math.abs(p.py - p.y * 16) > 80) { p.px = p.x * 16; p.py = p.y * 16; p.team = []; }
+  p.team = (Array.isArray(d.t) ? d.t : []).slice(0, 6).filter(q => Array.isArray(q) && /^[a-z0-9]+\*?$/.test(q[0]) && isBeast(plainId(q[0]))).map(([k, x, y, dir], i) => { const o = p.team?.[i], q = { k, x: num(x, 0, 200), y: num(y, 0, 200), dir: DIRS_.includes(dir) ? dir : 'down' }, near = o && o.k === k && Math.abs(o.px - q.x * 16) + Math.abs(o.py - q.y * 16) < 81; q.px = near ? o.px : q.x * 16; q.py = near ? o.py : q.y * 16; return q; }); if (fresh_) { Sound.fx('item'); tell(`${p.name} is here!`); if (S_?.room && !S_.joining && !isPublic()) NET.sure(p.id, 'tale', taleNow()); } if (S_?.room && !isPublic()) (S_.pals ||= {})[p.dev] = p.name;
 };
 NET.hear.left = (p, quiet) => { if (!quiet) tell(`${p.name} has gone.`); for (const f of Object.values(refs)) f.drop(p.id); for (const t of Object.values(trades)) if (t.with === p.id) t.off = 1; };
 NET.hear.say = (p, d) => { const s = PHRASES[num(d.i, 0, PHRASES.length - 1)]; p.says = s; p.sayT = 260; Sound.fx('talk'); if (!hereWith(p)) tell(`${p.name}: ${s}`); };
@@ -13477,14 +13494,16 @@ NET.hear.say = (p, d) => { const s = PHRASES[num(d.i, 0, PHRASES.length - 1)]; p
 let sentK = '';
 function togetherTick() {
   for (const t of toast) t.t--; while (toast[0]?.t <= 0) toast.shift(); if (bubble && --bubble.t <= 0) bubble = null; YOU.look = NET.on && S_ && scene !== 'title' ? friendLook[me_().coat] : LOOK.you; if (outWhy && S_ && scene === 'world' && !busy && !UI.length && !fade) { const w = outWhy; outWhy = ''; calls = []; script(async () => { await say(OUT[w]); await toTitle(); }); } if (!NET.on) return; if (!S_) { NET.leave(); calls = []; return; } if (scene === 'title') return;
-  const k = `${S_.map}.${YOU.x}.${YOU.y}.${YOU.dir}.${busyNow()}`; if (k !== sentK && scene !== 'title') { sentK = k; NET.at(); }
-  for (const p of friends()) { if (p.sayT) p.sayT--; const dx = p.x * 16 - p.px, dy = p.y * 16 - p.py, far = Math.abs(dx) + Math.abs(dy), v = far > 34 ? 4 : p.run ? 2.2 : 1.35; p.go = far > 0; if (dx) { p.px += Math.sign(dx) * Math.min(v, Math.abs(dx)); } else if (dy) p.py += Math.sign(dy) * Math.min(v, Math.abs(dy)); p.step = p.go ? (p.step || 0) + v : 0; }
+  const k = `${S_.map}.${YOU.x}.${YOU.y}.${YOU.dir}.${busyNow()}.${S_.party.map((b, i) => skin(b) + (TEAM[i]?.hide ? '-' : '')).join()}`; if (k !== sentK && scene !== 'title') { sentK = k; NET.at(); }
+  const glide = (q, run) => { const dx = q.x * 16 - q.px, dy = q.y * 16 - q.py, far = Math.abs(dx) + Math.abs(dy), v = far > 34 ? 4 : run ? 2.2 : 1.35; q.go = far > 0; if (dx) q.px += Math.sign(dx) * Math.min(v, Math.abs(dx)); else if (dy) q.py += Math.sign(dy) * Math.min(v, Math.abs(dy)); return v; };
+  for (const p of friends()) { if (p.sayT) p.sayT--; const v = glide(p, p.run); for (const q of p.team || []) glide(q, p.run); p.step = p.go ? (p.step || 0) + v : 0; }
   if (calls.length && scene === 'world' && !busy && !UI.length && !fade && !YOU.moving && !turned) script(calls.shift()); else if (inbox && scene === 'world' && !busy && !UI.length && !fade && !YOU.moving && !turned) { const s = inbox; inbox = null; if (hearTale(s)) tell('The story has moved on!'); }
 }
 const later = fn => calls.push(fn);
 // Friends stand in the world like anybody else, with their names over their heads.
-function friendLayers(g, L, person_) {
+function friendLayers(g, L, person_, walker) {
   if (!NET.on) return; const tag = (s, x, y, c = PAPER) => { const w = textW(s) + 7; pill(g, x - (w >> 1), y, w, 11, 'rgba(42,24,48,.78)'); textC(g, s, x, y + 2, c); }, talk = (s, x, y) => { const w = textW(s) + 10; pill(g, x - (w >> 1) - 1, y - 1, w + 2, 15, INK); pill(g, x - (w >> 1), y, w, 13, '#ffffff'); textC(g, s, x, y + 3, INK); };
+  for (const p of friends()) if (hereWith(p)) for (const q of p.team || []) L.push(walker(q.k, q.px, q.py, q.dir, q.go, 11.9));
   for (const p of friends()) if (hereWith(p)) L.push([p.py + 13.2, () => { const x = Math.round(p.px / 16), y = Math.round(p.py / 16); person_({ look: friendLook[p.coat], x, y, ox: p.px - x * 16, oy: p.py - y * 16 }, p.dir, p.go ? p.step % 16 : 0, p.step >> 4); LIGHTS.push([p.px + 8, p.py + 4, 34]); }], [9e4, () => { const X = Math.round(p.px) + 8, Y = Math.round(p.py); const up = friends().slice(0, friends().indexOf(p)).filter(q => hereWith(q) && Math.abs(q.px - p.px) < 44 && Math.abs(q.py - p.py) < 11).length * 12; tag(p.name + (p.busy ? ' ...' : ''), X, Y - 19 - up); if (p.sayT) talk(p.says, X, Y - 36 - up); }]);
   if (bubble) L.push([9e4, () => talk(bubble.s, YOU.x * 16 + YOU.ox + 8, YOU.y * 16 + YOU.oy - 24)]);
 }
@@ -13679,7 +13698,7 @@ async function friendFight(q) {
   const next = async n => { const end = Date.now() + 75000; while (!box.rounds[n]) { if (!NET.on || Date.now() > end || box.host !== NET.id && !NET.peers.has(box.host)) return null; await new Promise(r => setTimeout(r, 50)); } return box.rounds[n]; };
   const choosing = async () => { const s = V.seats[mine], b = now_(mine), real = { moves: b.mv.map(n => ({ n })) }; used.add(s.i); let at = 0; for (;;) { V.text = ''; const L = ['Fight', 'Switch', { t: 'Salve', r: 'x' + s.h, off: !s.h }], hb = push({ draw(g) { panel(g, 3, 126, 118, 48); wrap(`What should ${DEX[b.id].name} do?`, 104).forEach((r, i) => text(g, r, 12, 133 + i * 11)); const left = Math.ceil((V.clock - Date.now()) / 1000); if (left < 21) text(g, `${Math.max(0, left)}`, 12, 160, CORAL); } }), i = await choose(L, { x: 124, y: 126, w: 113, cancel: false, at }); drop(hb); at = i;
       if (i === 0) { if (!b.u.some(u => u > 0)) return { m: 0 }; const foe = duel_ ? now_(1 - mine) : V.boss, worth = m => MOVES[m.n][1] * matchup(MOVES[m.n][0], DEX[foe.id].type), best_ = () => real.moves.reduce((a, m, k) => b.u[k] > 0 && (a < 0 || worth(m) > worth(real.moves[a])) ? k : a, -1), j = await choose(real.moves.map((m, k) => ({ t: m.n, r: `${b.u[k]}/${MOVES[m.n][3]}`, off: !(b.u[k] > 0) })), { x: 3, y: 130, w: 234, at: best_(), cols: 2, rows: 2, lh: 17, frame: (g, k) => { const v = MOVES[real.moves[k].n], mu = v[1] ? matchup(v[0], DEX[foe.id].type) : 1; panel(g, 3, 106, 118, 23); const x = chip(g, v[0], 9, 112, TYPES[v[0]]) + 9; text(g, v[1] ? `Pow ${v[1]}` : 'Support', x + 3, 114); if (mu !== 1) textR(g, 'x' + mu, 114, 114, mu > 1 ? '#2c9456' : CORAL); } }); if (j >= 0) return { m: j }; }
-      if (i === 1) { const j = await choose(s.t.map((t, k) => ({ t: DEX[t.id].name, r: t.hp > 0 ? `${Math.ceil(t.hp / t.max * 100)}%` : 'Resting', off: k === s.i || t.hp <= 0 })), { x: 90, w: 147 }); if (j >= 0) return { s: j }; } if (i === 2) return { h: 1 }; } };
+      if (i === 1) { const foe = duel_ ? now_(1 - mine) : V.boss, worth_ = t => { const v = foe ? Math.max(0, ...t.mv.filter(n => MOVES[n][1]).map(n => matchup(MOVES[n][0], DEX[foe.id].type))) : 1; return v === 1 ? '' : `x${v}  `; }, j = await choose(s.t.map((t, k) => ({ t: DEX[t.id].name, r: t.hp > 0 ? `${worth_(t)}${Math.ceil(t.hp / t.max * 100)}%` : 'Resting', off: k === s.i || t.hp <= 0 })), { x: 90, w: 147 }); if (j >= 0) return { s: j }; } if (i === 2) return { h: 1 }; } };
   V.text = duel_ ? `${V.seats[1 - mine].name} wants to battle!` : q.foeName ? `${q.foeName} wants to battle all of you!` : `${DEX[q.foe].name} rises up! All together now!`; const t0 = wait(1100); let n = 0, lost = false;
   for (;;) { const r = await next(n); if (n === 0) { await t0; if (q.foe) S_.seen[q.foe] ||= 1; } if (!r) { lost = true; break; } if (n) await show(r.ev); read(r); if (r.over) { over = r.over; break; }
     const s = V.seats[mine], can = s.t.some(b => b.hp > 0) && !s.g; V.clock = Date.now() + 45000; if (can) { const base = UI.length; let got = null; void choosing().then(a => { if (box.rounds[n + 1]) return; got = a; NET.sure(box.host, 'pick', { id: q.id, n, a }); V.text = 'Waiting for your friends...'; }); let re = Date.now(); while (!box.rounds[n + 1]) { if (!NET.on || box.host !== NET.id && !NET.peers.has(box.host)) break; if (got && Date.now() - re > 4000) { re = Date.now(); NET.sure(box.host, 'pick', { id: q.id, n, a: got }); } if (Date.now() - V.clock > 30000) break; await new Promise(r => setTimeout(r, 40)); } UI.length = Math.min(UI.length, base); } else V.text = 'Your team\'s down. Cheer as loud as you can!'; n++; }
@@ -13752,7 +13771,7 @@ async function spoils(o, r, used) {
   const { foes, tamer } = o, l = push({ full: true, draw(g) { g.drawImage(battleBg(o.bg && (SCENES[o.bg] || ['meadow', 'wood', 'ridge', 'summit', 'hall', 'void'].includes(o.bg)) ? o.bg : 'meadow'), -PAD, 0); const c = tamer ? tamerArt(tamer.look) : r === 'win' ? sprite(foes[0].id) : null; if (c) g.drawImage(c, 120 - (c.width >> 1), 122 - c.height); } }); await fadeIn(200);
   if (r !== 'win') { Sound.stop(); await say(['That\'s everybody down...', 'You all pick each other up, one at a time, and carry each other back to somewhere warm.']); await fadeOut(); drop(l); return 'lose'; }
   Sound.play('win'); await say(`Together, you beat ${tamer ? tamer.name : DEX[foes[0].id].name}!`); if (tamer?.lose) await say(tamer.lose, { who: tamer.name }); const c = tamer ? tamer.coins || 0 : foes[0].lv * 4; S_.coins += c; if (c) await say(`You earned ${c} coins.`, { auto: 700 });
-  if (used) { const grow = new Set(); for (const b of S_.party) { if (b.hp <= 0 || b.lv >= 100) continue; const xp = foes.reduce((a, f) => a + Math.floor(DEX[f.id].xp * f.lv / 5 * (tamer ? 1.4 : 1)), 0), was = b.lv; b.exp += Math.max(1, Math.floor(xp * (used.has(S_.party.indexOf(b)) ? 1 : .5) * pace(b.lv))); while (b.lv < 100 && b.exp >= expAt(b.lv + 1)) { const h = stat(b, 'hp'); b.lv++; b.hp += stat(b, 'hp') - h; for (const mv of DEX[b.id].learn[b.lv] || []) await teach(b, mv); if (DEX[b.id].evo && b.lv >= DEX[b.id].evo[0]) grow.add(b); } if (b.lv > was) { Sound.fx('level'); await say(`${DEX[b.id].name} grew to level ${b.lv}!`, { auto: 600 }); } } for (const b of grow) await evolve(b); }
+  if (used) { const grow = new Set(); for (const b of S_.party) { if (b.hp <= 0 || b.lv >= 100) continue; const xp = foes.reduce((a, f) => a + Math.floor(DEX[f.id].xp * f.lv / 5 * (tamer ? 1.4 : 1)), 0), was = b.lv; b.exp += xpShare(b, xp); while (b.lv < 100 && b.exp >= expAt(b.lv + 1)) { const h = stat(b, 'hp'); b.lv++; b.hp += stat(b, 'hp') - h; for (const mv of DEX[b.id].learn[b.lv] || []) await teach(b, mv); if (DEX[b.id].evo && b.lv >= DEX[b.id].evo[0]) grow.add(b); } if (b.lv > was) { Sound.fx('level'); await say(`${DEX[b.id].name} grew to level ${b.lv}!`, { auto: 600 }); } } for (const b of grow) await evolve(b); }
   let out = 'win'; if (!tamer && !o.keep && !S_.tamed[foes[0].id]) { Sound.fx('tame'); await say(`${DEX[foes[0].id].name} looks at each of you, one after another. It's choosing.`); await say(joins(foes[0].id, foes[0].lv)); out = 'tamed'; } await fadeOut(); drop(l); return out;
 }
 </script>
@@ -13816,7 +13835,16 @@ async function adminTools() {
 // The walking-about part, title screen, saving, input and the main loop.
 let scene = 'title', M = null, busy = 0, calmSteps = 0, banner = 0;
 const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
-const YOU = { x: 0, y: 0, dir: 'down', ox: 0, oy: 0, t: 0, moving: false, foot: 0, turn: 0, look: LOOK.you }, FO = { x: 0, y: 0, ox: 0, oy: 0, dir: 'down', hide: true };
+const YOU = { x: 0, y: 0, dir: 'down', ox: 0, oy: 0, t: 0, moving: false, foot: 0, turn: 0, look: LOOK.you }, TEAM = Array.from({ length: 6 }, () => ({ x: 0, y: 0, ox: 0, oy: 0, dir: 'down', hide: true })); // TEAM: where each beast of your team walks behind you, in a line
+const beastBehind = (x, y) => M.noFollow ? undefined : S_.party.find((b, i) => TEAM[i] && !TEAM[i].hide && TEAM[i].x === x && TEAM[i].y === y);
+// Everyone steps to where the one in front just stood. If you walk back through the line, whoever you stand on waits until you are past.
+function teamStep(nx, ny) {
+  let to = [YOU.x, YOU.y]; TEAM.forEach((f, i) => {
+    f.go = false; if (i >= S_.party.length) { f.hide = true; return; } if (!to) return; const [x, y] = to, far = Math.abs(f.x - x) + Math.abs(f.y - y);
+    if (f.hide && far > 1) { f.x = x; f.y = y; to = null; return; } if (!far || x === nx && y === ny) { to = null; return; }
+    to = [f.x, f.y]; f.fx = f.x; f.fy = f.y; f.dir = Math.abs(x - f.x) >= Math.abs(y - f.y) ? x > f.x ? 'right' : 'left' : y > f.y ? 'down' : 'up'; f.hide = false; f.go = true; f.ox = (f.x - x) * 16; f.oy = (f.y - y) * 16; f.x = x; f.y = y;
+  });
+}
 let motes = [], bits = [];
 async function script(fn) { busy++; try { await fn(); } finally { busy--; } }
 const npcs = () => (NPCS[S_.map] || []).filter(n => !n.when || n.when());
@@ -13829,7 +13857,7 @@ const solid = (x, y) => x < 0 || y < 0 || x >= M.w || y >= M.h || (!doorAt(x, y)
 // An old save may have stopped where a house stands now: step to the nearest open ground.
 function footing(m, x, y) { const ok = (a, b) => a >= 0 && b >= 0 && a < m.w && b < m.h && !SOLID.includes(m.a[b][a]); if (m.room || ok(x, y)) return [x, y]; for (let r = 1; r < 9; r++) for (let j = r; j >= -r; j--) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && ok(x + i, y + j)) return [x + i, y + j]; return [x, y]; }
 function place(map, x, y, dir) {
-  const same = S_.map === map && M; S_.map = map; M = loadMap(map); placeFolk(M); if (bedIn(M)) F_()['been_' + map] = 1; [x, y] = footing(M, x, y); still = 0; Object.assign(YOU, { x, y, ox: 0, oy: 0, moving: false, t: 0 }); if (dir) YOU.dir = dir; Object.assign(FO, { x, y, ox: 0, oy: 0, hide: true });
+  const same = S_.map === map && M; S_.map = map; M = loadMap(map); placeFolk(M); if (bedIn(M)) F_()['been_' + map] = 1; [x, y] = footing(M, x, y); still = 0; Object.assign(YOU, { x, y, ox: 0, oy: 0, moving: false, t: 0 }); if (dir) YOU.dir = dir; for (const f of TEAM) Object.assign(f, { x, y, ox: 0, oy: 0, hide: true, go: false });
   motes = []; bits = []; calmSteps = 4; if (!same) { banner = M.room ? 0 : 150; } scene = 'world'; Sound.play(songNow());
 }
 const syncPos = () => Object.assign(S_, { x: YOU.x, y: YOU.y, dir: YOU.dir });
@@ -13841,18 +13869,18 @@ async function blackout() { cutS = null; S_.coins = Math.floor(S_.coins * .9); S
 function worldUpdate() {
   if (scene !== 'world' || !M) return; ambient(); if (banner > 0) banner--;
   const free = !busy && !UI.length && fade === 0; if (free) S_.time += 1 / 60; if (free && turned) { const next = turned; turned = 0; return void script(typeof next === 'function' ? next : taleEnter); }
-  if (free && tick % 50 === 0) for (const n of npcs()) if (n.roam && Math.random() < .4) { const d = pick(['up', 'down', 'left', 'right']), [a, b] = DIR[d]; n.dir = d; if (at(M, n.x + a, n.y + b) === '.' && !solid(n.x + a, n.y + b) && !(YOU.x === n.x + a && YOU.y === n.y + b) && !(FO.x === n.x + a && FO.y === n.y + b) && Math.abs(n.x + a - (n.hx ??= n.x)) < 4 && Math.abs(n.y + b - (n.hy ??= n.y)) < 3) step(n, d); }
+  if (free && tick % 50 === 0) for (const n of npcs()) if (n.roam && Math.random() < .4) { const d = pick(['up', 'down', 'left', 'right']), [a, b] = DIR[d]; n.dir = d; if (at(M, n.x + a, n.y + b) === '.' && !solid(n.x + a, n.y + b) && !(YOU.x === n.x + a && YOU.y === n.y + b) && !beastBehind(n.x + a, n.y + b) && Math.abs(n.x + a - (n.hx ??= n.x)) < 4 && Math.abs(n.y + b - (n.hy ??= n.y)) < 3) step(n, d); }
   if (!free) tapped = null; if (!YOU.moving && free) tryWalk();
   if (YOU.moving) {
-    YOU.t += (YOU.run ? 2.1 : 1.25) * (cheat('zoom') ? 2 : 1); const [a, b] = DIR[YOU.dir], k = Math.min(16, YOU.t); YOU.ox = -a * (16 - k); YOU.oy = -b * (16 - k); if (FO.go) { FO.ox = (FO.fx - FO.x) * (16 - k); FO.oy = (FO.fy - FO.y) * (16 - k); }
-    if (YOU.t >= 16) { YOU.moving = false; YOU.ox = YOU.oy = FO.ox = FO.oy = 0; FO.go = false; YOU.foot ^= 1; if (!arrive() && !busy && !UI.length) tryWalk(); }
+    YOU.t += (YOU.run ? 2.1 : 1.25) * (cheat('zoom') ? 2 : 1); const [a, b] = DIR[YOU.dir], k = Math.min(16, YOU.t); YOU.ox = -a * (16 - k); YOU.oy = -b * (16 - k); for (const f of TEAM) if (f.go) { f.ox = (f.fx - f.x) * (16 - k); f.oy = (f.fy - f.y) * (16 - k); }
+    if (YOU.t >= 16) { YOU.moving = false; YOU.ox = YOU.oy = 0; for (const f of TEAM) { f.ox = f.oy = 0; f.go = false; } YOU.foot ^= 1; if (!arrive() && !busy && !UI.length) tryWalk(); }
   }
 }
 function tryWalk() {
   const d = dirs[dirs.length - 1] || tapped; tapped = null; if (!d) { YOU.turn = 0; return; } const [a, b] = DIR[d];
   if (YOU.dir !== d) { YOU.dir = d; YOU.turn = tick; return; } if (tick - YOU.turn < 5 && YOU.turn) return; YOU.turn = 0;
   if (solid(YOU.x + a, YOU.y + b)) { if (tick % 24 === 0) Sound.fx('bump'); return; }
-  if (S_.party.length) { FO.fx = FO.x; FO.fy = FO.y; if (FO.x !== YOU.x || FO.y !== YOU.y) { FO.dir = YOU.x > FO.x ? 'right' : YOU.x < FO.x ? 'left' : YOU.y > FO.y ? 'down' : 'up'; FO.hide = false; FO.go = true; FO.ox = (FO.x - YOU.x) * 16; FO.oy = (FO.y - YOU.y) * 16; } FO.x = YOU.x; FO.y = YOU.y; }
+  teamStep(YOU.x + a, YOU.y + b);
   YOU.x += a; YOU.y += b; YOU.ox = -a * 16; YOU.oy = -b * 16; YOU.t = 0; YOU.moving = true; YOU.run = !!held.b;
 }
 async function step(n, dir, ms = 230) { const [a, b] = DIR[dir]; n.dir = dir; n.x += a; n.y += b; n.foot ^= 1; await tween(ms, t => { n.ox = -a * 16 * (1 - t); n.oy = -b * 16 * (1 - t); n.t = t * 16; }); n.ox = n.oy = 0; n.t = 0; }
@@ -13882,7 +13910,7 @@ async function interact() {
   { const [a, b] = DIR[YOU.dir], p = !npcAt(YOU.x + a, YOU.y + b) && atFriend(YOU.x + a, YOU.y + b); if (p) return friendMenu(p); }
   const [a, b] = DIR[YOU.dir]; let x = YOU.x + a, y = YOU.y + b; const t = at(M, x, y); if (t === 'C') { x += a; y += b; } const n = npcAt(x, y) || npcAt(YOU.x + a, YOU.y + b);
   if (n) { Sound.fx('ok'); const was = n.dir; if (!n.beast) n.dir = OPP[YOU.dir]; if (await taleTalk(n)); else if (n.team) await fight(n); else { const more = moreFrom(n), r = more || (n.talk ? n.talk() : '...'); if (Array.isArray(r) || typeof r === 'string') await say(r, { who: n.name }); else await r; } if (!n.team) n.dir = was; return; }
-  if (!FO.hide && !M.noFollow && S_.party.length && FO.x === x && FO.y === y) return partnerTalk();
+  { const b = beastBehind(x, y); if (b) return partnerTalk(b); }
   const g = gateAt(x, y); if (g) return say(GATE_SAY[g[2]]); const h = houseAt(x, y); if (h && !doorAt(x, y)) { if (h.need && !done(h.need)) return say(h.shut); const L = h.knock || [['Nobody\'s home. Or somebody\'s holding their breath.']]; h.k = ((h.k ?? -1) + 1) % L.length; Sound.fx('door'); return say(L[h.k]); } const s = (M.signs || []).find(s => s[0] === x && s[1] === y); if (s) return typeof s[2] === 'function' ? s[2]() : say(s[2]);
   if (M.fire && M.fire[0] === x && M.fire[1] === y) { if (!S_.party.length) return; if (!await ask('Sit down by the fire?')) return; await rest('The fire pops and crackles. Somebody\'s leaning on you. Everyone feels brand new.'); S_.rest = { map: S_.map, x: YOU.x, y: YOU.y }; return saveGame(); }
   if (t === 'O' && M.id === 'hall') return pedestal([3, 5, 7].indexOf(x)); if (t === 'B') { if (await ask('Lie down for a minute?')) { S_.rest = { map: S_.map, x: YOU.x, y: YOU.y, out: S_.out }; await rest(M.bedSay || 'Forty winks. You counted them. Much better!'); saveGame(); } return; }
@@ -13896,7 +13924,7 @@ async function mainMenu() {
   }
 }
 async function teamMenu() {
-  let at = 0; for (;;) { const i = await pickBeast('Team', { note: 'The first beast leads the team.', at }); if (i < 0) return; at = i; const back = push({ full: true, draw(g) { page(g, 'Team', 'Back'); S_.party.forEach((b, q) => beastCard(g, b, 4 + q % 2 * 118, 22 + (q >> 1) * 45, q === i)); } }), j = await choose(['Look closer', 'Move', 'Back'], { x: 150, y: 112 }); drop(back); if (j === 0) at = await summary(S_.party, i); if (j === 1) { const k = await pickBeast('Swap places with...', { at: i }); if (k >= 0) { const p = S_.party; [p[i], p[k]] = [p[k], p[i]]; at = k; } } }
+  let at = 0; for (;;) { const i = await pickBeast('Team', { note: 'The first beast leads the team.', at }); if (i < 0) return; at = i; const back = push({ full: true, draw(g) { page(g, 'Team', 'Back'); S_.party.forEach((b, q) => beastCard(g, b, 4 + q % 2 * 118, 22 + (q >> 1) * 40, q === i)); if (S_.party[i]) typeStrip(g, S_.party[i]); } }), j = await choose(['Look closer', 'Move', 'Back'], { x: 150, y: 84 }); drop(back); if (j === 0) at = await summary(S_.party, i); if (j === 1) { const k = await pickBeast('Swap places with...', { at: i }); if (k >= 0) { const p = S_.party; [p[i], p[k]] = [p[k], p[i]]; at = k; } } }
 }
 
 // ---- drawing the world ----
@@ -13929,8 +13957,14 @@ function drawWorld(g) {
   if (M === MAPS.hall && !F_().starter) ['kindlit', 'axopip', 'fawnfern'].forEach((id, i) => L.push([4 * 16 + 14, () => { breathe(g, sprite(id, 'mini'), (3 + i * 2) * 16 - 5, 4 * 16 - 17, i * 21); }]));
   const inTall = (x, y) => at(M, x, y) === ',', person_ = (a, dir, t, foot) => { const s = person(a.look)[dir], f = t > 2 && t < 11 ? 1 + (foot & 1) : 0, x = Math.round(a.x * 16 + a.ox), y = Math.round(a.y * 16 + a.oy); g.fillStyle = 'rgba(20,20,50,.28)'; g.beginPath(); g.ellipse(x + 8, y + 14, 6, 2.4, 0, 0, 7); g.fill(); g.drawImage(s[f], x, y - 5 - (f ? 1 : 0)); if (inTall(a.x, a.y) && t === 0 || inTall(a.x, a.y) && t > 8) g.drawImage(tallArt(th), 0, 8, 16, 8, a.x * 16, a.y * 16 + 8, 16, 8); };
   for (const n of npcs()) L.push([n.y * 16 + (n.oy || 0) + 13, () => { n.ox ??= 0; n.oy ??= 0; n.t ??= 0; if (n.thing) { const o = thing_(n.thing); g.fillStyle = 'rgba(20,20,50,.24)'; g.beginPath(); g.ellipse(n.x * 16 + 8, n.y * 16 + 14, 9, 3, 0, 0, 7); g.fill(); g.drawImage(o.c, n.x * 16 + o.x, n.y * 16 + o.y); if (o.light) LIGHTS.push([n.x * 16 + 8, n.y * 16 + 4, o.light]); return mark(g, n, -o.y - 4); } if (n.mini) { const c = sprite(n.mini, 'mini'); g.fillStyle = 'rgba(20,20,50,.25)'; g.beginPath(); g.ellipse(n.x * 16 + 8, n.y * 16 + 14, 8, 2.6, 0, 0, 7); g.fill(); if (glows(n.mini)) LIGHTS.push([n.x * 16 + 8, n.y * 16 + 4, 30]); breathe(g, c, n.x * 16 - 5, n.y * 16 - 11, n.x * 9 + n.y); return mark(g, n, 12); } if (n.prop) { rect(g, n.x * 16 + 1, n.y * 16 + 13, 16, 3, 'rgba(20,20,50,.3)'); g.drawImage(jarArt(), n.x * 16 - 4, n.y * 16 - 14); for (let i = 0; i < 3; i++) { const q = tick / 16 + i * 2.1; rect(g, n.x * 16 + 8 + Math.sin(q) * 6, n.y * 16 + 2 + Math.cos(q * 1.3) * 6, 2, 2, ['#eafff4', '#74e0c0', '#c0a8ff'][i]); } return; } if (n.beast) { const big = pic(n.beast, .62); g.fillStyle = 'rgba(116,224,192,.35)'; g.beginPath(); g.ellipse(n.x * 16 + 8, n.y * 16 + 13, 20 + Math.sin(tick / 20) * 3, 6, 0, 0, 7); g.fill(); breathe(g, big, n.x * 16 - 15, n.y * 16 - 28); LIGHTS.push([n.x * 16 + 8, n.y * 16 - 4, 52]); return mark(g, n, 30); } person_(n, n.dir, n.t, n.foot); if (n.look === CAST.Ducks) LIGHTS.push([n.x * 16 + 8, n.y * 16 + 6, 38]); mark(g, n, 8); if (n.bang) { const x = n.x * 16 + 3, y = n.y * 16 - 20; pill(g, x - 1, y - 1, 12, 14, INK); pill(g, x, y, 10, 12, PAPER); rect(g, x + 4, y + 2, 2, 5, CORAL); rect(g, x + 4, y + 8, 2, 2, CORAL); } }]);
-  friendLayers(g, L, person_);
-  const lead = S_.party[0]; if (lead && !FO.hide && !M.noFollow) L.push([FO.y * 16 + FO.oy + 12, () => { const c = sprite(skin(lead), FO.dir === 'up' ? 'miniback' : 'mini'), x = Math.round(FO.x * 16 + FO.ox) - 5, y = Math.round(FO.y * 16 + FO.oy) - 11, o = pace_(c, YOU.moving, lead); g.fillStyle = 'rgba(20,20,50,.25)'; g.beginPath(); g.ellipse(x + 13, FO.y * 16 + FO.oy + 13, 8, 2.6, 0, 0, 7); g.fill(); if (FO.dir === 'right') { g.save(); g.translate(x + c.width, y); g.scale(-1, 1); breathe(g, c, 0, 0, 1, 1, o); g.restore(); } else breathe(g, c, x, y, 1, 1, o); if (lead.shiny) glint(g, x + 13, y + 13); if (inTall(FO.x, FO.y)) g.drawImage(tallArt(th), 0, 8, 16, 8, FO.x * 16, FO.y * 16 + 8, 16, 8); }]); if (lead && !FO.hide && !M.noFollow) LIGHTS.push([FO.x * 16 + FO.ox + 8, FO.y * 16 + FO.oy + 4, glows(lead.id)]); LIGHTS.push([px + 8, py + 4, lead && glows(lead.id) > 50 ? 44 : 34]);
+  // a beast walking behind its tamer. In a crowd, only the first dozen are drawn alive, to be kind to slow phones.
+  let crowd = 0; const walker = (id, x0, y0, dir, moving, low = 12, b) => [y0 + low, () => {
+    if (x0 < X - 30 || x0 > X + VW + 20 || y0 < Y - 20 || y0 > Y + H + 30) return; const c = sprite(id, dir === 'up' ? 'miniback' : 'mini'), x = Math.round(x0) - 5, y = Math.round(y0) - 11, tx = Math.round(x0 / 16), ty = Math.round(y0 / 16), live = crowd++ < 12, o = live ? pace_(c, moving, b) : null, put = (x, y) => live ? breathe(g, c, x, y, 1, 1, o) : g.drawImage(c, x, y - (moving && tick >> 2 & 1 ? 1 : 0));
+    g.fillStyle = 'rgba(20,20,50,.25)'; g.beginPath(); g.ellipse(x + 13, y0 + 13, 8, 2.6, 0, 0, 7); g.fill(); if (dir === 'right') { g.save(); g.translate(x + c.width, y); g.scale(-1, 1); put(0, 0); g.restore(); } else put(x, y); if (id.includes('*')) glint(g, x + 13, y + 13); if (inTall(tx, ty)) g.drawImage(tallArt(th), 0, 8, 16, 8, tx * 16, ty * 16 + 8, 16, 8); const l = glows(plainId(id)); if (l) LIGHTS.push([x0 + 8, y0 + 4, l]);
+  }];
+  friendLayers(g, L, person_, walker);
+  if (!M.noFollow) TEAM.forEach((f, i) => { const b = S_.party[i]; if (b && !f.hide) L.push(walker(skin(b), f.x * 16 + f.ox, f.y * 16 + f.oy, f.dir, YOU.moving && f.go, 12 - i * .01, b)); });
+  const lead = S_.party[0]; LIGHTS.push([px + 8, py + 4, lead && glows(lead.id) > 50 ? 44 : 34]);
   L.push([YOU.y * 16 + YOU.oy + 13.5, () => person_(YOU, YOU.dir, YOU.moving ? YOU.t : 0, YOU.foot)]); L.sort((a, b) => a[0] - b[0]).forEach(l => l[1]()); for (const b of bits) rect(g, b.x, b.y, 2, 2, b.c || th.tall[2]); g.restore(); weather(g, X, Y, px - X + 8, py - Y + 4); const gloom = Math.max(th?.dark || 0, M.dim && F_()[M.dim] ? 0 : M.dark || 0, M.dusk && F_()[M.dusk] ? .5 : 0, nightfall, nightNow() ? M.room ? .62 : .84 : 0); if (gloom) shade(g, X, Y, gloom, th?.dark && M.theme !== 'dark' ? th.gloom || '#120c2c' : '#0a0a24'); hint(g, X, Y);
   if (banner > 0 && !busy) { const y = Math.round(-22 + 26 * clamp(Math.min(banner, 150 - banner) / 14, 0, 1)); const w = textW(M.name) + 22; panel(g, 5, y, w, 18); text(g, M.name, 16, y + 6); }
 }
@@ -13989,7 +14023,7 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '3.3'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '3.4'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
   g.drawImage(logoC, Math.round((W - logoC.width) / 2), 22 + Math.round(Math.sin(tick / 50) * 1.5)); ['kindlit', 'axopip', 'fawnfern'].forEach((id, i) => { const x = 14 + i * 70, y = [98, 101, 97][i]; g.fillStyle = 'rgba(16,40,40,.4)'; g.beginPath(); g.ellipse(x + 36, y + 66, 25, 5, 0, 0, 7); g.fill(); breathe(g, sprite(id), x, y, i * 21); }); for (let x = -112; x < W + 112; x += 16) g.drawImage(tallArt(THEME.meadow), x + 8, 168); textR(g, 'v' + VERSION, W - 4, 4, '#c0b0e8');
@@ -14045,7 +14079,7 @@ function render() {
 // The floating buttons say what they will do right now.
 const shownLabel = {};
 function setLabel(id, t) { if (shownLabel[id] === t) return; shownLabel[id] = t; const e = document.getElementById(id); if (e) { e.textContent = t; e.hidden = !t; } }
-function facing() { const [a, b] = DIR[YOU.dir]; let x = YOU.x + a, y = YOU.y + b; const t = at(M, x, y); if (t === 'C') { x += a; y += b; } return !npcAt(x, y) && atFriend(x, y) ? 'Friend' : npcAt(x, y) ? npcAt(x, y).beast || npcAt(x, y).prop || npcAt(x, y).thing ? 'Look' : 'Talk' : !FO.hide && S_.party.length && FO.x === x && FO.y === y ? 'Talk' : gateAt(x, y) || houseAt(x, y) || (M.signs || []).some(s => s[0] === x && s[1] === y) || 'SOBK~Q'.includes(t) || M.fire?.[0] === x && M.fire?.[1] === y ? 'Look' : 'Act'; }
+function facing() { const [a, b] = DIR[YOU.dir]; let x = YOU.x + a, y = YOU.y + b; const t = at(M, x, y); if (t === 'C') { x += a; y += b; } return !npcAt(x, y) && atFriend(x, y) ? 'Friend' : npcAt(x, y) ? npcAt(x, y).beast || npcAt(x, y).prop || npcAt(x, y).thing ? 'Look' : 'Talk' : beastBehind(x, y) ? 'Talk' : gateAt(x, y) || houseAt(x, y) || (M.signs || []).some(s => s[0] === x && s[1] === y) || 'SOBK~Q'.includes(t) || M.fire?.[0] === x && M.fire?.[1] === y ? 'Look' : 'Act'; }
 function labels() {
   const l = top_(), walk = scene === 'world' && M && S_ && !l; setLabel('act', l?.ring ? 'Throw' : l?.dialog ? 'Next' : scene === 'title' && UI.length === 1 && !l?.pick ? 'Start' : walk ? facing() : 'OK');
   setLabel('back', walk ? 'Run' : scene === 'title' && UI.length === 1 && !l?.pick ? '' : 'Back'); setLabel('menu', walk && !busy ? 'Menu' : '');
