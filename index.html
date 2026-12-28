@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Beast Light</title>
+<title>Beast Light: The Stolen Sky</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#1d1748">
-<meta property="og:title" content="Beast Light">
+<meta property="og:title" content="Beast Light: The Stolen Sky">
 <meta property="og:description" content="Tame 600 beasts and bring every light home, on your own or with friends.">
 <meta name="description" content="A pixel art beast-taming adventure in one long story. Tame 600 beasts, win sixteen Crests and bring every light home.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -60,7 +60,7 @@ dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 
   <div id="acts" role="group" aria-label="Actions"><button type="button" id="back" data-k="b">Back</button><button type="button" id="act" data-k="a">Start</button></div>
   <div id="sys"><button type="button" id="menu" data-k="start" hidden>Menu</button><button type="button" id="gear" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M0 2h6v2H0zM10 2h2v2h-2zM7 1h2v4H7zM0 8h2v2H0zM6 8h6v2H6zM3 7h2v4H3z"/></svg></button></div>
   <dialog id="set" aria-labelledby="sh">
-    <h1 id="sh">Beast Light</h1>
+    <h1 id="sh">Beast Light: The Stolen Sky</h1>
     <div class="row"><button id="sound" type="button" aria-pressed="true">Sound on</button><button id="full" type="button">Full screen</button></div>
     <dl>
       <div><dt>Move</dt><dd>Arrow keys or WASD</dd></div>
@@ -3454,122 +3454,233 @@ const Sound = (() => {
 })();
 </script>
 <script>
-// Places: map layouts, painted ground, scenery and little people.
+// ---- people: how everybody looks, small on the map and large in battles and scenes ----
+// A look has colours, a hair style, an outfit and a pose. `cut` picks between the versions of a hair style;
+// people without one get theirs from their colours, so they always look the same.
+const css2hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+const shadeOf = (c, n) => css2hex(ramp(c)[n]), CUTS = { short: 4, long: 5, bun: 3, spiky: 3, cap: 3 };
+const lookNo = (l, salt) => { let n = salt; for (const ch of l.hair + l.skin + l.coat + l.pants) n = (n * 31 + ch.charCodeAt(0)) % 99991; return n; };
+const cutOf = l => l.cut ?? lookNo(l, 7) % (CUTS[l.style] || 1);
+const slim = l => l.slim ?? (!l.beard && !(l.wide > 1) && (l.style === 'long' || l.style === 'bun' || l.fit === 'skirt'));
 
-// ---- people: 16x20 sprites drawn as text, recoloured per person ----
-const TOP_DOWN = ['................', '.....oooooo.....', '....oHHhhhho....', '...oHHhhhhhho...', '...oHhhhhhhho...', '...ohhhhhhhho...', '...ohhshhshho...', '...ohsessesho...', '...oosessesoo...', '....oSssssSo....', '....oaaaaaao....', '...occcaaccco...', '...ococcccoCo...', '...ococcccoCo...', '...osoCCCCoso...'];
-const TOP_UP = [...TOP_DOWN.slice(0, 6), '...ohhhhhhhho...', '...ohhhhhhhho...', '...oohhhhhhoo...', '....ohhhhhho....', '....oaaaaaao....', '...occcccccco...', ...TOP_DOWN.slice(12)];
-const TOP_SIDE = [...TOP_DOWN.slice(0, 6), '...ohshhhhhho...', '...osesshhhho...', '...osessshhoo...', '....ossssSo.....', '.....oaaaao.....', '.....occcCo.....', '.....ococCo.....', '.....ococCo.....', '.....osoCCo.....'];
-const LEGS = {
-  down: [['....oppppppo....', '....oppooppo....', '....oppooppo....', '....obboobbo....', '....oooooooo....'], ['....oppppppo....', '....oppooppo....', '....oppoobbo....', '....obbo.ooo....', '....ooo.........'], ['....oppppppo....', '....oppooppo....', '....obbooppo....', '....ooo.obbo....', '.........ooo....']],
-  side: [['.....opppPo.....', '.....opppPo.....', '.....opppPo.....', '....obbbbo......', '....oooooo......'], ['.....opppPo.....', '....oppoPPo.....', '...oppo.oPPo....', '..obbo..obbo....', '..oooo..oooo....'], ['.....opppPo.....', '.....oppPPo.....', '.....opoPPo.....', '....obbobbo.....', '....ooooooo.....']],
+// ---- on the map: 18x26, painted in layers and then outlined ----
+const MINI = {
+  down: ['', '....ssssss....', '...ssssssss...', '...ssssssss...', '...ssssssss...', '...sEEssEEs...', '...swessews...', '...qssssssq...', '....ssmmss....', '.....SSSS.....'],
+  up: ['', '....ssssss....', '...ssssssss...', '...ssssssss...', '...ssssssss...', '...ssssssss...', '...ssssssss...', '...ssssssss...', '....ssssss....', '.....SSSS.....'],
+  left: ['', '....ssssss....', '...ssssssss...', '...ssssssss...', '...ssssssss...', '...sEEsssss...', '..sswesssss...', '...sqssssss...', '....msssss....', '......SSS.....'],
 };
+// Hair rows: [first row, rows...] for the front, the back and the side.
+const TOPS = {
+  part: { down: [0, '....hhhhhh....', '...hHHHhhhh...', '..hHHhhhhhhh..', '..hhhhhhhhhh..', '..hhshhhhhsh..', '..d........h..', '..d........d..'], left: [0, '....hhhhhhh...', '...hHHHhhhhh..', '..hHHhhhhhhh..', '..hhhhhhhhhh..', '...hshhhhhhh..', '......hshhhh..', '......dsdhhh..', '........dhh...', '.........d....'] },
+  curl: { down: [-1, '....hh.hh.h...', '..hhhHhhhHhh..', '.hhHhhhHhhhhh.', '.hHhhhhhhhHhh.', '.hhhhHhhhhhhh.', '.hhdhhdhhdhhh.', '.hd........dh.', '.dh........hd.', '..d........d..'], left: [-1, '....hh.hh.h...', '...hhHhhhHhh..', '..hHhhhHhhhhh.', '..hhhhhhhHhhh.', '..hhHhhhhhhhh.', '..dhdhhHhhhhh.', '......hshhhhh.', '......dshhhd..', '.......dhhd...'] },
+  slick: { down: [-1, '.....hhhhh....', '....hHHHhhh...', '...hHHhhhhhh..', '...hhhhhhhhh..', '..ddhhhhhhhd..', '..d........d..', '..d........d..'], left: [-1, '...hhhhh......', '..hHHHhhhhh...', '..hHhhhhhhhh..', '...hhhhhhhhh..', '....ddhhhhhh..', '......dddddd..', '......dsdddd..', '.......sddd...', '........dd....'] },
+  mop: { down: [-1, '....hhhhhh....', '...hHHHhhhh...', '..hHHhhhhhhh..', '..hHhhhhhhhh..', '.hhhhhhhhhhhh.', '.hhhhshhshhhh.', '.hh........hh.', '..d........d..'], left: [-1, '....hhhhhh....', '...hHHhhhhhh..', '..hHHhhhhhhh..', '..hHhhhhhhhhh.', '..hhhhhhhhhhh.', '..hhshhhhhhhh.', '......hhhhhhh.', '......dhhhhh..', '........dhd...'] },
+  fringe: { down: [0, '....hhhhhh....', '..hhHHHhhhhh..', '..hHHhhhhhhh..', '..hhhhhhhhhh..', '..hhhshhshhh..', '..hd......dh..', '..hd......dh..', '..hh......hh..', '..hh......hh..'], left: [0, '....hhhhhhh...', '...hHHHhhhhh..', '..hHHhhhhhhh..', '..hhhhhhhhhhh.', '..hhshhhhhhhh.', '......hhhhhhh.', '......dhhhhhh.', '......dhhhhhh.', '.......dhhhh..'] },
+  tied: { down: [0, '....hhhhhh....', '...hHHHhhhh...', '..hHHhhhhhhh..', '..hhhhhhhhhh..', '..hhs....shh..', '..h........h..', '..d........d..'], left: [0, '....hhhhhh....', '...hHHhhhhh...', '..hHHhhhhhhh..', '..hhhhhhhhhh..', '...dshhhhhhh..', '......dhhhhh..', '......hshhhh..', '......d.dhd...'] },
+  spike: { down: [-3, '......h..h....', '...h.hh.hh.h..', '...hhhHhhhhh..', '..hhhHHhhhhhh.', '.hhhHHhhhhhh..', '..hHhhhhhhhhh.', '.hhhhhhhhhhh..', '..hdshhdshhdh.', '..d........d..'], left: [-3, '.....h..h.....', '...hhh.hh.hh..', '...hhHHhhhhhh.', '..hhHHhhhhhhhh', '.hhHHhhhhhhhh.', '..hHhhhhhhhhhh', '.hhhhhhhhhhhh.', '..hsdhhhhhhhhh', '......hshhhhh.', '......dshhhhh.', '........dhd...'] },
+  swept: { down: [-2, '.......hhhh...', '....hhhhhhhh..', '...hHHHhhhhhh.', '..hHHhhhhhhhh.', '..hHhhhhhhhhhh', '..hhhhhhhhhhd.', '..hdhhhshshhd.', '..d........h..', '..d........d..'], left: [-2, '...hhhhh......', '..hhHHHhhhh...', '.hhHHhhhhhhh..', '.hHhhhhhhhhhh.', '..hhhhhhhhhhhh', '..dhhhhhhhhhh.', '...dshhhhhhhhh', '......hshhhhh.', '......dsdhhh..', '........dhh...'] },
+  tuft: { down: [-2, '......hh......', '....hhh.hh....', '..h.hhHhhhh.h.', '..hhhHHhhhhhh.', '.hhhHhhhhhhh..', '..hhhhhhhhhhh.', '..hhdhhhdhhh..', '.hd........dh.', '..d........d..'], left: [-2, '.....hh.......', '...hhh.hhh....', '..hhhHhhhhh.h.', '..hhHHhhhhhhh.', '.hhHhhhhhhhh..', '..hhhhhhhhhhh.', '..hdhhhhhhhh..', '......hhhhhhh.', '......dshhhh..', '.......dhhd...'] },
+  cap: { down: [-1, '....vvvvvv....', '...vVVwwvvv...', '..vVVwwwwvvv..', '..vVvwwwwvvv..', '..uvvvvvvvvu..', '.UUUUUUUUUUUU.', '..h........h..', '..h........h..', '..dh......hd..'], left: [-1, '....vvvvvv....', '...vVVvvvvv...', '..wVVvvvvvvv..', '..wVvvvvvvvv..', '..uvvvvvvvvu..', 'UUUUUUhhhhhh..', '......hshhhh..', '......hshhhh..', '......dhhhh...'], up: [-1, '....vvvvvv....', '...vVVvvvvv...', '..vVVvvvvvvv..', '..vVvvvvvvvv..', '..uvvvvvvvvu..', '..hhhuuuuhhh..', '..hhhhhhhhhh..', '..hdhhhhhhdh..', '...hdhdhdhh...'] },
+  beanie: { down: [-2, '......AA......', '.....wAAw.....', '....vvvvvv....', '..vvVVvvvvvv..', '..vVVvvvvvvv..', '..uwuwuwuwuw..', '..hhhshhhshh..', '..h........h..', '..hh......hh..'], left: [-2, '......AA......', '......wAA.....', '....vvvvvvv...', '...vVVvvvvvv..', '..vVVvvvvvvv..', '..uwuwuwuwuw..', '..hhshhhhhhh..', '......hshhhh..', '......hshhhh..', '.......hhhd...'] },
+  brim: { down: [-2, '.....vvvv.....', '....vVVvvv....', '...vVVvvvvv...', '...vVvvvvvv...', '...AAAAAAAA...', 'vvVVvvvvvvvvvv', '.uuuuuuuuuuuu.', '..h........h..', '..h........h..'], left: [-2, '.....vvvvv....', '....vVVvvvv...', '...vVVvvvvvv..', '...vVvvvvvvv..', '...AAAAAAAAA..', 'vvVVvvvvvvvvvv', '.uuuuuhhhhhuu.', '......hshhhh..', '......hshhhh..', '.......hhhd...'] },
+};
+const NAPE = [0, '....hhhhhh....', '...hHHHhhhh...', '..hHHhhhhhhh..', '..hHhhhhhhhh..', '..hhhhhhhhhh..', '..hhhhhhhhhh..', '..hhhhhhhhhh..', '..dhhdhhdhhd..', '...dd.dd.dd...'];
+const topOf = l => ({ short: ['part', 'curl', 'slick', 'mop'], long: ['fringe', 'fringe', 'tied', 'fringe', 'fringe'], bun: ['tied', 'tied', 'fringe'], spiky: ['spike', 'swept', 'tuft'], cap: ['cap', 'beanie', 'brim'] })[l.style]?.[cutOf(l)] || 'part';
 function person(l) {
   if (l.sheet) return l.sheet;
-  const P = { o: css(ramp(l.hair)[0]), h: l.hair, H: css(ramp(l.hair)[4]), s: l.skin, S: css(ramp(l.skin)[2]), e: '#2c1a38', c: l.coat, C: css(ramp(l.coat)[2]), a: l.acc, p: l.pants, P: css(ramp(l.pants)[2]), b: '#5a3a34' };
-  const make = (top, legs, side, face) => {
-    const c = mk(16, 20); let rows = [...top, ...legs]; const small = l.kid || l.tall < .9;
-    if (l.style === 'cap') rows = rows.map((r, i) => i > 0 && i < 5 ? r.replace(/[hH]/g, m => m === 'H' ? 'V' : 'v') : i === 5 ? side ? '..oUUUUvvvvvo...' : r.replace(/h/g, face ? 'U' : 'v') : r);
-    if (l.style === 'long' && !side) rows = rows.map((r, i) => i > 8 && i < (face ? 13 : 12) ? (face ? '...h' + r.slice(4, 12) + 'h...' : '...o' + 'h'.repeat(8) + 'o...') : r);
-    if (l.style === 'long' && side) rows = rows.map((r, i) => i > 8 && i < 13 ? r.slice(0, 9) + 'hho' + r.slice(12) : r);
-    if (l.style === 'bun') rows[0] = side ? '.......ohhho....' : '......ohho......';
-    if (l.style === 'spiky') { rows[0] = '.....o.oo.o.....'; rows[1] = '....ohohhoho....'; }
-    const hat = l.hat || l.acc, Q = { ...P, v: hat, V: css(ramp(hat)[4]), U: css(ramp(hat)[1]), w: css(ramp(l.acc)[4]), A: css(ramp(l.acc)[1]) };
-    if (small) rows = ['................', '................', '................', ...rows.filter((_, i) => i !== 11 && i !== 14 && i !== 17)]; // children, and Gran, are three pixels shorter
-    rows.forEach((r, y) => [...r].forEach((ch, x) => { if (Q[ch]) rect(c.g, x, y, 1, 1, Q[ch]); }));
-    return c;
+  const R = ramp, hat = l.hat || l.acc, shirt = l.shirt || '#fff6e4', boot = l.boot || '#4a3140', fit = l.fit || 'jacket', no = cutOf(l), top = TOPS[topOf(l)], small = l.kid || l.tall < .9, bare = fit === 'shorts' || fit === 'vest', thin = slim(l);
+  const Q = {}, set = (ch, c, n = 3) => Q[ch] = [css(R(c)[n]), css(R(c)[0])];
+  set('h', l.hair); set('H', l.hair, 4); set('d', l.hair, 1); set('s', l.skin); set('S', l.skin, 1); set('q', l.skin, small || thin ? 2 : 3); Q.E = ['#2c1a38', '#2c1a38']; Q.e = [l.eyes || '#5a3a50', '#2c1a38']; Q.w = ['#fff8ee', css(R(hat)[1])]; Q.m = [css(R(l.skin)[1]), '#2c1a38'];
+  set('c', l.coat); set('C', l.coat, 1); set('K', l.coat, 4); set('a', l.acc); set('A', l.acc, 2); set('t', shirt); set('T', shirt, 2); set('p', l.pants); set('P', l.pants, 1); set('b', boot); set('B', boot, 1); set('v', hat); set('V', hat, 4); set('U', hat, 1); set('u', hat, 2); set('x', '#4a3140'); set('g', '#f4d35a');
+  set('l', bare ? l.skin : l.sleeve || l.coat); set('L', bare ? l.skin : l.sleeve || l.coat, 1); set('n', l.glove || l.skin); if (l.cape) { set('r', l.cape); set('R', l.cape, 1); } if (l.scarf) { set('f', l.scarf); set('F', l.scarf, 1); } if (l.pack) { set('k', l.pack); set('j', l.pack, 1); set('J', l.pack, 4); } if (l.apron) { set('o', l.apron); set('O', l.apron, 1); }
+  const paint = (dir, step) => {
+    const G = Array.from({ length: 26 }, () => Array(18).fill(null)), side = dir === 'left', back = dir === 'up', drop = small ? 4 : 0;
+    const dot = (x, y, ch) => { if (ch !== '.' && ch !== ' ' && Q[ch] && x >= -1 && x < 15 && y >= -2 && y < 22) G[y + 3][x + 2] = Q[ch]; }, rows = (y0, L, dy = 0) => L.forEach((r, i) => [...r].forEach((ch, x) => dot(x, y0 + i + dy, ch)));
+    const Y = y => small ? y <= 9 ? y + drop : y <= 12 ? y + 3 : y <= 14 ? y + 2 : y <= 16 ? y + 1 : y : y; // children, and Gran, have a shorter body under the same head
+    const line = (y, r) => [...r].forEach((ch, x) => dot(x, Y(y), ch));
+    // behind everything: a cape, a pack seen from the side, long hair
+    if (l.cape && !back) for (let y = 10; y < 19; y++) line(y, side ? '........rrRR'.padEnd(y > 14 ? 13 : 12, 'R') : y > 13 ? '.RrrrrrrrrrrR.' : '..RrrrrrrrrR..');
+    const hairy = l.style === 'long' ? no : -1, tail = (L, y0) => rows(y0 + drop, L);
+    if (!back) { if (hairy === 0 || hairy === 1) tail(side ? ['.......dhhhh..', '.......dhhhh..', '........hhhh..', '........dhhd..', ...(hairy ? ['.........hhh..'] : [])] : ['..hhd....dhh..', '..hh......hh..', '..hh......hh..', '..dh......hd..'], 9); if (hairy === 2) tail(side ? ['...........hh.', '..........hhhh', '...........hHh', '...........hhh', '...........hhh', '...........hhh', '............hd', '............d.'] : ['...........hh.', '...........hhh', '............hh', '............hh', '............hh', '............d.'], 1); }
+    // legs
+    const swing = step ? (step === 1 ? 1 : -1) : 0, bootTop = bare && fit === 'shorts' ? 20 : 19, legC = y => y >= bootTop ? 'b' : fit === 'skirt' ? y > 16 ? 'P' : 'p' : fit === 'shorts' ? y > 17 ? 's' : 'p' : 'p';
+    if (side) {
+      const leg = (x0, x1, far, up) => { for (let y = 15; y < 22 - up; y++) { const x = Math.round(lerp(x0, x1, clamp((y - 15) / 5, 0, 1))), ch = legC(y + up), dk = { p: 'P', b: 'B', s: 'S', P: 'P' }[ch]; line(y, ' '.repeat(x) + (far ? dk.repeat(3) : ch + ch + dk)); if (y === 21 - up) line(y, ' '.repeat(x - 1) + (far ? 'B' : 'b')); } };
+      if (swing) { leg(6, swing > 0 ? 8 : 4, true, swing > 0 ? 1 : 0); leg(5, swing > 0 ? 3 : 8, false, swing > 0 ? 0 : 1); } else { leg(6, 6, true, 0); leg(5, 5, false, 0); }
+    } else for (const [x, up] of [[3, swing > 0 ? 1 : 0], [8, swing < 0 ? 1 : 0]]) { for (let y = 15; y < 22 - up; y++) { const ch = legC(y + up), dk = { p: 'P', b: 'B', s: 'S', P: 'P' }[ch]; line(y, ' '.repeat(x) + (x === 3 ? ch + ch + (y > 16 ? dk : ch) : (y > 16 ? ch : dk) + ch + ch)); } if (!up) line(21, x === 3 ? '..bb' : '..........bb'); }
+    // body
+    const w = l.wide > 1.05 ? 1 : 0;
+    if (side) {
+      const arm = -swing; for (let y = 10; y < 15; y++) line(y, l.pack && !l.cape && y < 14 ? '....ccccCCkkj' : '....ccccCC');
+      if (fit !== 'uniform') for (let y = 10; y < 14; y++) line(y, '....t'); line(14, '....xxxxxx'); if (fit === 'coat') for (let y = 14; y < 19; y++) line(y, y === 18 ? '....aaaaaaa' : '....cccccCC'); if (fit === 'skirt') { line(14, '....pppppP'); line(15, '...ppPppPpP'); line(16, '...ppPppPpP'); } if (l.apron) for (let y = 11; y < 17; y++) line(y, '...ooo'); if (w) for (let y = 11; y < 15; y++) line(y, '...c');
+      line(9, l.scarf ? '....fffffF' : '.....aaaa'); if (l.scarf) { line(10, '.....ffFF.fff'); line(11, '..........fffF'); }
+      for (let i = 0; i < 5; i++) { const x = 6 + Math.round(arm * i * .6), ch = i === 4 ? 'n' : i < 2 && bare ? 't' : 'l'; line(10 + i - (arm && i === 4 ? 1 : 0), ' '.repeat(x) + (i === 4 ? 'nn' : ch + (ch === 't' ? 'T' : 'L'))); }
+    } else {
+      const core = back ? '....cccccc....' : fit === 'uniform' ? '....ccccCC....' : '....ctttcC....'; for (let y = 10; y < 15; y++) line(y, core); if (!thin) for (let y = 10; y < 14; y++) { dot(3, Y(y), 'c'); dot(10, Y(y), 'C'); } if (thin) for (const y of [10, 14]) { dot(3, Y(y), 'c'); dot(10, Y(y), 'C'); }
+      if (!back && fit === 'uniform') { line(11, '....aaaaaa'); line(13, '......aa'); } line(14, back ? '...xxxxxxxx' : '...xxxggxxx');
+      if (fit === 'coat') { for (let y = 14; y < 19; y++) line(y, back ? '...ccccCccC' : y > 15 ? '..' + (y > 17 ? 'acc....cca' : 'ccC....ccC') : '...cccttccC'); line(14, back ? '...xxxxxxxx' : '...xxxggxxx'); if (back) line(18, '..aaaaaaaaaa'); else line(18, '..aaaa..aaaa'); }
+      if (fit === 'skirt') { line(14, '...pppppppp'); line(15, '..ppPppPppPp'); line(16, '..ppPppPppPp'); } if (l.apron && !back) { for (let y = 11; y < 17; y++) line(y, y < 13 ? '....oooooO' : '...oooooooO'); }
+      if (l.pack) { if (back) { line(10, '....kJJJkk'); for (let y = 11; y < 15; y++) line(y, '...kkkkkkkj'); line(12, '...jjjggjjj'); } else for (let y = 10; y < 13; y++) { dot(4, Y(y), 'k'); dot(9, Y(y), 'j'); } }
+      if (l.badge && !back) dot(9, Y(11), 'g');
+      for (const [x, k] of [[2 - w, swing > 0 ? 1 : 0], [11 + w, swing < 0 ? 1 : 0]]) for (let i = 0; i < 5 - k; i++) { const y = 10 + i, hand = i === 4 - k, left = x < 7, ch = hand ? 'n' : bare && i < 2 ? (fit === 'vest' ? 't' : 'c') : left ? 'l' : 'L'; dot(x, Y(y), ch); if (!hand) dot(x + (left ? 1 : -1), Y(y), i ? 'C' : 'c'); if (w && !hand) dot(x + (left ? 2 : -2), Y(y), 'c'); }
+      if (l.cape && back) { for (let y = 10; y < 19; y++) line(y, y > 13 ? '.rrrRrrrrRrrR.' : '..rrrRrrRrrR..'); line(10, '..aaaaaaaaaa..'); }
+      line(9, l.scarf ? '...ffffffff' : back ? '....aaaaaa' : '....aaSSaa'); if (l.scarf) { line(10, back ? '....ffffFF' : '....fffF'); if (!back) line(11, '....ff'); else { line(11, '.........ffF'); line(12, '..........fF'); } }
+    }
+    // head and hair
+    rows(0, MINI[dir], drop); 
+    if (l.beard && !back) rows(7, side ? ['...hhhhhh', '...hmhhhh', '....hhhh'] : ['...hhhhhhhh...', '...hhhmmhhh...', '....hhhhhh....'], drop);
+    if (l.glasses && !back) rows(6, side ? ['..gsgs'] : ['...gwegg' + 'ewg'], drop);
+    const T_ = back ? top.up || (top === TOPS.beanie || top === TOPS.brim ? [top.down[0], ...top.down.slice(1, 8), ...NAPE.slice(7)] : [top.down[0], ...top.down.slice(1, 4 - Math.min(0, top.down[0])), ...NAPE.slice(4 + 0)]) : top[dir]; rows(T_[0], T_.slice(1), drop);
+    if (l.style === 'bun') { if (no === 0) rows(-2, side ? ['.......hhh....', '......hHhhh...', '.......ddd....'] : ['.....hhhh.....', '.....hHhh.....', '.....dddd.....'], drop); else if (no === 1) rows(-2, side ? ['.......hhh....', '......hHhh....', '......hhhd....'] : ['..hhh....hhh..', '..hHh....hHh..', '..dhh....hhd..'], drop); else rows(6, side ? ['..........hhh.', '..........hHhh', '..........hhd.'] : back ? ['.....hhhh.....', '....hHhhhh....', '....hhhhhd....'] : ['.', '.'], drop); }
+    if (hairy === 2) rows(0, side ? ['..........aa..'] : back ? ['......aa......', '.....hhhh.....', '.....hHhh.....', '.....dhhd.....', '.....dhhd.....', '.....dhhd.....', '.....dhhd.....', '.....dhhd.....', '......hh......', '......hh......', '......dd......'] : ['..........aa..'], drop);
+    if (hairy === 3) { const br = i => 'hdhdha'[i] || 'h'; for (let i = 0; i < 7; i++) { const y = 8 + drop + i, ch = br(i); if (side) { dot(7, y, ch); dot(8, y, ch === 'a' ? 'a' : 'd'); } else { dot(2, y, ch); dot(11, y, ch); if (i < 5) { dot(3, y, 'd'); dot(10, y, 'd'); } } } }
+    if (back && (hairy === 0 || hairy === 1)) rows(8, ['..hhhhhhhhhh..', '..hhdhhhdhhh..', '..hhdhhhdhhh..', '..hhdhhhdhhh..', hairy ? '..hd.hhdhhdh..' : '...hhhhhhhh...', '...d.dd.dd....'], drop);
+    if (hairy === 4) rows(8, side ? ['......dhhhhh..'] : back ? ['..hhhhhhhhhh..', '...dhdhhdhd...'] : ['..dd......dd..'], drop);
+    const c = mk(18, 26); for (let y = 0; y < 26; y++) for (let x = 0; x < 18; x++) { const q = G[y][x], near = !q && [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([a, b]) => G[y + b]?.[x + a]).find(Boolean); if (q || near) rect(c.g, x, y, 1, 1, q ? q[0] : near[1]); } return c;
   };
-  const flip = c => { const m = mk(16, 20); m.g.translate(16, 0); m.g.scale(-1, 1); m.g.drawImage(c, 0, 0); return m; };
-  const s = { down: LEGS.down.map(q => make(TOP_DOWN, q, false, true)), up: LEGS.down.map(q => make(TOP_UP, q, false, false)), left: LEGS.side.map(q => make(TOP_SIDE, q, true, false)) };
-  s.right = s.left.map(flip);
+  const flip = c => { const m = mk(18, 26); m.g.translate(18, 0); m.g.scale(-1, 1); m.g.drawImage(c, 0, 0); return m; }, s = {}; for (const d of ['down', 'up', 'left']) s[d] = [0, 1, 2].map(f => paint(d, f)); s.right = s.left.map(flip);
   Object.defineProperty(l, 'sheet', { value: s, enumerable: false }); return s;
 }
-// The same person drawn large for battles: about four and a half heads tall, each with an outfit and a pose.
+// Where a person's picture goes when their feet are on the tile at x, y.
+const PX = -1, PY = -6;
+
+// ---- drawn large: about five heads tall, each with an outfit and a pose ----
 const ARMS = {
   // upper arm to hand: [far or left arm, right arm, held charm?]
-  throw: [[[26, 21], [19.5, 27], [25, 33]], [[38, 21], [46, 24], [51, 15]], 1], point: [[[26, 21], [17, 23], [8, 19]], [[38, 21], [44.5, 27], [39, 33]]],
-  hip: [[[26, 21], [21, 29], [20, 37]], [[38, 21], [45, 27], [39, 33.5]]], cross: [[[25.5, 21], [22, 28], [35, 28.5]], [[38.5, 21], [42, 29], [29, 25.5]]],
-  fist: [[[26, 21], [18, 26], [16, 17]], [[38, 21], [43, 29], [44, 37]]], calm: [[[26, 21], [23, 30], [30, 34]], [[38, 21], [41, 30], [34, 34]]],
+  throw: [[[25, 21], [19.5, 28], [24, 34]], [[39, 21], [46.5, 23.5], [50, 14.5]], 1], point: [[[25, 21], [17, 22], [8.5, 18.5]], [[39, 21], [44.5, 27.5], [39, 34]]],
+  hip: [[[25, 21], [21.4, 29], [20.6, 37]], [[39, 21], [45.4, 27.5], [39, 34]]], cross: [[[25, 21], [22, 28], [35, 28.5]], [[39, 21], [42, 29], [29, 25.5]]],
+  fist: [[[25, 21], [18, 26.5], [17.5, 17.5]], [[39, 21], [42.8, 29], [43.4, 37]]], calm: [[[25, 21], [22.4, 30], [30, 34.4]], [[39, 21], [41.6, 30], [34, 34.4]]],
 };
+// Hair on the big pictures: what hangs behind the body, and what sits on the head.
+function hairParts(l) {
+  const H = l.hair, dk = shadeOf(H, 1), md = shadeOf(H, 2), lt = shadeOf(H, 4), no = cutOf(l), behind = [], on = [], hat = l.hat || l.acc, st = pts => T(pts, .55, .35, dk), sh = pts => T(pts, .9, .5, lt), key = l.style + no;
+  const skull = (o = []) => S([[24.4, 7], [24.2, 1], [27, -4], [32, -5.6], [37, -4.2], [40, 1], [39.8, 7], [38, 12], [26, 12]], md, { o }), ear = () => [E(25, 8.6, 1.3, 2, l.skin), E(39.2, 8.6, 1.3, 2, l.skin)];
+  if (l.style === 'cap') {
+    behind.push(skull()); if (no !== 1) on.push(...ear()); on.push(P([[25, 2], [28, 3], [27, 6.4], [26.2, 11], [24.4, 12], [23.8, 6]], H), P([[37.6, 2], [40.4, 2], [40.8, 7], [39.8, 12.4], [38.2, 10.4], [37.8, 6]], H), P([[27.4, 2.6], [36.6, 2.6], [36, 5.2], [34.4, 3.8], [33, 5.8], [31, 4], [29, 6.2]], H, { o: [st([[31, 3], [30, 5.6]])] }));
+    if (no === 0) on.push(S([[24, 3.4], [24.2, -2.4], [28, -6.4], [33.6, -7], [38.4, -4.6], [40.6, .6], [40.6, 3.4], [32, 2.2]], hat, { o: [S([[27, -8], [32, -5.4], [33.2, 3], [26.2, 4], [25.4, -2]], '#fff6e4'), E(29.6, -1.4, 1.9, 1.9, hat), E(29.6, -1.4, .8, .8, '#fff6e4', { flat: 1 }), T([[35.6, -6], [37.6, 3]], .4, .4, shadeOf(hat, 1))] }), E(32.4, -7, 1.3, .8, shadeOf(hat, 4)), S([[25, 2], [32, .8], [36.6, 2.6], [31, 4], [23.6, 6], [18.4, 6.2], [19.6, 3.8]], shadeOf(hat, 1), { o: [T([[20, 4.4], [28, 2.4], [35, 2.2]], .5, .5, hat)] }));
+    else if (no === 1) on.push(E(32, -8.4, 2.6, 2.5, shadeOf(l.acc, 4)), S([[24, 2], [24.6, -3], [28, -7], [36, -7], [39.6, -3], [40.4, 2], [32, 3]], hat, { o: [28, 32, 36].map(x => T([[x, -8], [x + (x - 32) * .3, 2]], .45, .45, shadeOf(hat, 1))) }), S([[23.6, .4], [32, -1], [40.6, .4], [40.8, 3.8], [32, 3], [23.4, 3.8]], shadeOf(hat, 2), { o: [26, 28.5, 31, 33.5, 36, 38.5].map(x => T([[x, -1], [x, 4]], .4, .4, shadeOf(hat, 1))) }));
+    else on.push(S([[25.6, 1], [26, -5], [29.6, -8], [32, -6.8], [35, -8], [38.4, -5], [39, 1]], hat, { o: [P([[24, -2.4], [41, -2.4], [41, 1.4], [24, 1.4]], l.acc === hat ? shadeOf(hat, 1) : l.acc), T([[32, -7], [32.4, -3.6]], .5, .5, shadeOf(hat, 1))] }), S([[16.4, 3], [22, .4], [32, -.6], [42, .4], [47.6, 3], [40, 4.4], [32, 3.6], [24, 4.4]], hat, { o: [T([[18, 3.6], [32, 2.8], [46, 3.6]], .6, .6, shadeOf(hat, 1))] }));
+    return { behind, on };
+  }
+  behind.push(skull()); const ears = key !== 'long4' && key !== 'long0' && key !== 'short3'; if (ears) on.push(...ear());
+  if (l.style === 'long' && no < 2) { behind.unshift(S(no ? [[24, 2], [22, 9], [23, 14], [20.4, 20], [22, 25], [20.6, 30], [25, 32], [32, 28], [39, 32.4], [43.6, 30], [41.8, 25], [43.8, 19], [41, 14], [42, 8], [40, 2]] : [[24, 1], [22.4, 10], [22.6, 22], [21.6, 31], [26, 30], [32, 27], [38.6, 31], [42.6, 32], [41.6, 22], [41.8, 10], [40, 1]], H, { o: [st([[24.4, 12], [23.6, 28]]), st([[40, 12], [40.4, 29]]), st([[38.2, 18], [38.6, 28]])] })); }
+  if (key === 'long2') behind.unshift(S([[37, -4], [43, -7], [48.6, -3], [49, 6], [46.6, 15], [48.6, 22], [43.6, 19], [42, 10], [42.6, 2], [38, 0]], H, { o: [st([[43, -3], [46, 6], [45, 17]]), sh([[45, -4], [47.4, 2]])] }), S([[37, -5.4], [40.4, -6.6], [41.6, -3], [38.6, -1.4]], l.acc));
+  if (key === 'long3') for (const [x, d] of [[24, -1], [40.4, 1]]) on.push(...[0, 1, 2, 3].map(i => E(x + d * (i * .5), 13 + i * 3.6, 2.2 - i * .15, 2.4, i % 2 ? md : H)), E(x + d * 2, 26.6, 1.5, 1.1, l.acc), S([[x + d * 2 - 1.4, 27], [x + d * 2 + 1.4, 27], [x + d * 2.6, 31]], H));
+  if (key === 'long4') behind.unshift(S([[24.4, 0], [21.6, 7], [21.4, 14], [24, 17.4], [32, 15], [40.4, 17.4], [43, 14], [42.6, 7], [40, 0]], H, { o: [st([[23.8, 8], [24, 15]]), st([[40.8, 8], [40.6, 15]])] }));
+  if (l.style === 'bun') { if (no === 0) behind.unshift(E(33, -6, 4, 3.4, H, { o: [st([[30, -7], [33, -4.6], [36.4, -6.6]])] }), S([[29.6, -4.4], [36.4, -4.4], [36.4, -2.8], [29.6, -2.8]], l.acc)); if (no === 1) behind.unshift(E(25.2, -5, 3.6, 3.4, H, { o: [st([[23, -6], [26, -4]])] }), E(39.2, -5, 3.6, 3.4, H, { o: [st([[37.6, -6], [41, -4.6]])] })); if (no === 2) behind.unshift(E(41, 11.6, 3.8, 3.6, H, { o: [st([[39, 10.6], [43.6, 12.4]])] })); }
+  const crown = (pts, o = []) => on.push(P(pts, H, { o: [sh([[28, -2.4], [31.6, -4], [35, -3.6]]), ...o] })), smooth = (pts, o = []) => on.push(S(pts, H, { o: [sh([[28, -2.4], [31.6, -4], [35, -3.6]]), ...o] }));
+  if (key === 'short0') smooth([[24.2, 9], [23.4, 2], [26, -4], [32, -7], [38, -5.4], [41, .6], [40.4, 9], [39, 4.6], [36.6, 1.4], [33, 3.4], [28.6, 4.8], [26, 4]], [st([[36, -4.6], [33, -1], [27.6, 3.4]]), st([[38, -2], [39.6, 4]])]);
+  else if (key === 'short1') on.push(E(25.4, 0, 3.2, 3.4, H), E(28.6, -4.4, 3.6, 3.2, H), E(33.6, -5.6, 3.8, 3.2, H), E(38, -3, 3.4, 3.4, H), E(40, 2, 2.8, 3.4, H), E(24.4, 5, 2, 2.8, H), E(29, .6, 2.8, 2.4, H, { o: [E(28.4, 0, 1, .7, lt)] }), E(33, .2, 2.8, 2.4, H, { o: [E(32.4, -.6, 1, .7, lt)] }), E(36.8, 1, 2.6, 2.4, H), E(40, 6.6, 1.5, 2, H));
+  else if (key === 'short2') { on.push(P([[24.6, 9], [24, 1], [27, 0], [26.4, 4], [25.8, 8]], md), P([[39.8, 9], [40.4, 1], [37.4, 0], [38, 4], [38.8, 8]], md)); smooth([[25.4, 1.4], [25.6, -4], [29, -8], [36, -8], [40, -4], [39.4, 1.4], [36, -.6], [30, -.4]], [st([[29, -6], [28, -1]]), st([[32.4, -7], [32, -1]]), st([[36, -6.6], [36.4, -1.4]])]); }
+  else if (key === 'short3' || key === 'long4') smooth([[23.6, 10], [22.4, 3], [25.6, -4], [32, -6.6], [38.8, -4.4], [42, 3], [40.8, 10], [38.6, 5], [35.6, 5.6], [32, 4.8], [28.6, 5.8], [25.8, 5]], [st([[30, -3], [28.4, 4]]), st([[34.6, -3], [35.6, 4]]), st([[38.4, -1], [39.4, 5]])]);
+  else if (l.style === 'long' && no !== 2) smooth([[23.8, 13], [22.8, 3], [26, -4], [32, -6.4], [38.6, -4], [41.6, 3], [41, 13], [39.2, 8], [38, 2.6], [33.6, -1], [31, 3.6], [26.6, 5], [25.4, 8]], [st([[33.4, -5], [32.4, 0], [28, 4]]), st([[37, -2], [39.8, 6]])]);
+  else if (key === 'bun2') smooth([[24, 11], [23.2, 3], [26, -4], [32, -6], [38.4, -4], [41, 3], [40.4, 9], [39, 5], [36.6, 4.4], [33.4, 5], [30, 4.4], [27, 5.4], [25.6, 6.6]], [st([[30, -2], [30, 4]]), st([[34, -2], [35, 4]])]);
+  else if (l.style === 'long' || l.style === 'bun') smooth([[24.4, 9.6], [23.6, 2], [26, -4], [32, -6], [38.4, -4], [40.8, 2], [40, 9], [38.8, 4], [35.6, .4], [31, .2], [28, 2.6], [26, 4.4]], [st([[28, 1], [32, -5]]), st([[33, -.6], [34, -5]]), st([[37.8, 1.6], [37, -3.4]])]);
+  else if (key === 'spiky0') crown([[24, 10], [21, 5], [23.4, 3.6], [20.4, -2], [25.2, -2.4], [24.6, -7], [29.4, -5.6], [31.6, -9.6], [34.6, -6.2], [39.6, -8.6], [39.6, -4], [44.6, -4.4], [41.6, .6], [44, 5], [40.8, 5], [40.4, 10], [38.6, 4.6], [36.6, 6.6], [35, 3], [32, 6.4], [30, 2.8], [27.4, 6], [25.8, 4.6]], [st([[30, -4], [28, 3]]), st([[35, -5], [35.6, 2]]), st([[39, -2], [39, 4]])]);
+  else if (key === 'spiky1') crown([[24.4, 9], [23, 3], [24, -2], [21, -5], [27, -6], [27, -9], [32.6, -7.4], [38, -9.4], [38, -6.6], [43.6, -7], [41.4, -2.6], [45, 0], [41.6, 2], [43, 6.4], [40, 9.6], [39, 4], [36, 1.6], [33.6, 6.4], [31.6, 2.6], [28, 5.8], [27.4, 3], [25.4, 5.6]], [st([[27, -5], [30, 1.6]]), st([[33, -7], [34, .6]]), st([[38.6, -5.4], [38, 1]])]);
+  else crown([[24, 10.6], [21.4, 7.4], [23, 4], [20.8, 1], [24.4, -1.6], [24.6, -6], [28.8, -5.4], [32, -9], [34, -6], [38.4, -7], [39, -3], [42.8, -1.6], [41, 2], [43.6, 5.6], [41, 7], [41.4, 11], [38.8, 7], [37.4, 3.6], [35, 7], [33, 3.4], [30, 6.4], [29.2, 3], [26, 6.8]], [st([[28.6, -3], [27.4, 3]]), st([[33, -5], [34, 3]]), st([[38, -2], [39.4, 5]])]);
+  return { behind, on };
+}
 function tamerParts(l) {
-  const dk = c => css2hex(ramp(c)[1]), lt = c => css2hex(ramp(c)[4]), fit = l.fit || 'jacket', wide = l.wide || 1, [la, ra, charm] = ARMS[l.pose || 'hip'], boot = l.boot || '#4a3140', bare = fit === 'shorts' || fit === 'skirt', leg = bare ? l.skin : l.pants, long = fit === 'coat';
-  const X = v => 32 + (v - 32) * wide, W_ = L => L.map(([x, y]) => [X(x), y]), sleeve = l.sleeve || l.coat, hand = p => E(X(p[0]), p[1], 1.9, 2, l.glove || l.skin);
-  const arm = p => { const q = W_(p), m = [(q[1][0] + q[2][0]) / 2, (q[1][1] + q[2][1]) / 2]; return fit === 'shorts' || fit === 'vest' ? [T([q[0], q[1], q[2]], 2.1, 1.6, l.skin), T([q[0], [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2]], 2.9, 2.6, l.shirt || l.coat)] : [T(q, 2.9 * Math.sqrt(wide), 2.2, sleeve), T([m, q[2]].map((v, i) => i ? [lerp(m[0], v[0], .85), lerp(m[1], v[1], .85)] : [lerp(m[0], q[2][0], .55), lerp(m[1], q[2][1], .55)]), 2.4, 2.4, l.trim || dk(l.coat))]; };
-  const foot = (x, y, d) => [T([[x, y - 8], [x, y - 2]], 2.7, 2.6, boot), S([[x - 2.6, y - 4], [x + 2.4, y - 4], [x + 2.8, y + 1], [x + d * 4 - 1, y + 1.2], [x + d * 5, y - 1]], boot)];
-  const L = [];
-  if (l.style === 'long') L.push(S([[25, 3], [32, -2], [39, 3], [42, 12], [43, 22], [40, 29], [36, 24], [32, 27], [27, 24], [22, 28], [21, 19], [23, 11]], l.hair, { o: [T([[24, 14], [24, 25]], .6, .4, dk(l.hair)), T([[40, 14], [40, 25]], .6, .4, dk(l.hair))] }));
-  if (l.style === 'bun') L.push(E(36, -2.5, 4.2, 4, l.hair));
-  if (l.cape) L.push(P([[25, 19], [39, 19], [46, 34], [50, 54], [43, 51], [37, 56], [30, 52], [22, 55], [15, 50], [20, 34]], l.cape));
-  if (l.scarf) L.push(S([[37, 18], [44, 22], [51, 21], [55, 27], [49, 28], [43, 27], [37, 22]], l.scarf));
-  if (l.pack) L.push(S([[23, 20], [41, 20], [44, 26], [43, 36], [21, 36], [20, 26]], l.pack, { o: [T([[21, 27], [43, 27]], .8, .8, dk(l.pack)), E(32, 28, 1.5, 1.5, '#f4d35a')] }));
-  L.push(T([[X(35), 37], [X(37.5), 47], [X(39.5), 57]], 3.3 * wide, 2.2 * wide, leg), T([[X(29.3), 37], [X(27), 47], [X(25), 57]], 3.4 * wide, 2.2 * wide, leg, { o: bare ? [] : [T([[X(29), 40], [X(26.5), 55]], .5, .5, dk(l.pants))] }), ...foot(X(39.5), 61, 1), ...foot(X(25), 61, -1));
-  if (fit === 'shorts') L.push(T([[34.5, 37], [36.6, 44]], 3.9, 3.9, l.pants), T([[29.5, 37], [27.6, 44]], 3.9, 3.9, l.pants));
-  if (fit === 'skirt') L.push(P([[27, 33], [37, 33], [42.5, 45], [37, 46.5], [32, 45.5], [27, 46.5], [21.5, 45]], l.pants, { o: [28, 32, 36].map((x, i) => T([[x, 35], [x + (i - 1) * 2.5, 46]], .5, .5, dk(l.pants))) }));
-  if (long) L.push(P(W_([[27, 32], [37, 32], [41, 44], [43, 55], [36.5, 53], [32.5, 40], [28, 54], [21, 55], [23.5, 43]]), l.coat, { o: [T(W_([[36, 35], [40, 54]]), .6, .6, dk(l.coat)), T(W_([[21, 54], [28, 53]]), .9, .9, l.acc), T(W_([[36, 52], [43, 54]]), .9, .9, l.acc)] }));
-  const far = [...arm(ra), hand(ra[2])];
-  if (l.pose !== 'cross' && l.pose !== 'calm') L.push(...far);
-  if (charm) L.push(halo(X(52), 9.5, 4.2, 1.3, '#2fb0a4'), E(X(52), 9.5, 2, 2, '#ffd86a'), T([[X(50.5), 14], [X(48.5), 18]], .8, .6, '#e2503f'));
-  // torso: shoulders, waist, hips
-  L.push(T([[32, 14], [32, 20]], 2.4, 2.8, dk(l.skin)), S(W_([[25.2, 19.6], [29, 18], [35, 18], [38.8, 19.6], [38.6, 27], [36.8, 33], [37.6, 38.5], [32, 39.4], [26.4, 38.5], [27.2, 33], [25.4, 27]]), fit === 'vest' || fit === 'shorts' ? l.coat : l.coat, { o: [
-    ...(fit === 'uniform' ? [T([[32, 18], [32, 38]], .6, .6, l.acc, { f: 1 }), T(W_([[25, 25], [39, 25]]), .7, .7, l.acc), E(X(35.6), 22, 1.2, 1.2, l.acc, { f: 1 })] : [P([[29, 17], [35, 17], [34, 30], [34.4, 40], [29.6, 40], [30, 30]], l.shirt || '#fff6e4', { f: 1 }), T([[29.3, 18], [30.2, 30], [29.8, 39]], .5, .5, dk(l.coat), { f: 1 }), T([[34.7, 18], [33.8, 30], [34.2, 39]], .5, .5, dk(l.coat), { f: 1 })]),
-    T(W_([[25, 36], [32, 36.8], [39, 36]]), 1, 1, '#4a3140'), E(32, 36.7, 1.5, 1.3, '#f4d35a', { f: 1 }), ...(l.apron ? [P([[28, 23], [36, 23], [39, 40], [25, 40]], l.apron, { f: 1 })] : [])] }));
-  if (l.pack) for (const x of [27.6, 36.4]) L.push(T([[x, 18.5], [x, 30]], .9, .9, l.pack, { f: 1 }));
-  if (l.badge) L.push(E(X(35.8), 24, 1.6, 1.6, '#ffd86a', { f: 1 }));
-  if (l.pose === 'cross' || l.pose === 'calm') L.push(...far);
-  L.push(...arm(la), hand(la[2]));
-  L.push(l.scarf ? S([[26.5, 17], [32, 15.4], [38, 17], [38.6, 20.6], [32, 22.4], [26, 20.6]], l.scarf, { o: [T([[27, 20], [32, 20.6], [38, 19.6]], .5, .5, dk(l.scarf))] }) : P([[27.4, 16.6], [32, 19.4], [36.6, 16.6], [38, 20], [34, 22.6], [32, 20.4], [30, 22.6], [26, 20]], l.acc));
-  // head
-  const eyeOf = (x, d) => [E(x, 9.4, 1.8, 1.9, '#ffffff', { flat: 1, f: 1 }), E(x + d * .3, 9.6, 1.15, 1.9, l.eyes || '#3a2440', { flat: 1, f: 1 }), T([[x - 2, 7.7], [x + 2, 7.6]], .6, .6, '#2c1a38', { flat: 1, f: 1 }), T([[x - 1.9, l.stern ? 5.2 + d * -.7 : 5.4], [x + 1.9, l.stern ? 5.2 + d * .7 : 5.2]], .5, .5, dk(l.hair), { flat: 1, f: 1 })];
-  L.push(E(24.8, 9.6, 1.5, 2, l.skin), E(39.2, 9.6, 1.5, 2, l.skin), S([[25, 4], [25.4, 10.4], [28.2, 14.8], [31.4, 17], [34.8, 15.2], [38.4, 10.6], [39, 4], [35, -1], [29, -1]], l.skin, { o: [...eyeOf(28.4, 1), ...eyeOf(35.2, -1), T([[31.4, 11.6], [31.2, 12.2]], .5, .5, dk(l.skin), { flat: 1, f: 1 }), T([[30, 14.2], [31.8, 14.7], [33.6, 13.9]], .5, .5, '#7a3a44', { flat: 1, f: 1 }), ...(l.beard ? [S([[25, 11], [28, 13], [31.6, 12.6], [36, 13], [39, 11], [36, 17], [31.6, 19], [28, 17]], l.hair, { f: 1 }), T([[30.4, 15], [33, 15]], .5, .5, '#7a3a44', { flat: 1, f: 1 })] : []), ...(l.glasses ? [halo(28.4, 9.6, 2.6, .5, '#e8dcc0'), halo(35.2, 9.6, 2.6, .5, '#e8dcc0')] : [])] }));
-  const cap = l.style === 'cap', H = l.hair, sh = { o: [S([[27, -1], [32, -3], [34, 0], [29, 3]], lt(H)), T([[37, 0], [39, 6]], .6, .4, dk(H))] };
-  if (cap) L.push(P([[24, 3], [27, 4], [26, 9], [24.8, 12.5], [23, 9]], H, { f: 1 }), P([[37, 4], [40.4, 3], [41.5, 10], [39.4, 13], [38.4, 8]], H, { f: 1 }), P([[27, 3], [33, 3.4], [30.6, 7.4], [29.4, 5]], H, { f: 1 }), S([[23.6, 4], [24, 11], [27, 16.6], [32, 15.4], [37, 16.8], [40, 11], [40.4, 4], [32, 0]], H, { b: 1 }),
-    S([[23.4, 4.4], [24, -2], [28, -5.6], [35, -6], [40, -2.4], [41, 4], [32, 3]], l.hat || l.acc, { o: [S([[28, -6], [32, -3], [32.6, 4], [26.6, 4.6], [26, -2]], '#fff6e4', { f: 1 }), E(29.6, 0, 1.5, 1.5, l.hat || l.acc, { f: 1 })] }), S([[24.4, 3.4], [33, 2], [36, 4.2], [28, 5.6], [19, 7.4], [18.4, 5.6]], dk(l.hat || l.acc), { f: 1 }));
-  else if (l.style === 'spiky') L.push(P([[23, 10], [20.5, 4], [23.5, 3.4], [21.4, -2.6], [26.4, -1.4], [27.4, -7], [32, -3.6], [37, -7.4], [37.8, -2], [43.4, -2.6], [40.6, 2.6], [43.4, 6], [40.4, 10.6], [39, 5], [36.4, 7], [35, 3.4], [31.6, 6.8], [29.6, 3], [26.6, 6.4], [25.2, 5]], H, { f: 1, ...sh }), P([[23, 12], [20.5, 4], [21.4, -2.6], [27.4, -7], [32, -3.6], [37, -7.4], [43.4, -2.6], [43, 7], [40, 13], [36, 17], [32, 14], [28, 17]], H, { b: 1 }));
-  else if (l.style === 'long') L.push(S([[23, 14], [22.4, 4], [26, -3], [33, -5], [39.6, -2], [41.8, 5], [41.4, 14], [39.2, 10], [38, 3.4], [33, .6], [30, 5.6], [25.6, 5.6], [24.8, 10]], H, { f: 1, ...sh }), S([[23, 14], [22.4, 4], [26, -3], [33, -5], [39.6, -2], [41.8, 5], [42, 18], [40, 30], [32, 28], [24, 30], [22, 18]], H, { b: 1 }));
-  else if (l.style === 'bun') L.push(S([[24, 10], [23, 3], [26, -3], [33, -4.6], [39.6, -2], [41, 4], [40, 10], [38.6, 4.6], [34, 1], [28, 3], [25.6, 6]], H, { f: 1, ...sh }), S([[23.4, 4], [27, -4], [37, -4], [41, 4], [38.6, 13], [32, 15.4], [25.6, 13]], H, { b: 1 }));
-  else L.push(P([[23.6, 9], [22.8, 2], [26, -3.4], [33, -5.4], [39.6, -2.8], [41.4, 3], [40.4, 9], [39, 4.4], [36, 2.2], [33.6, 5], [30.4, 2.6], [27.4, 5.2], [25.2, 5]], H, { f: 1, ...sh }), S([[23.4, 5], [25, -3], [33, -5], [40, -2], [41, 5], [38.6, 13], [32, 15], [25.6, 13]], H, { b: 1 }));
-  const k = l.tall || 1; return k === 1 ? L : L.map(function f(p) { const o = { ...p }; const hx = x => 32 + (x - 32) * k, hy = y => 62 + (y - 62) * k; if (o.t === 'e') { o.x = hx(o.x); o.y = hy(o.y); o.rx *= k; o.ry *= k; } else { o.pts = o.pts.map(([x, y]) => [hx(x), hy(y)]); if (o.t === 't') { o.w0 *= k; o.w1 *= k; } } if (o.o) o.o = o.o.map(f); return o; });
+  const dk = c => shadeOf(c, 1), md = c => shadeOf(c, 2), lt = c => shadeOf(c, 4), fit = l.fit || 'jacket', thin = slim(l), wide = (l.wide || 1) * (thin ? .9 : 1), [la, ra, charm] = ARMS[l.pose || 'hip'], no = lookNo(l, 3), boot = l.boot || ['#4a3140', '#5a3f38', '#3a3448'][no % 3], bare = fit === 'shorts' || fit === 'skirt', long = fit === 'coat', shirt = l.shirt || '#fff6e4', belt = '#4a3140', kick = l.kick ?? (fit === 'shorts' || fit === 'jacket' && no % 3 === 0);
+  const X = v => 32 + (v - 32) * wide, Z = L => L.map(([x, y]) => [X(x), y]), sleeve = l.sleeve || l.coat, skinArm = fit === 'shorts' || fit === 'vest', mid = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], ln = (pts, c, w = .5) => T(Z(pts), w, w, c);
+  const hand = (e, h) => { const x = X(h[0]), y = h[1], dx = x - X(e[0]), dy = y - e[1], n = Math.hypot(dx, dy) || 1, c = l.glove || l.skin; return [E(x + dx / n * .7, y + dy / n * .7, 1.9, 2, c), T([[x - dy / n * 1.4, y + dx / n * 1.4], [x - dy / n * 1.9 + dx / n * 1.8, y + dx / n * 1.9 + dy / n * 1.8]], .7, .6, md(c))]; };
+  const arm = p => {
+    const q = Z(p), [s, e, h] = q, el = mid(e, h, .12);
+    if (skinArm) return [T([s, e, h], 1.9, 1.4, l.skin), T([s, mid(s, e, .62)], 2.7, 2.5, fit === 'vest' ? shirt : l.coat), T([mid(s, e, .6), mid(s, e, .66)], 2.6, 2.6, fit === 'vest' ? md(shirt) : l.acc), ...(fit === 'shorts' ? [T([mid(e, h, .72), mid(e, h, .82)], 1.8, 1.8, l.acc)] : [])];
+    return [T([s, e, mid(e, h, .82)], 2.7, 2, sleeve, { o: [T([mid(s, e, .86), el], .5, .5, dk(sleeve))] }), T([mid(e, h, .68), mid(e, h, .84)], 2.3, 2.3, l.trim || (long ? l.acc : dk(sleeve))), ...(fit === 'uniform' ? [S([[s[0] - 3.2, s[1] - .6], [s[0], s[1] - 3], [s[0] + 3, s[1] - 1.4], [s[0] + 2.6, s[1] + 1.4], [s[0] - 2.8, s[1] + 1.6]], l.acc)] : [])];
+  };
+  const L = [], legs = [[[29, 36], [27.4, 47], [26.4, 57], -1], [[35, 36], [37.4, 47], [39, 57], 1]].reverse();
+  if (l.cape) L.push(P([[25, 19], [39, 19], [44, 32], [49, 53], [43.6, 51], [38, 55], [31, 52], [24, 55], [15.6, 51], [20.4, 32]], l.cape, { o: [ln([[24, 26], [20, 51]], dk(l.cape), .7), ln([[40, 26], [44, 50]], dk(l.cape), .7), ln([[16, 50.6], [24, 54], [31, 51.4], [38, 54], [43.6, 50.4], [49, 52]], l.acc, .7)] }));
+  if (l.scarf) L.push(S([[37, 18], [44, 21.4], [50, 20], [55, 25], [52.4, 28], [48.6, 26], [43, 26.4], [37, 22]], l.scarf, { o: [T([[50, 21], [51.4, 27]], .5, .5, dk(l.scarf)), T([[40, 21], [48, 23.6]], .4, .4, dk(l.scarf))] }));
+  if (l.pack) L.push(S(Z([[23, 19], [41, 19], [44, 25], [43, 35], [21, 35], [20, 25]]), l.pack, { o: [ln([[20, 26], [44, 26]], dk(l.pack), .8)] }), T(Z([[24, 17.6], [40, 17.6]]), 1.8, 1.8, lt(l.pack)));
+  // legs: hip, knee, ankle
+  for (const [h, k, a, d] of legs) {
+    const [H_, K_, A_] = Z([h, k, a]), leg = bare ? fit === 'skirt' ? no % 2 ? dk(l.pants) : l.skin : l.skin : l.pants;
+    L.push(T([H_, K_, A_], 3.5, 1.9, leg, { o: bare ? [] : [T([[K_[0] - 1.6, K_[1] + .4], [K_[0] + 1.4, K_[1] - .4]], .4, .4, dk(l.pants)), T([[H_[0] + d * 2.4, H_[1] + 3], [K_[0] + d * 2, K_[1]]], .4, .4, dk(l.pants))] }));
+    if (kick) L.push(...(bare ? [T([mid(K_, A_, .66), A_], 2.1, 2.1, '#fff6e4')] : [T([mid(K_, A_, .8), mid(K_, A_, .94)], 2.6, 2.6, dk(l.pants))]), S([[A_[0] - 2.4, 57], [A_[0] + 2.2, 57], [A_[0] + d * 2 + 2.4, 59.4], [A_[0] + d * 4.2, 62], [A_[0] - d * 2.6, 62]], l.shoe || l.acc, { o: [T([[A_[0] - 6, 62], [A_[0] + 8, 62]], 1, 1, '#fff6e4')] }));
+    else L.push(T([mid(K_, A_, bare ? .3 : .45), [A_[0], 58]], 2.7, 2.4, boot, { o: [T([[A_[0] - 5, 54.6], [A_[0] + 5, 54]], .6, .6, dk(boot))] }), P([[-3.1, 0], [3.1, -.6], [3.1, 1.8], [-3.1, 2.4]].map(([x, y]) => [lerp(K_[0], A_[0], .45) + x, lerp(K_[1], A_[1], bare ? .3 : .42) + y]), '#8a6048'), S([[A_[0] - 2.4, 56.6], [A_[0] + 2.4, 56.6], [A_[0] + d * 2 + 2.6, 59.4], [A_[0] + d * 4.6, 62], [A_[0] - d * 2.8, 62]], boot, { o: [T([[A_[0] - 7, 62], [A_[0] + 8, 62]], .8, .8, dk(boot))] }));
+    if (fit === 'shorts') L.push(T([H_, mid(H_, K_, .92)], 3.7, 3.3, l.pants, { o: [T([mid(H_, K_, .1), mid(H_, K_, .9)].map(([x, y]) => [x + d * 2.4, y]), .5, .5, l.acc)] }));
+  }
+  L.push(S(Z([[27, 32], [37, 32], [38, 37], [35, 40.4], [32, 39], [29, 40.4], [26, 37]]), fit === 'skirt' ? l.coat : l.pants));
+  if (fit === 'skirt') L.push(P(Z([[27, 32.6], [37, 32.6], [43.4, 44], [39.4, 45.6], [36, 44.8], [32, 46], [28, 44.8], [24.6, 45.6], [20.6, 44]]), l.pants, { o: [[29, 26], [31, 30.4], [33.4, 34.6], [35.4, 38.6]].map(([a, b]) => ln([[a, 34], [b, 46]], dk(l.pants))).concat(ln([[20, 43], [32, 44.6], [44, 43]], lt(l.pants))) }));
+  if (long) L.push(P(Z([[27, 32], [37, 32], [40, 42], [43.6, 53], [37, 52], [33, 40], [31.4, 40], [28, 53], [20.6, 53.4], [24, 42]]), l.coat, { o: [ln([[25.6, 38], [23.4, 52]], dk(l.coat)), ln([[38.4, 38], [40, 51]], dk(l.coat)), ln([[20, 52.4], [28.6, 52]], l.acc, .9), ln([[36, 51.2], [44, 52.2]], l.acc, .9), ln([[31.4, 38], [28, 52]], lt(l.coat)), ln([[33, 38], [37, 51]], dk(l.coat))] }));
+  const far = [...arm(ra), ...hand(ra[1], ra[2])], front = l.pose === 'cross' || l.pose === 'calm'; if (!front) L.push(...far);
+  if (charm) L.push(halo(X(51), 9, 4.4, 1.4, '#2fb0a4'), E(X(51), 9, 1.9, 1.9, '#ffd86a'), T([[X(49), 13.4], [X(46.8), 18]], .8, .5, '#e2503f'), T([[X(51), 13.8], [X(50.4), 17.4]], .7, .4, '#f4d35a'));
+  // the neck and the body
+  const waist = thin ? 28.2 : 26.6, w2 = 64 - waist, body = Z([[24.6, 20.4], [28.4, 18], [35.6, 18], [39.4, 20.4], [38.6, 27], [w2, 32], [37.6, 36.6], [26.4, 36.6], [waist, 32], [25.4, 27]]), beltO = [ln([[24, 35.4], [40, 35.4]], belt, 1), E(32, 35.4, 1.5, 1.2, '#f4d35a'), T([[31.4, 35.4], [32.6, 35.4]], .4, .4, belt)], open_ = (a, b) => P(Z([[29.4, 16], [34.6, 16], [b, 28], [b + .4, 38], [a - .4, 38], [a, 28]]), shirt), seam = [ln([[29.2, 18], [30.2, 27], [29.8, 37]], dk(l.coat)), ln([[34.8, 18], [33.8, 27], [34.2, 37]], dk(l.coat))], fold = [ln([[26.4, 25], [29, 27]], md(l.coat)), ln([[37.6, 26], [35, 28.6]], dk(l.coat))];
+  L.push(T([[32, 12], [32, 19]], 2.1, 2.6, dk(l.skin)));
+  const hood = fit === 'jacket' && !l.badge && no % 4 === 1, O = fit === 'uniform' ? [P(Z([[24, 17], [40, 17], [40, 23], [32, 26], [24, 23]]), lt(l.coat)), ln([[24, 23], [32, 26], [40, 23]], l.acc, .6), ln([[32, 18], [32, 35]], dk(l.coat)), ...[27.6, 30.4, 33].map(y => E(X(33.6), y, .7, .7, l.acc)), ...beltO]
+    : hood ? [P(Z([[28, 29.4], [36, 29.4], [37.4, 34], [26.6, 34]]), dk(l.coat)), ln([[30, 20], [29.8, 25.4]], shirt, .5), ln([[34, 20], [34.2, 24.6]], shirt, .5), ln([[24, 36], [40, 36]], dk(l.coat), .9), ...fold]
+      : long ? [open_(30.4, 33.6), ...seam, P(Z([[27.4, 17], [30, 17], [31, 26], [27.8, 23.4]]), lt(l.coat)), P(Z([[34, 17], [36.6, 17], [36.2, 23.4], [33, 26]]), md(l.coat)), E(X(28.8), 28.4, .7, .7, l.acc), E(X(28.8), 31.6, .7, .7, l.acc), ...beltO]
+        : fit === 'vest' ? [open_(30, 34), ...seam, P(Z([[25.4, 24], [28.6, 24], [28.6, 27.4], [25.6, 27.4]]), md(l.coat)), ln([[25, 24], [29, 24]], l.acc, .5), P(Z([[35.4, 29], [38, 29], [37.8, 33], [35.4, 33]]), dk(l.coat)), ln([[35, 29], [39, 29]], l.acc, .5), ...beltO]
+          : fit === 'shorts' ? [open_(29.6, 34.4), ...seam, ln([[24, 35.6], [40, 35.6]], l.acc, .8), ...fold] : [open_(30, 34), ...seam, ln([[25, 27.4], [29, 26.4]], l.trim || lt(l.coat), .7), ln([[39, 27.4], [35, 26.4]], l.trim || lt(l.coat), .7), P(Z([[24, 34], [29.7, 34], [29.6, 38], [24, 38]]), dk(l.coat)), P(Z([[40, 34], [34.3, 34], [34.4, 38], [40, 38]]), dk(l.coat)), ...fold];
+  if (l.apron) O.push(P(Z([[28, 22], [36, 22], [37, 28], [39, 40], [25, 40], [27, 28]]), l.apron), ln([[28, 22.4], [36, 22.4]], lt(l.apron)));
+  L.push(S(body, l.coat, { o: O })); if (l.apron) L.push(P(Z([[26.6, 31], [37.4, 31], [40, 45], [24, 45]]), l.apron, { o: [ln([[26, 32], [38, 32]], dk(l.apron), .8), P(Z([[29, 36], [35, 36], [35, 40], [29, 40]]), md(l.apron)), ln([[24, 43.6], [40, 43.6]], lt(l.apron))] }));
+  if (l.pack) for (const x of [27, 37]) L.push(T([[X(x), 18], [X(x + (x < 32 ? -.6 : .6)), 29]], .9, .9, dk(l.pack))); if (l.badge) L.push(P([[36, 21], [37.6, 23], [36, 25.4], [34.4, 23]].map(([x, y]) => [X(x), y]), '#ffd86a'));
+  if (!l.scarf && (fit === 'jacket' || fit === 'vest' || fit === 'skirt') && no % 2 && !l.pack) L.push(S(Z([[36.4, 34], [40, 34.4], [39.8, 38.4], [36.6, 38]]), '#7a5240', { o: [ln([[36, 35.6], [41, 35.8]], '#5a3a34')] }));
+  if (front) L.push(...far); L.push(...arm(la), ...hand(la[1], la[2]));
+  if (l.scarf) L.push(S([[26, 17], [32, 15.4], [38, 17], [38.8, 20.6], [32, 22.6], [25.4, 20.6]], l.scarf, { o: [T([[26.6, 19.6], [32, 20.8], [38.4, 19.4]], .5, .5, dk(l.scarf)), T([[29, 16], [30.4, 19]], .4, .4, dk(l.scarf))] })); else if (hood) L.push(S([[25.4, 18.8], [27, 15.6], [29.6, 17.6], [32, 20], [34.4, 17.6], [37, 15.6], [38.6, 18.8], [34, 21.6], [30, 21.6]], md(l.coat))); else if (fit === 'uniform') L.push(S([[28, 15.6], [32, 17], [36, 15.6], [36.6, 19], [32, 20.6], [27.4, 19]], l.coat, { o: [T([[27, 18.4], [32, 20], [37, 18.4]], .6, .6, l.acc), T([[32, 16], [32, 21]], .4, .4, dk(l.coat))] })); else if (l.fit === 'shorts') L.push(S([[27.6, 17], [32, 19.6], [36.4, 17], [36, 19.6], [32, 21.6], [28, 19.6]], l.acc)); else L.push(P([[28.4, 15.8], [31.6, 19], [29.4, 22.4], [25.8, 18.8]], l.acc), P([[35.6, 15.8], [32.4, 19], [34.6, 22.4], [38.2, 18.8]], l.acc));
+  // shrink the body for children and old folk, and set the head on top: heads stay the same size
+  const k = TALL * (l.tall || 1), up = headLift(l), shrink = p => { const o = { ...p }, hx = x => 32 + (x - 32) * (k + TALL) / 2 / TALL, hy = y => 62 + (y - 62) * k; if (o.t === 'e') { o.x = hx(o.x); o.y = hy(o.y); o.rx *= k; o.ry *= k; } else { o.pts = o.pts.map(([x, y]) => [hx(x), hy(y)]); if (o.t === 't') { o.w0 *= k; o.w1 *= k; } } if (o.o) o.o = o.o.map(shrink); return o; }, lift = p => { const o = { ...p }; if (o.t === 'e') o.y += up; else o.pts = o.pts.map(([x, y]) => [x, y + up]); if (o.o) o.o = o.o.map(lift); return o; };
+  const { behind, on } = hairParts(l), jaw = thin || l.kid ? [[26, 1], [25.8, 8], [27.6, 12.4], [31.6, 15.6], [35.8, 12.6], [38.2, 8], [38.4, 1]] : l.wide > 1.05 || l.beard ? [[25.8, 1], [25.6, 9], [27.2, 13.6], [30, 16], [34.4, 16], [37, 13.6], [38.6, 9], [38.6, 1]] : [[26, 1], [25.8, 8.6], [27.4, 13], [30.6, 15.8], [33.6, 15.8], [36.8, 13], [38.4, 8.6], [38.4, 1]];
+  const beard = l.beard ? [S(no % 2 ? [[25.4, 9], [27.6, 11.4], [31.6, 11], [36, 11.4], [38.8, 9], [38, 15], [34.6, 19.4], [31.8, 20.6], [29, 19], [26, 15]] : [[25.4, 9], [27.4, 12], [31.6, 11.4], [36.4, 12], [38.8, 9], [38, 14.4], [34.6, 17.4], [29.4, 17.4], [26, 14.4]], l.hair, { o: [T([[28.4, 14], [29.6, 17]], .4, .4, dk(l.hair)), T([[35.4, 14], [34, 17]], .4, .4, dk(l.hair))] })] : [];
+  return [...behind.map(lift), ...(l.style === 'long' && cutOf(l) !== 2 ? [lift(E(32, 17, 7.6, 4, shadeOf(l.hair, 0), { flat: 1 })), lift(T([[32, 13], [32, 20]], 3, 3.4, dk(l.skin)))] : []), ...L.map(shrink), ...[S(jaw, l.skin, { flat: 1, o: [T([[38.8, 2], [38.4, 9], [36, 14.4], [32.4, 16.4]], 1.5, 1, md(l.skin), { flat: 1 }), T([[25, 2.4], [32, .6], [39, 2.4]], 2.2, 2.2, md(l.skin), { flat: 1 })] }), ...beard, ...on].map(lift)];
+}
+const TALL = .94, headLift = l => Math.max(3, Math.round(45 * (1 - TALL * (l.tall || 1)))); // how far down the head sits on someone short
+// The face goes on last, pixel by pixel, so that everybody looks right at you.
+function paintFace(g, l) {
+  const x = 36, y = 13 + headLift(l), px = (a, b, w, h, c) => rect(g, x + a, y + b, w, h, c), sk = l.skin, dark = '#2c1a38', S1 = shadeOf(sk, 1), S2 = shadeOf(sk, 2), brow = shadeOf(l.hair, ramp(l.hair)[3][0] > 170 ? 1 : 0), no = lookNo(l, 5), iris = l.eyes || ['#6a4028', '#3a6a9c', '#3f7a4a', '#7a4a8c', '#4a4a58', '#8a5a20'][no % 6], soft = slim(l) || l.kid, old = l.tall === .93 || l === LOOK.elder;
+  for (const [a, d] of [[-6, 1], [2, -1]]) { // the two eyes, three pixels wide
+    px(a, 1, 4, 1, dark); px(a, 2, 1, 2, '#ffffff'); px(a + 3, 2, 1, 2, '#ffffff'); px(a + 1, 2, 2, 3, iris); px(a + 1, 2, 2, 2, shadeOf(iris, 0)); px(a + 2, 3, 1, 1, iris); px(a + 1, 2, 1, 1, '#ffffff'); px(a + 2, 4, 1, 1, shadeOf(iris, 4)); px(a, 4, 1, 1, S2); px(a + 3, 4, 1, 1, S2); if (soft) { px(d > 0 ? a - 1 : a + 4, 1, 1, 1, dark); } if (old) px(a, 6, 3, 1, S2);
+    if (l.stern) { px(a, d > 0 ? -2 : -1, 2, 1, brow); px(a + 2, d > 0 ? -1 : -2, 2, 1, brow); } else { px(a, d > 0 && !soft ? -1 : -2, 1, 1, brow); px(a + 1, -2, 2, 1, brow); px(a + 3, d < 0 && !soft ? -1 : -2, 1, 1, brow); }
+  }
+  px(-1, 5, 1, 1, S2); px(-2, 6, 2, 1, S1); if (l.kid || soft) { const bl = css2hex(hexRgb(sk).map((v, i) => Math.round(lerp(v, [232, 96, 96][i], .32)))); px(-6, 6, 2, 1, bl); px(4, 6, 2, 1, bl); }
+  const my = 8, lip = l.beard ? S1 : '#8a3a40', mood = l.stern ? 0 : l.pose === 'fist' || l.pose === 'throw' ? 2 : 1; if (mood === 2) { px(-3, my, 5, 1, dark); px(-2, my + 1, 3, 1, '#e87a78'); px(-2, my, 3, 1, '#ffffff'); } else if (mood === 1) { px(-2, my + 1, 3, 1, lip); px(-3, my, 1, 1, lip); px(1, my, 1, 1, lip); } else px(-3, my + 1, 4, 1, lip);
+  if (l.glasses) { const f = '#4a3a50'; for (const a of [-7, 1]) { px(a, 0, 6, 1, f); px(a, 5, 6, 1, f); px(a, 1, 1, 4, f); px(a + 5, 1, 1, 4, f); px(a + 1, 1, 1, 1, '#ffffff'); } px(-1, 2, 2, 1, f); }
 }
 // From behind, ready to throw: only the player is ever seen this way.
 function backParts(l) {
-  const dk = c => css2hex(ramp(c)[1]), hat = l.hat || l.acc;
+  const dk = c => shadeOf(c, 1), md = c => shadeOf(c, 2), lt = c => shadeOf(c, 4), hat = l.hat || l.acc, H = l.hair, ln = (pts, c, w = .5) => T(pts, w, w, c);
+  const leg = (a, b, c) => [T([a, b, c], 3.7, 2.4, l.pants, { o: [ln([[a[0], a[1] + 4], [b[0], b[1] + 2]], dk(l.pants)), ln([[b[0] - 2.4, b[1] + .6], [b[0] + 2.2, b[1] - .4]], dk(l.pants), .4)] })];
   return [
-    T([[29, 37], [27, 47], [25, 60]], 3.6, 2.6, l.pants), T([[35, 37], [38, 47], [40, 60]], 3.6, 2.6, l.pants),
-    S([[27, 18], [20, 17], [14, 21], [7, 19], [9, 25], [16, 26], [22, 24], [28, 22]], l.scarf, { o: [T([[10, 22], [24, 20]], .5, .5, dk(l.scarf))] }),
-    T([[25.5, 21.5], [20.5, 28], [23, 35]], 3, 2.3, l.coat), E(23.5, 36.5, 2, 2, l.glove), T([[21.8, 32], [22.8, 34.4]], 2.5, 2.5, l.trim),
-    S([[24.8, 20], [29, 18], [35, 18], [39.2, 20], [38.8, 28], [37, 33], [38, 39], [32, 40], [26, 39], [27, 33], [25.2, 28]], l.coat, { o: [T([[25, 37], [32, 38], [39, 37]], 1.1, 1.1, '#4a3140')] }),
-    S([[27.6, 21], [32, 20], [36.6, 21], [37.6, 27], [36.8, 34], [32, 35], [27.4, 34], [26.6, 27]], l.pack, { o: [T([[26, 26.4], [38, 26.4]], .6, .6, dk(l.pack)), S([[29, 28.6], [35, 28.6], [35, 33], [29, 33]], css2hex(ramp(l.pack)[4])), E(32, 26.6, 1.2, 1.2, '#f4d35a')] }),
-    T([[38.6, 21.5], [46, 23], [49, 13]], 3, 2.2, l.coat), T([[47.8, 17], [48.6, 14.8]], 2.5, 2.5, l.trim), halo(51, 6.6, 4.4, 1.3, '#2fb0a4'), E(51, 6.6, 2, 2, '#ffd86a'), T([[47, 9], [44.6, 13]], .8, .5, '#e2503f'), E(49.4, 11.4, 2, 2, l.glove),
-    E(40.2, 9.6, 1.6, 2.1, l.skin), P([[24.4, 3], [23, 10], [25, 9.6], [24.8, 14.6], [28, 13.4], [29.6, 17.4], [32.4, 14.6], [35.4, 17], [36.6, 13], [39.4, 13.4], [40, 9], [40.8, 3]], l.hair, { o: [T([[28, 6], [28.6, 13]], .5, .4, dk(l.hair)), T([[34, 6], [34.6, 13]], .5, .4, dk(l.hair))] }),
-    S([[26, 17.4], [32, 16.6], [38, 17.4], [38.8, 21], [32, 22.6], [25.4, 21]], l.scarf, { o: [T([[26, 20.2], [32, 21], [38.6, 20]], .5, .5, dk(l.scarf))] }),
-    S([[39, 1.6], [45, 3], [47, 5.4], [40, 6]], dk(hat)), S([[23.2, 5.4], [23.8, -2], [28, -5.8], [35.4, -6], [40.6, -2.2], [41.6, 4.8], [36, 6.8], [28, 7]], hat, { o: [T([[32, -6], [31, 0], [31, 8]], .5, .5, dk(hat)), S([[28.4, 3.4], [34, 3.4], [33.6, 7], [28.8, 7]], l.hair), E(32, -5.6, 1.2, .9, '#fff6e4')] }),
+    ...leg([29, 37], [26.6, 48], [25, 62]), ...leg([35, 37], [38.4, 48], [40.4, 62]),
+    S([[27, 18], [20, 16.4], [14, 20], [6.6, 17.6], [8, 24], [15, 25.6], [22, 23.4], [28, 22]], l.scarf, { o: [T([[9.4, 21.4], [16, 22.6], [25, 19.6]], .5, .5, dk(l.scarf)), T([[8.6, 18], [9.6, 24]], .6, .6, lt(l.scarf))] }),
+    T([[25, 21.5], [19.8, 28.4], [22, 34.6]], 3, 2.2, l.coat, { o: [ln([[21.4, 27], [19, 29.4]], dk(l.coat))] }), T([[21, 32], [21.9, 34.2]], 2.5, 2.5, l.trim), E(22.6, 36.6, 2, 2.1, l.glove), T([[24, 36], [24.4, 38]], .8, .7, dk(l.glove)),
+    S([[24.4, 20.4], [28.4, 18], [35.6, 18], [39.6, 20.4], [39, 28], [37.6, 32.6], [38, 38.6], [26, 38.6], [26.4, 32.6], [25, 28]], l.coat, { o: [ln([[24, 36.6], [40, 36.6]], dk(l.coat), 1.4), ln([[26.6, 24], [28, 32]], dk(l.coat)), ln([[37.6, 24], [36.6, 32]], dk(l.coat))] }), S([[25.8, 38], [38.2, 38], [38, 40.6], [26, 40.6]], '#4a3140', { o: [E(29, 39.4, 1.2, 1.2, '#f4d35a')] }),
+    S([[27, 21], [32, 19.4], [37, 21], [38.4, 27], [37.6, 35], [32, 36.2], [26.4, 35], [25.6, 27]], l.pack, { o: [ln([[25, 26.2], [39, 26.2]], dk(l.pack), .7), S([[28.4, 28.6], [35.6, 28.6], [35.4, 33.8], [28.6, 33.8]], lt(l.pack)), ln([[28.4, 30.4], [35.6, 30.4]], md(l.pack)), E(32, 26.4, 1.2, 1.3, '#f4d35a'), ln([[27, 28], [27.4, 35]], dk(l.pack)), ln([[37, 28], [36.8, 35]], dk(l.pack))] }), T([[27.4, 19.6], [36.6, 19.6]], 1.6, 1.6, l.acc, { o: [E(30, 19.6, .6, 2, dk(l.acc)), E(34, 19.6, .6, 2, dk(l.acc))] }),
+    T([[39, 21.5], [46.4, 23], [49, 13.6]], 3, 2.2, l.coat, { o: [ln([[44.6, 21], [47, 24]], dk(l.coat))] }), T([[47.9, 17], [48.7, 14.6]], 2.5, 2.5, l.trim), halo(51, 6.4, 4.6, 1.4, '#2fb0a4'), E(51, 6.4, 2, 2, '#ffd86a'), T([[47, 9], [44, 13.6]], .9, .5, '#e2503f'), E(49.4, 11.4, 2, 2, l.glove), T([[48, 9.6], [47.6, 11.4]], .7, .7, dk(l.glove)),
+    T([[32, 13], [32, 19]], 2.2, 2.6, dk(l.skin)), E(25, 9.4, 1.3, 2, l.skin), E(39.4, 9.4, 1.4, 2.1, l.skin), P([[24.6, 2], [24, 9], [25.4, 8.6], [25, 13.4], [27.6, 12.4], [28.6, 16.4], [31, 14], [33, 17], [35, 13.8], [37, 15.8], [37.8, 12], [39.4, 12.6], [39.2, 8.6], [40.4, 8.8], [40, 2]], H, { o: [T([[28, 6], [28.4, 13.4]], .5, .4, dk(H)), T([[32, 7], [32.4, 14.6]], .5, .4, dk(H)), T([[36, 6], [36.2, 13]], .5, .4, dk(H)), T([[30, 8], [30.2, 11]], .5, .4, lt(H))] }),
+    S([[26, 17.2], [32, 16], [38, 17.2], [39, 21], [32, 22.8], [25, 21]], l.scarf, { o: [T([[25.6, 20], [32, 21.2], [38.8, 19.8]], .5, .5, dk(l.scarf)), T([[29, 17], [28, 22]], .4, .4, dk(l.scarf))] }),
+    S([[38.6, 1], [44, 2], [46.8, 4.4], [40, 5.4]], dk(hat)), S([[23.8, 5], [24, -2], [28, -6.4], [35, -6.8], [39.8, -2.8], [40.6, 4.6], [36, 6.4], [28, 6.4]], hat, { o: [T([[32, -7], [31.4, 0], [31.6, 8]], .5, .5, dk(hat)), T([[26, -5], [25, 5]], .5, .5, dk(hat)), T([[38, -5], [39, 5]], .5, .5, dk(hat)), S([[28.6, 2.8], [35, 2.8], [34.6, 6.8], [29, 6.8]], H), T([[28.6, 6.2], [35, 6.2]], .8, .8, dk(hat)), T([[27.6, -4], [30.4, -5]], .8, .6, lt(hat))] }), E(32, -6.8, 1.4, .9, lt(hat)),
   ];
 }
 function tamerArt(l, back = false) {
   const k = back ? 'big_b' : 'big_f'; if (l[k]) return l[k];
-  const up = l.parts || tamerParts(l).map(up4); if (!l.parts) Object.defineProperty(l, 'parts', { value: up, enumerable: false });
-  const c = back ? sculpt(backParts(l).map(up4), { size: 72, scale: 1.5 }) : sculpt(up, { size: 72 }); Object.defineProperty(l, k, { value: c, enumerable: false }); return c;
+  const c = back ? sculpt(backParts(l).map(up4), { size: 72, scale: 1.5 }) : sculpt(tamerParts(l).map(up4), { size: 72 }); if (!back) paintFace(c.g, l); Object.defineProperty(l, k, { value: c, enumerable: false }); return c;
 }
-const css2hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 function up4(p) { const o = { ...p }; if (o.t === 'e') { o.x += 4; o.y += 6; } else o.pts = o.pts.map(([x, y]) => [x + 4, y + 6]); if (o.o) o.o = o.o.map(up4); return o; }
+</script><script>
+// Places: map layouts, painted ground, scenery and little people.
+
 const LOOK = {
-  you: { hair: '#5a3428', skin: '#f2bf94', coat: '#e2503f', acc: '#f4b41a', pants: '#3a5a8c', style: 'cap', fit: 'jacket', pose: 'throw', shirt: '#33324e', hat: '#e2503f', scarf: '#f4b41a', pack: '#3f8f7a', glove: '#33324e', trim: '#fff0d0' },
-  isolde: { hair: '#d8d4e0', skin: '#c98a62', coat: '#5a4a9c', acc: '#74e0c0', pants: '#3a3454', style: 'bun', fit: 'coat', pose: 'calm', badge: 1 },
-  juno: { hair: '#2f6a78', skin: '#8f5a40', coat: '#f4d35a', acc: '#e2503f', pants: '#43354e', style: 'spiky', fit: 'shorts', pose: 'fist', shirt: '#33324e' },
-  bryn: { hair: '#e0a040', skin: '#f6cfa8', coat: '#4aa0b8', acc: '#fff0d0', pants: '#7a5a44', style: 'long', fit: 'jacket', pose: 'hip', scarf: '#e2503f', badge: 1 },
-  sorrel: { hair: '#7a2f44', skin: '#e0a47c', coat: '#4a7a3e', acc: '#c090e0', pants: '#3f3450', style: 'long', fit: 'coat', pose: 'point', cape: '#2f4f38', badge: 1 },
-  thane: { hair: '#4a4450', skin: '#7f4f38', coat: '#7a6a66', acc: '#f2b91e', pants: '#3a3440', style: 'short', fit: 'coat', pose: 'cross', wide: 1.2, beard: 1, stern: 1, badge: 1 },
-  keeper: { hair: '#a04a3a', skin: '#f2c49c', coat: '#f0e4d0', acc: '#1d8a82', pants: '#5a4a5a', style: 'bun', fit: 'jacket', pose: 'hip', apron: '#1d8a82' },
-  ranger: { hair: '#4a3428', skin: '#d89a70', coat: '#5a7a44', acc: '#c98a3a', pants: '#54443c', style: 'cap', fit: 'vest', pose: 'point', shirt: '#e8dcc0' },
-  kid: { hair: '#c86a30', skin: '#f6cfa8', coat: '#5aa85a', acc: '#fff0d0', pants: '#4a5a9c', style: 'spiky', fit: 'shorts', pose: 'fist', tall: .84 },
-  girl: { hair: '#3a2838', skin: '#c98a62', coat: '#e87a9a', acc: '#fff0d0', pants: '#7a4a7c', style: 'long', fit: 'skirt', pose: 'throw', tall: .88 },
-  hiker: { hair: '#6a4a38', skin: '#f0b890', coat: '#c8703a', acc: '#5a8a5a', pants: '#54443c', style: 'cap', fit: 'vest', pose: 'fist', wide: 1.12, beard: 1, pack: '#5a8a5a', shirt: '#f0e4d0' },
-  scholar: { hair: '#8a8494', skin: '#f2c8a4', coat: '#6a5a8c', acc: '#e8dcc0', pants: '#43354e', style: 'short', fit: 'coat', pose: 'hip', glasses: 1 },
-  maren: { hair: '#6a3a2c', skin: '#f2bf94', coat: '#3a7a9c', acc: '#e2503f', pants: '#54443c', style: 'long', fit: 'jacket', pose: 'hip', scarf: '#e2503f', shirt: '#f0e4d0' },
-  vesper: { hair: '#f0eef6', skin: '#dcae94', coat: '#2f2a4c', acc: '#74e0c0', pants: '#241f38', style: 'long', fit: 'coat', pose: 'point', cape: '#1f1a38', stern: 1, shirt: '#74e0c0', eyes: '#2a8a80' },
-  gleaner: { hair: '#5a5468', skin: '#e4b492', coat: '#4a4466', acc: '#74e0c0', pants: '#2f2a44', style: 'cap', fit: 'uniform', pose: 'cross', stern: 1, hat: '#2f2a44' },
-  cass: { hair: '#2f6a78', skin: '#8f5a40', coat: '#4a4466', acc: '#74e0c0', pants: '#2f2a44', style: 'short', fit: 'uniform', pose: 'hip' },
-  elder: { hair: '#ece6ee', skin: '#d8a07a', coat: '#8a5a4a', acc: '#d8c090', pants: '#5a4a4a', style: 'short', fit: 'coat', pose: 'calm', tall: .88, glasses: 1 },
+  you: { cut: 0, hair: '#5a3428', skin: '#f2bf94', coat: '#e2503f', acc: '#f4b41a', pants: '#3a5a8c', style: 'cap', fit: 'jacket', pose: 'throw', shirt: '#33324e', hat: '#e2503f', scarf: '#f4b41a', pack: '#3f8f7a', glove: '#33324e', trim: '#fff0d0' },
+  isolde: { cut: 0, hair: '#d8d4e0', skin: '#c98a62', coat: '#5a4a9c', acc: '#74e0c0', pants: '#3a3454', style: 'bun', fit: 'coat', pose: 'calm', badge: 1 },
+  juno: { cut: 0, hair: '#2f6a78', skin: '#8f5a40', coat: '#f4d35a', acc: '#e2503f', pants: '#43354e', style: 'spiky', fit: 'shorts', pose: 'fist', shirt: '#33324e' },
+  bryn: { cut: 1, hair: '#e0a040', skin: '#f6cfa8', coat: '#4aa0b8', acc: '#fff0d0', pants: '#7a5a44', style: 'long', fit: 'jacket', pose: 'hip', scarf: '#e2503f', badge: 1 },
+  sorrel: { cut: 0, hair: '#7a2f44', skin: '#e0a47c', coat: '#4a7a3e', acc: '#c090e0', pants: '#3f3450', style: 'long', fit: 'coat', pose: 'point', cape: '#2f4f38', badge: 1 },
+  thane: { cut: 2, hair: '#4a4450', skin: '#7f4f38', coat: '#7a6a66', acc: '#f2b91e', pants: '#3a3440', style: 'short', fit: 'coat', pose: 'cross', wide: 1.2, beard: 1, stern: 1, badge: 1 },
+  keeper: { cut: 2, hair: '#a04a3a', skin: '#f2c49c', coat: '#f0e4d0', acc: '#1d8a82', pants: '#5a4a5a', style: 'bun', fit: 'jacket', pose: 'hip', apron: '#1d8a82' },
+  ranger: { cut: 2, hair: '#4a3428', skin: '#d89a70', coat: '#5a7a44', acc: '#c98a3a', pants: '#54443c', style: 'cap', fit: 'vest', pose: 'point', shirt: '#e8dcc0' },
+  kid: { cut: 2, hair: '#c86a30', skin: '#f6cfa8', coat: '#5aa85a', acc: '#fff0d0', pants: '#4a5a9c', style: 'spiky', fit: 'shorts', pose: 'fist', tall: .84 },
+  girl: { cut: 3, hair: '#3a2838', skin: '#c98a62', coat: '#e87a9a', acc: '#fff0d0', pants: '#7a4a7c', style: 'long', fit: 'skirt', pose: 'throw', tall: .88 },
+  hiker: { cut: 1, hair: '#6a4a38', skin: '#f0b890', coat: '#c8703a', acc: '#5a8a5a', pants: '#54443c', style: 'cap', fit: 'vest', pose: 'fist', wide: 1.12, beard: 1, pack: '#5a8a5a', shirt: '#f0e4d0' },
+  scholar: { cut: 0, hair: '#8a8494', skin: '#f2c8a4', coat: '#6a5a8c', acc: '#e8dcc0', pants: '#43354e', style: 'short', fit: 'coat', pose: 'hip', glasses: 1 },
+  maren: { cut: 2, hair: '#6a3a2c', skin: '#f2bf94', coat: '#3a7a9c', acc: '#e2503f', pants: '#54443c', style: 'long', fit: 'jacket', pose: 'hip', scarf: '#e2503f', shirt: '#f0e4d0' },
+  vesper: { cut: 0, hair: '#f0eef6', skin: '#dcae94', coat: '#2f2a4c', acc: '#74e0c0', pants: '#241f38', style: 'long', fit: 'coat', pose: 'point', cape: '#1f1a38', stern: 1, shirt: '#74e0c0', eyes: '#2a8a80' },
+  gleaner: { cut: 0, hair: '#5a5468', skin: '#e4b492', coat: '#4a4466', acc: '#74e0c0', pants: '#2f2a44', style: 'cap', fit: 'uniform', pose: 'cross', stern: 1, hat: '#2f2a44' },
+  cass: { cut: 0, hair: '#2f6a78', skin: '#8f5a40', coat: '#4a4466', acc: '#74e0c0', pants: '#2f2a44', style: 'short', fit: 'uniform', pose: 'hip' },
+  elder: { cut: 1, hair: '#ece6ee', skin: '#d8a07a', coat: '#8a5a4a', acc: '#d8c090', pants: '#5a4a4a', style: 'short', fit: 'coat', pose: 'calm', tall: .88, glasses: 1 },
 };
 
 // ---- themes ----
@@ -4270,7 +4381,7 @@ async function say(lines, { who, auto, keep } = {}) {
 let FACES = null; const faceC = {};
 function face(who) {
   if (!who || scene === 'cut' && cutS?.who?.some(q => q.n === who || !q.n)) return null; FACES ||= Object.assign(Object.fromEntries(Object.values(NPCS).flat().filter(n => n.look).map(n => [n.name, n.look])), { Mother: LOOK.maren, Cass: LOOK.cass }); const l = CAST[who] || FACES[who]; if (!l) return null; if (faceC[who]) return faceC[who];
-  const c = mk(26, 25), y = Math.round(68 - 56 * (l.tall || 1)) - 15; c.g.fillStyle = '#cfeadf'; c.g.fillRect(0, 0, 26, 25); c.g.fillStyle = '#9fcfbc'; c.g.fillRect(0, 17, 26, 8); c.g.drawImage(tamerArt(l), -23, -y); return faceC[who] = c;
+  const c = mk(26, 25), y = headLift(l) - 1; c.g.fillStyle = '#cfeadf'; c.g.fillRect(0, 0, 26, 25); c.g.fillStyle = '#9fcfbc'; c.g.fillRect(0, 17, 26, 8); c.g.drawImage(tamerArt(l), -23, -y); return faceC[who] = c;
 }
 function sayOne(s, who, auto) {
   const rows = wrap(s, 212), pages = []; for (let i = 0; i < rows.length; i += 3) pages.push(rows.slice(i, i + 3));
@@ -5706,15 +5817,13 @@ function drawCut(g) {
 }
 async function cut(opts, lines, who) { if (scene !== 'cut') { await fadeOut(); cutS = opts; scene = 'cut'; await fadeIn(); } else cutS = opts; for (const l of [].concat(lines)) await say(l, { who }); }
 async function prologue() {
-  const L = LOOK, mum = tamerArt(L.maren), gran = tamerArt(L.elder), mini = sculpt(up4shrink(LOOK.you), { size: 72 }); Sound.play('summit');
+  const L = LOOK, mum = tamerArt(L.maren), gran = tamerArt(L.elder), mini = tamerArt({ ...LOOK.you, tall: .74, kid: 1, slim: 1 }); Sound.play('summit');
   await cut({ bg: 'summit', aurora: 1.6 }, ['Far up in the north there\'s a valley where the sky dances every night.', 'Nobody there owns a beast. You ask one to walk with you. Maybe it says yes. Maybe it eats your hat.']);
   await cut({ bg: 'summit', aurora: 1.6, who: [{ c: sprite('auroryx'), x: 120 }] }, ['The oldest of them all is Auroryx. When it runs, the northern lights run after it.', 'It struck the very first light there ever was, off the tip of one horn. It lit the moon from that. It lit the stars from the moon. And it lit every lamp in every window, right down to yours.', 'And it made a promise to look after them. All of them. For ever. It has never had a day off.']);
   await tween(1200, t => cutS.dark = t * .72); cutS.aurora = 0; await say('Then, one night, the sky went black.');
   await cut({ bg: 'meadow', dark: .5, who: [{ c: mum, x: 84 }, { c: mini, x: 146, flip: 1 }] }, ['Hey. Chin up. I\'m only going to ask it what\'s wrong. You ask, it tells you. That\'s the whole job.', 'Mind Gran for me. If she starts on about the goat, run. I\'ll be home for supper.'], 'Mother');
   await cut({ bg: 'meadow', dark: .6, who: [{ c: mini, x: 120, flip: 1 }] }, ['That was forty nights ago.', 'Gran has started on about the goat eleven times.']); await fadeOut(); cutS = null; place('home', 4, 4, 'down'); await chapter('town'); await fadeIn(); await say('You wake up. It\'s nearly noon, and it\'s as dark as a sock out there. Something downstairs is either porridge or a fire.');
 }
-// A younger you: the same person, drawn smaller.
-function up4shrink(l) { const k = .72, f = q => { const o = { ...q }; if (o.t === 'e') { o.x = 36 + (o.x - 36) * k; o.y = 67 + (o.y - 67) * k; o.rx *= k; o.ry *= k; } else { o.pts = o.pts.map(([x, y]) => [36 + (x - 36) * k, 67 + (y - 67) * k]); if (o.t === 't') { o.w0 *= k; o.w1 *= k; } delete o.bb; } if (o.o) o.o = o.o.map(f); return o; }; tamerArt(l); return l.parts.map(f); }
 const CHAPTERS = { town: ['Chapter one', 'Forty dark nights', 'meadow'], meadow: ['Chapter two', 'The scarf and the wind', 'meadow'], wood: ['Chapter three', 'What the wood heard', 'wood'], ridge: ['Chapter four', 'The grey coats', 'ridge'], summit: ['Chapter five', 'The keeper of the lights', 'summit'] };
 async function chapter(k) {
   const [n, t, bg] = CHAPTERS[k]; F_()['ch_' + k] = 1; let done; const l = push({ full: true, key(q) { if (q === 'a' || q === 'b') done?.(); }, draw(g) { fill(g, INK); g.save(); g.beginPath(); g.rect(-VX, 40, VW, 96); g.clip(); g.drawImage(battleBg(bg), -PAD, 14); rect(g, -VX, 40, VW, 96, 'rgba(24,12,44,.45)'); g.restore(); rect(g, -VX, 39, VW, 1, GOLD); rect(g, -VX, 136, VW, 1, GOLD); textC(g, n, 120, 72, GOLD, INK); textC(g, t, 120, 88, PAPER, INK); } });
@@ -6044,7 +6153,7 @@ async function hatching(id) {
 // The end of the long story: everybody who was in it goes by, underneath the song.
 async function longCredits() {
   Sound.play('last'); await fadeOut(); if (liveEl()) liveEl().textContent = 'Beast Light. The end.'; const names = [...new Set(Object.values(BOOKS).flatMap(b => b.npcs).filter(n => !n.thing && !n.mini && !n.beast).map(n => n.name))], big = ['Mother', 'Gran', 'Vesper', 'Mattie', 'Marlo', 'Meridian', 'Juno', 'Cass', 'Nib', 'Dell', 'Isolde', 'Bryn', 'Sorrel', 'Thane', 'Prime', 'None', 'Lauds', 'Terce'], arts = big.map(n => tamerArt(CAST[n])), team = S_.party.map(b => [sprite(b.id), DEX[b.id].name]);
-  const rows = [['Beast Light', GOLD], null, ['The people'], ...names.map(n => [n]), null, ['The beasts who walked with you', GOLD], ...team.map(t => [t[1]]), null, ['The keeper of the lights', GOLD], ['Auroryx'], null, ['And the dark', GOLD], null, null, ['Good night.'], null, ['Sleep tight.']], tall = rows.length * 13 + 176; let y = 0;
+  const rows = [['Beast Light', GOLD], [SUBTITLE], null, ['The people'], ...names.map(n => [n]), null, ['The beasts who walked with you', GOLD], ...team.map(t => [t[1]]), null, ['The keeper of the lights', GOLD], ['Auroryx'], null, ['And the dark', GOLD], null, null, ['Good night.'], null, ['Sleep tight.']], tall = rows.length * 13 + 176; let y = 0;
   await fadeIn(500); await new Promise(res => { const l = push({ full: true, update() { y += .8; if (y > tall) { drop(l); res(); } }, key(k) { if (k === 'a') y += 26; if (k === 'b' || k === 'start') { drop(l); res(); } }, draw(g) { g.drawImage(battleBg('dawn'), -PAD, 0); rect(g, -VX, 0, VW, H, 'rgba(24,12,44,.5)'); const i = Math.floor(y / 95) % (arts.length + team.length), c = i < arts.length ? arts[i] : team[i - arts.length][0], a = clamp(Math.min(y % 95, 95 - y % 95) / 14, 0, 1); g.globalAlpha = a; g.drawImage(c, 58 - c.width / 2, 142 - c.height); g.globalAlpha = 1; rows.forEach((r, j) => { const q = 176 + j * 13 - y; if (r && q > -12 && q < 176) textC(g, r[0], 164, q, r[1] || PAPER, INK); }); } }); });
   F_().won_all = 1; await fadeOut(); if (scene !== 'cut') await fadeIn();
 }
@@ -14548,7 +14657,7 @@ const later = fn => calls.push(fn);
 function friendLayers(g, L, person_, walker) {
   if (!NET.on) return; const tag = (s, x, y, c = PAPER) => { const w = textW(s) + 7; pill(g, x - (w >> 1), y, w, 11, 'rgba(42,24,48,.78)'); textC(g, s, x, y + 2, c); }, talk = (s, x, y) => { const w = textW(s) + 10; pill(g, x - (w >> 1) - 1, y - 1, w + 2, 15, INK); pill(g, x - (w >> 1), y, w, 13, '#ffffff'); textC(g, s, x, y + 3, INK); };
   for (const p of friends()) if (hereWith(p)) for (const q of p.team || []) L.push(walker(q.k, q.px, q.py, q.dir, q.go, 11.9));
-  for (const p of friends()) if (hereWith(p)) L.push([p.py + 13.2, () => { const x = Math.round(p.px / 16), y = Math.round(p.py / 16); person_({ look: friendLook[p.coat], x, y, ox: p.px - x * 16, oy: p.py - y * 16 }, p.dir, p.go ? p.step % 16 : 0, p.step >> 4); LIGHTS.push([p.px + 8, p.py + 4, 34]); }], [9e4, () => { const X = Math.round(p.px) + 8, Y = Math.round(p.py); const up = friends().slice(0, friends().indexOf(p)).filter(q => hereWith(q) && Math.abs(q.px - p.px) < 44 && Math.abs(q.py - p.py) < 11).length * 12; tag(p.name + (p.busy ? ' ...' : ''), X, Y - 19 - up); if (p.sayT) talk(p.says, X, Y - 36 - up); }]);
+  for (const p of friends()) if (hereWith(p)) L.push([p.py + 13.2, () => { const x = Math.round(p.px / 16), y = Math.round(p.py / 16); person_({ look: friendLook[p.coat], x, y, ox: p.px - x * 16, oy: p.py - y * 16 }, p.dir, p.go ? p.step % 16 : 0, p.step >> 4); LIGHTS.push([p.px + 8, p.py + 4, 34]); }], [9e4, () => { const X = Math.round(p.px) + 8, Y = Math.round(p.py); const up = friends().slice(0, friends().indexOf(p)).filter(q => hereWith(q) && Math.abs(q.px - p.px) < 44 && Math.abs(q.py - p.py) < 11).length * 12; tag(p.name + (p.busy ? ' ...' : ''), X, Y - 25 - up); if (p.sayT) talk(p.says, X, Y - 42 - up); }]);
   if (bubble) L.push([9e4, () => talk(bubble.s, YOU.x * 16 + YOU.ox + 8, YOU.y * 16 + YOU.oy - 24)]);
 }
 function drawToasts(g) { toast.forEach((t, i) => { const w = textW(t.s) + 16; panel(g, W + VX - w - 5, 5 + i * 19, w, 17); text(g, t.s, W + VX - w + 3, 10 + i * 19); }); }
@@ -14567,7 +14676,7 @@ const shut = v => { if (v) closeMenu = 1; return v; };
 async function togetherMenu() {
   for (;;) {
     if (!NET.on) { if (!await ask('You are not connected to your friends right now.', 'Reconnect', 'Go back')) return; const r = await connecting(roomCode()); if (r !== 'ok') { outWhy = ''; await say(joinSay(r) || JOINSAY.offline); if (r === 'ban') { closeMenu = 1; await toTitle(); } return; } continue; }
-    const P_ = friends(), back = push({ full: true, draw(g) { page(g, isPublic() ? `Public ${NET.code.toLowerCase()}` : `Room ${NET.code}`, NET.up() ? 'Back' : 'Reconnecting...'); panel(g, 128, 22, 108, 128); [{ name: me_().name + ' (you)', coat: me_().coat, m: S_.map, lv: Math.max(1, ...S_.party.map(b => b.lv)) }, ...friends()].forEach((p, i, a) => { if (a.length > 4) { if (i < 8) { text(g, clip_(p.name, 66), 135, 28 + i * 12); textR(g, `Lv ${p.lv}`, 230, 28 + i * 12, TEAL); } return; } const y = 27 + i * 30; g.drawImage(person(friendLook[p.coat]).down[0], 133, y + 1); text(g, p.name, 153, y); text(g, `Lv ${p.lv}`, 153, y + 9, TEAL); text(g, clip_(MAPS[p.m]?.name || 'On the road', 78), 153, y + 18, '#8a6a78'); }); } });
+    const P_ = friends(), back = push({ full: true, draw(g) { page(g, isPublic() ? `Public ${NET.code.toLowerCase()}` : `Room ${NET.code}`, NET.up() ? 'Back' : 'Reconnecting...'); panel(g, 128, 22, 108, 128); [{ name: me_().name + ' (you)', coat: me_().coat, m: S_.map, lv: Math.max(1, ...S_.party.map(b => b.lv)) }, ...friends()].forEach((p, i, a) => { if (a.length > 4) { if (i < 8) { text(g, clip_(p.name, 66), 135, 28 + i * 12); textR(g, `Lv ${p.lv}`, 230, 28 + i * 12, TEAL); } return; } const y = 27 + i * 30; g.drawImage(person(friendLook[p.coat]).down[0], 132, y); text(g, p.name, 153, y); text(g, `Lv ${p.lv}`, 153, y + 9, TEAL); text(g, clip_(MAPS[p.m]?.name || 'On the road', 78), 153, y + 18, '#8a6a78'); }); } });
     const L = [...P_.map(p => p.name), 'Say something', 'My name and coat', ADMIN.on ? 'Admin tools' : 'Admin code', ...(isPublic() ? [] : ['Room code'])], i = await choose(L, { x: 4, y: 22, w: 120, rows: 8, lh: 15 }); drop(back); if (i < 0) return; if (i < P_.length) { if (shut(await friendMenu(P_[i]))) return; continue; } const c = L[i];
     if (c === 'Say something') { if (shut(await sayMenu())) return; } if (c === 'My name and coat') await whoAmI(); if (c === 'Admin tools') { await adminTools(); if (turned) { closeMenu = 1; return; } } if (c === 'Admin code') await adminCode(); if (c === 'Room code') await say(`Your room code is ${S_.room}. Friends type it in from the main menu, under Multiplayer.`);
   }
@@ -15065,8 +15174,8 @@ function drawWorld(g) {
   for (const [x, y] of M.items || []) if (itemAt(x, y)) L.push([y * 16 + 14, () => { rect(g, x * 16 + 3, y * 16 + 13, 11, 2, 'rgba(20,30,50,.25)'); g.drawImage(pouch(), x * 16, y * 16 - 1); if (tick % 70 < 8) { rect(g, x * 16 + 11, y * 16 + 1, 1, 5, '#fff'); rect(g, x * 16 + 9, y * 16 + 3, 5, 1, '#fff'); } }]);
   for (const [x, y] of M.gates || []) if (gateAt(x, y)) L.push([y * 16 + 14, () => g.drawImage(gate(), x * 16, y * 16 - 2)]);
   if (M === MAPS.hall && !F_().starter) ['kindlit', 'axopip', 'fawnfern'].forEach((id, i) => L.push([4 * 16 + 14, () => { breathe(g, sprite(id, 'mini'), (3 + i * 2) * 16 - 5, 4 * 16 - 17, i * 21); }]));
-  const inTall = (x, y) => at(M, x, y) === ',', person_ = (a, dir, t, foot) => { const s = person(a.look)[dir], f = t > 2 && t < 11 ? 1 + (foot & 1) : 0, x = Math.round(a.x * 16 + a.ox), y = Math.round(a.y * 16 + a.oy); g.fillStyle = 'rgba(20,20,50,.28)'; g.beginPath(); g.ellipse(x + 8, y + 14, 6, 2.4, 0, 0, 7); g.fill(); g.drawImage(s[f], x, y - 5 - (f ? 1 : 0)); if (inTall(a.x, a.y) && t === 0 || inTall(a.x, a.y) && t > 8) g.drawImage(tallArt(th), 0, 8, 16, 8, a.x * 16, a.y * 16 + 8, 16, 8); };
-  for (const n of npcs()) L.push([n.y * 16 + (n.oy || 0) + 13, () => { n.ox ??= 0; n.oy ??= 0; n.t ??= 0; if (n.thing) { const o = thing_(n.thing); g.fillStyle = 'rgba(20,20,50,.24)'; g.beginPath(); g.ellipse(n.x * 16 + 8, n.y * 16 + 14, 9, 3, 0, 0, 7); g.fill(); g.drawImage(o.c, n.x * 16 + o.x, n.y * 16 + o.y); if (o.light) LIGHTS.push([n.x * 16 + 8, n.y * 16 + 4, o.light]); return mark(g, n, -o.y - 4); } if (n.mini) { const c = sprite(n.mini, 'mini'); g.fillStyle = 'rgba(20,20,50,.25)'; g.beginPath(); g.ellipse(n.x * 16 + 8, n.y * 16 + 14, 8, 2.6, 0, 0, 7); g.fill(); if (glows(n.mini)) LIGHTS.push([n.x * 16 + 8, n.y * 16 + 4, 30]); breathe(g, c, n.x * 16 - 5, n.y * 16 - 11, n.x * 9 + n.y); return mark(g, n, 12); } if (n.prop) { rect(g, n.x * 16 + 1, n.y * 16 + 13, 16, 3, 'rgba(20,20,50,.3)'); g.drawImage(jarArt(), n.x * 16 - 4, n.y * 16 - 14); for (let i = 0; i < 3; i++) { const q = tick / 16 + i * 2.1; rect(g, n.x * 16 + 8 + Math.sin(q) * 6, n.y * 16 + 2 + Math.cos(q * 1.3) * 6, 2, 2, ['#eafff4', '#74e0c0', '#c0a8ff'][i]); } return; } if (n.beast) { const big = pic(n.beast, .62); g.fillStyle = 'rgba(116,224,192,.35)'; g.beginPath(); g.ellipse(n.x * 16 + 8, n.y * 16 + 13, 20 + Math.sin(tick / 20) * 3, 6, 0, 0, 7); g.fill(); breathe(g, big, n.x * 16 - 15, n.y * 16 - 28); LIGHTS.push([n.x * 16 + 8, n.y * 16 - 4, 52]); return mark(g, n, 30); } person_(n, n.dir, n.t, n.foot); if (n.look === CAST.Ducks) LIGHTS.push([n.x * 16 + 8, n.y * 16 + 6, 38]); mark(g, n, 8); if (n.bang) { const x = n.x * 16 + 3, y = n.y * 16 - 20; pill(g, x - 1, y - 1, 12, 14, INK); pill(g, x, y, 10, 12, PAPER); rect(g, x + 4, y + 2, 2, 5, CORAL); rect(g, x + 4, y + 8, 2, 2, CORAL); } }]);
+  const inTall = (x, y) => at(M, x, y) === ',', person_ = (a, dir, t, foot) => { const s = person(a.look)[dir], f = t > 2 && t < 11 ? 1 + (foot & 1) : 0, x = Math.round(a.x * 16 + a.ox), y = Math.round(a.y * 16 + a.oy); g.fillStyle = 'rgba(20,20,50,.28)'; g.beginPath(); g.ellipse(x + 8, y + 14, 6, 2.4, 0, 0, 7); g.fill(); g.drawImage(s[f], x + PX, y + PY - 5 - (f ? 1 : 0)); if (inTall(a.x, a.y) && t === 0 || inTall(a.x, a.y) && t > 8) g.drawImage(tallArt(th), 0, 8, 16, 8, a.x * 16, a.y * 16 + 8, 16, 8); };
+  for (const n of npcs()) L.push([n.y * 16 + (n.oy || 0) + 13, () => { n.ox ??= 0; n.oy ??= 0; n.t ??= 0; if (n.thing) { const o = thing_(n.thing); g.fillStyle = 'rgba(20,20,50,.24)'; g.beginPath(); g.ellipse(n.x * 16 + 8, n.y * 16 + 14, 9, 3, 0, 0, 7); g.fill(); g.drawImage(o.c, n.x * 16 + o.x, n.y * 16 + o.y); if (o.light) LIGHTS.push([n.x * 16 + 8, n.y * 16 + 4, o.light]); return mark(g, n, -o.y - 4); } if (n.mini) { const c = sprite(n.mini, 'mini'); g.fillStyle = 'rgba(20,20,50,.25)'; g.beginPath(); g.ellipse(n.x * 16 + 8, n.y * 16 + 14, 8, 2.6, 0, 0, 7); g.fill(); if (glows(n.mini)) LIGHTS.push([n.x * 16 + 8, n.y * 16 + 4, 30]); breathe(g, c, n.x * 16 - 5, n.y * 16 - 11, n.x * 9 + n.y); return mark(g, n, 12); } if (n.prop) { rect(g, n.x * 16 + 1, n.y * 16 + 13, 16, 3, 'rgba(20,20,50,.3)'); g.drawImage(jarArt(), n.x * 16 - 4, n.y * 16 - 14); for (let i = 0; i < 3; i++) { const q = tick / 16 + i * 2.1; rect(g, n.x * 16 + 8 + Math.sin(q) * 6, n.y * 16 + 2 + Math.cos(q * 1.3) * 6, 2, 2, ['#eafff4', '#74e0c0', '#c0a8ff'][i]); } return; } if (n.beast) { const big = pic(n.beast, .62); g.fillStyle = 'rgba(116,224,192,.35)'; g.beginPath(); g.ellipse(n.x * 16 + 8, n.y * 16 + 13, 20 + Math.sin(tick / 20) * 3, 6, 0, 0, 7); g.fill(); breathe(g, big, n.x * 16 - 15, n.y * 16 - 28); LIGHTS.push([n.x * 16 + 8, n.y * 16 - 4, 52]); return mark(g, n, 30); } person_(n, n.dir, n.t, n.foot); if (n.look === CAST.Ducks) LIGHTS.push([n.x * 16 + 8, n.y * 16 + 6, 38]); mark(g, n, 13); if (n.bang) { const x = n.x * 16 + 3, y = n.y * 16 - 26; pill(g, x - 1, y - 1, 12, 14, INK); pill(g, x, y, 10, 12, PAPER); rect(g, x + 4, y + 2, 2, 5, CORAL); rect(g, x + 4, y + 8, 2, 2, CORAL); } }]);
   // a beast walking behind its tamer. In a crowd, only the first dozen are drawn alive, to be kind to slow phones.
   let crowd = 0; const walker = (id, x0, y0, dir, moving, low = 12, b) => [y0 + low, () => {
     if (x0 < X - 30 || x0 > X + VW + 20 || y0 < Y - 20 || y0 > Y + H + 30) return; const c = sprite(id, dir === 'up' ? 'miniback' : 'mini'), x = Math.round(x0) - 5, y = Math.round(y0) - 11, tx = Math.round(x0 / 16), ty = Math.round(y0 / 16), live = crowd++ < 12, o = live ? pace_(c, moving, b) : null, put = (x, y) => live ? breathe(g, c, x, y, 1, 1, o) : g.drawImage(c, x, y - (moving && tick >> 2 & 1 ? 1 : 0));
@@ -15123,6 +15232,7 @@ function hint(g, X, Y) {
 }
 
 // ---- title ----
+const SUBTITLE = 'The Stolen Sky';
 let skyC, logoC;
 function drawSky(g) {
   if (!skyC) {
@@ -15133,15 +15243,16 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '3.7'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '3.8'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
-  g.drawImage(logoC, Math.round((W - logoC.width) / 2), 22 + Math.round(Math.sin(tick / 50) * 1.5)); ['kindlit', 'axopip', 'fawnfern'].forEach((id, i) => { const x = 14 + i * 70, y = [98, 101, 97][i]; g.fillStyle = 'rgba(16,40,40,.4)'; g.beginPath(); g.ellipse(x + 36, y + 66, 25, 5, 0, 0, 7); g.fill(); breathe(g, sprite(id), x, y, i * 21); }); for (let x = -112; x < W + 112; x += 16) g.drawImage(tallArt(THEME.meadow), x + 8, 168); textR(g, 'v' + VERSION, W - 4, 4, '#c0b0e8');
+  const sub = Math.round(Math.sin(tick / 50) * 1.5), sw = textW(SUBTITLE) + 18; pill(g, 120 - (sw >> 1), 52 + sub, sw, 13, INK); pill(g, 121 - (sw >> 1), 53 + sub, sw - 2, 11, '#5a2f6a'); textC(g, SUBTITLE, 120, 55 + sub, '#ffe27a', INK);
+  g.drawImage(logoC, Math.round((W - logoC.width) / 2), 12 + Math.round(Math.sin(tick / 50) * 1.5)); ['kindlit', 'axopip', 'fawnfern'].forEach((id, i) => { const x = 14 + i * 70, y = [98, 101, 97][i]; g.fillStyle = 'rgba(16,40,40,.4)'; g.beginPath(); g.ellipse(x + 36, y + 66, 25, 5, 0, 0, 7); g.fill(); breathe(g, sprite(id), x, y, i * 21); }); for (let x = -112; x < W + 112; x += 16) g.drawImage(tallArt(THEME.meadow), x + 8, 168); textR(g, 'v' + VERSION, W - 4, 4, '#c0b0e8');
 }
 async function title() {
-  scene = 'title'; Sound.play('town'); const hint = push({ key(k) { if (k === 'a' || k === 'start') { Sound.fx('ok'); drop(hint); hint.res(); } }, draw(g) { if (tick % 60 < 42) textC(g, 'Tap to start', 120, 72, PAPER, INK); } }); await new Promise(r => hint.res = r);
+  scene = 'title'; Sound.play('town'); const hint = push({ key(k) { if (k === 'a' || k === 'start') { Sound.fx('ok'); drop(hint); hint.res(); } }, draw(g) { if (tick % 60 < 42) textC(g, 'Tap to start', 120, 78, PAPER, INK); } }); await new Promise(r => hint.res = r);
   for (;;) {
-    const s = bestSave(), L = [...(s ? ['Continue', 'New game'] : ['New game']), 'Multiplayer'], i = await choose(L.map((t, j) => ({ t, r: t === 'Continue' ? `${DEX[s.party[0]?.id]?.name || 'Day one'}${s.party[0] ? ' ' + s.party[0].lv : ''}` : '' })), { x: 50, y: 66, w: 140, lh: 15, cancel: false }); 
+    const s = bestSave(), L = [...(s ? ['Continue', 'New game'] : ['New game']), 'Multiplayer'], i = await choose(L.map((t, j) => ({ t, r: t === 'Continue' ? `${DEX[s.party[0]?.id]?.name || 'Day one'}${s.party[0] ? ' ' + s.party[0].lv : ''}` : '' })), { x: 50, y: 70, w: 140, lh: 15, cancel: false }); 
     if (L[i] === 'Multiplayer') { if (await multiTitle()) return; continue; } if (s && i === 0) { S_ = s; await fadeOut(); resume(); await fadeIn(); script(taleEnter); return; }
     if (s && !await ask('Start over? Your old adventure and its beasts will be replaced.', 'Start over', 'Go back')) continue; if (cloud.state === 'wait') { const b = push({ draw(g) { panel(g, 40, 74, 160, 22); textC(g, 'Checking for a saved game...', 120, 82); } }); await Promise.race([cloud.done, wait(8000)]); drop(b); if (!s && bestSave()) continue; }
     S_ = newSave(); if (cloud.save) cloud.save = null; await prologue(); return;
