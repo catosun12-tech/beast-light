@@ -3663,7 +3663,7 @@ const MAPS = {
     },
     houses: [{ x: 4, y: 4, w: 5, h: 4, roof: '#e2503f', chimney: 1, to: ['home', 4, 6] }, { x: 15, y: 3, w: 7, h: 5, roof: '#6a58b0', stone: 1, sign: 'paw', to: ['hall', 5, 8] }, { x: 4, y: 12, w: 5, h: 4, roof: '#2a9a90', chimney: 1, sign: 'bed', to: ['lodge', 5, 7] }],
     warps: [[12, 0, 'meadow', 16, 24, 'up'], [13, 0, 'meadow', 17, 24, 'up']],
-    ends: { southroad: [12, 21] }, gates: [[12, 19, '2.gran'], [13, 19, '2.gran']],
+    ends: { southroad: [12, 21] }, gates: [[12, 19, '2.gran', -1], [13, 19, '2.gran', -1]],
     signs: [[10, 18, 'South road. Closed on account of goat.'], [10, 8, 'Fernhollow. Beasts welcome. Boots off indoors.'], [16, 8, 'Wardens\' Hall. Every partnership starts here.'], [9, 16, 'The Lodge. Warm soup, soft beds, honest prices.']],
   },
   meadow: {
@@ -3689,7 +3689,7 @@ const MAPS = {
     },
     fire: [4, 24], tent: [6, 24], signs: [[2, 25, 'Whisperwood. Stay on the path. The mushrooms are watching.'], [23, 4, 'Thunder Ridge. Grove Crest holders only.']],
     warps: [[0, 26, 'meadow', 33, 9, 'left'], [0, 27, 'meadow', 33, 10, 'left'], [25, 0, 'ridge', 15, 28, 'up'], [26, 0, 'ridge', 16, 28, 'up']],
-    items: [[12, 3, 'gcharm', 2], [18, 28, 'bsalve', 1], [4, 17, 'charm', 3], [28, 21, 'fern', 1], [25, 8, 'treat', 3]], gates: [[25, 2, 'crest2'], [26, 2, 'crest2']],
+    items: [[12, 3, 'gcharm', 2], [18, 28, 'bsalve', 1], [4, 17, 'charm', 3], [28, 21, 'fern', 1], [25, 8, 'treat', 3]], gates: [23, 24, 25, 26, 27].map(x => [x, 2, 'crest2', 1]),
   },
   ridge: {
     name: 'Thunder Ridge', theme: 'ridge', song: 'ridge', bg: 'ridge', wild: [['cobblet', 24, 15, 16], ['smoldig', 21, 15, 17], ['fizzhog', 18, 15, 16], ['duskwing', 9, 15, 18], ['clampet', 8, 15, 17], ['arcstag', 6, 15, 17], ['galecrest', 5, 16, 18], ['glintling', 5, 15, 17], ['kindlit', 4, 13, 13], ['chompling', 14, 15, 17], ['fuzzap', 14, 15, 17], ['toastoad', 7, 15, 17], ['prickadee', 7, 15, 17], ['chestnip', 5, 16, 18]], build() {
@@ -3701,7 +3701,7 @@ const MAPS = {
     },
     houses: [{ x: 17, y: 22, w: 5, h: 4, roof: '#2a9a90', chimney: 1, stone: 1, sign: 'bed', to: ['lodge', 5, 7] }], signs: [[13, 26, 'Lantern Post. Last beds before the summit.'], [14, 4, 'Aurora Summit. Turn back if the sky hums at you.']], fire: [18, 3],
     warps: [[15, 29, 'wood', 25, 1, 'down'], [16, 29, 'wood', 26, 1, 'down'], [16, 0, 'summit', 8, 18, 'up'], [17, 0, 'summit', 9, 18, 'up']],
-    items: [[9, 5, 'gcharm', 2], [30, 24, 'bsalve', 2], [5, 14, 'fern', 1], [31, 9, 'treat', 3], [4, 11, 'tonic', 2]], gates: [[16, 2, 'crest3'], [17, 2, 'crest3']],
+    items: [[9, 5, 'gcharm', 2], [30, 24, 'bsalve', 2], [5, 14, 'fern', 1], [31, 9, 'treat', 3], [4, 11, 'tonic', 2]], gates: [14, 15, 16, 17, 18].map(x => [x, 2, 'crest3', 1]),
   },
   summit: {
     name: 'Aurora Summit', theme: 'summit', song: 'summit', bg: 'summit', wild: [['galecrest', 17, 22, 23], ['umbralynx', 16, 22, 24], ['cragoliath', 15, 23, 25], ['boltusk', 15, 23, 25], ['narwisk', 14, 22, 24], ['hootenant', 13, 22, 24], ['shardrake', 10, 22, 24], ['waddlit', 15, 21, 23], ['nimbuffalo', 7, 23, 25], ['gargrumble', 7, 23, 25]], build() {
@@ -5289,7 +5289,7 @@ const ACTS = (() => {
 // Beast instances, damage maths, battle flow and battle visuals.
 const KEYS = ['hp', 'atk', 'def', 'spd'];
 const expAt = l => Math.floor(.8 * l ** 3);
-const stat = (b, k) => { const i = KEYS.indexOf(k), v = Math.floor((2 * DEX[b.id].base[i] + b.iv[i]) * b.lv / 100); return k === 'hp' ? v + b.lv + 10 : v + 5; };
+const stat = (b, k) => { const i = KEYS.indexOf(k), v = Math.floor((2 * DEX[b.id].base[i] + b.iv[i]) * b.lv / 100), n = k === 'hp' ? v + b.lv + 10 : v + 5; return b.raid ? Math.floor(n * (k === 'hp' ? 3.5 : k === 'atk' ? b.raid : k === 'def' ? 1.15 : 1)) : n; }; // b.raid: this week's raid beast
 function makeBeast(id, lv, iv) {
   const b = { id, lv, exp: expAt(lv), iv: iv || [0, 0, 0, 0].map(() => rnd(0, 14)), moves: [], st: null, stT: 0 }, L = DEX[id].learn;
   const known = Object.keys(L).map(Number).sort((a, z) => a - z).filter(l => l <= lv).flatMap(l => L[l]); b.moves = [...new Set(known)].slice(-4).map(n => ({ n, u: MOVES[n][3] }));
@@ -5362,7 +5362,7 @@ async function shift(f, k, n) {
 }
 async function afflict(f, st, loud) {
   if (f.b.hp <= 0 || !f.foe && cheat('guard')) return; if (f.b.st) { if (loud) await note('Nothing happened!'); return; } if (st === 'burn' && DEX[f.b.id].type.includes('Ember') || st === 'stun' && DEX[f.b.id].type.includes('Volt')) { if (loud) await note('Nothing happened!'); return; }
-  f.b.st = st; f.b.stT = st === 'sleep' ? rnd(2, 4) : 0; if (f.act && st !== 'sleep') { ACTS.on(B); void ACTS.flinch(st === 'burn' ? 'burn' : 'zap', .5, f.act); } await note(`${nm(f)} ${{ burn: 'caught fire', stun: 'is stunned and may freeze up', sleep: 'fell asleep' }[st]}!`);
+  if (f.b.raid && st === 'sleep') { await note(`${nm(f)} is far too proud to fall asleep.`); return; } f.b.st = st; f.b.stT = st === 'sleep' ? rnd(2, 4) : 0; if (f.act && st !== 'sleep') { ACTS.on(B); void ACTS.flinch(st === 'burn' ? 'burn' : 'zap', .5, f.act); } await note(`${nm(f)} ${{ burn: 'caught fire', stun: 'is stunned and may freeze up', sleep: 'fell asleep' }[st]}!`);
 }
 // One beast does one thing. The attack itself is acted out in moves.js; it says when it lands.
 async function act(a, d, m) {
@@ -5451,13 +5451,13 @@ async function evolve(b) {
 }
 
 // ---- taming ----
-async function throwCharm(k) {
+async function throwCharm(k, odds) { // odds: a raid has its own
   S_.bag[k]--; const f = B.foe, b = f.b, hintd = S_.flags.ringHint; const box = !hintd ? await say('Throw it when the closing ring meets the green one!', { keep: true }) : null; S_.flags.ringHint = 1; if (box) drop(box);
   const q = await new Promise(res => { const st = tick; B.ring = { r: 34 }; const l = push({ ring: true, update() { const t = (tick - st) * SPEED; B.ring.r = 6 + Math.abs(28 - (t * .62) % 56); if (t > 420) done(99); }, key(x) { if (x === 'a') done(Math.abs(B.ring.r - 14.5)); }, draw(g) { text(g, 'Wait for it... wait for it...', 13, 137); text(g, 'Tap anywhere to throw!', 13, 150, '#8a6a78'); } }); const done = d => { drop(l); res(d); }; });
   await wait(120); B.ring = null; const time = q < 2.4 ? 1.7 : q < 5 ? 1.25 : .9, word = q < 2.4 ? 'Perfect throw!' : q < 5 ? 'Nice throw!' : 'A bit wobbly...'; const [x, y] = mid(f); spark(x - textW(word) / 2, y - 40, { vy: -.08, life: 70, d: (g, p) => text(g, word, p.x, p.y, q < 5 ? '#ffe04a' : PAPER, INK) });
   Sound.fx('throw'); B.orb = { k, x: 30, y: 100, spin: 0 }; await tween(420, t => { B.orb.x = lerp(30, x, t); B.orb.y = lerp(104, y, t) - Math.sin(t * Math.PI) * 46; B.orb.spin = t * 16; });
   const w = f.act; w.tint = '#ffffff'; Sound.fx('ok'); await tween(320, t => { w.big = Math.max(.05, 1 - t); w.z = 26 * t; w.now = 1; }); w.off = 1; w.big = 1; w.z = 0; w.tint = null; const gy = SPOT.foe[1] - 7; const y0 = B.orb.y; B.orb.spin = 0; await tween(300, t => B.orb.y = lerp(y0, gy, t) - Math.abs(Math.sin(t * 6.3)) * 9 * (1 - t));
-  const chance = clamp((1 - .67 * b.hp / stat(b, 'hp')) * DEX[b.id].rate / 255 * ({ gcharm: 2, lcharm: 3 }[k] || 1) * (b.st ? 1.45 : 1) * (B.calm ? 1.5 : 1) * time, cheat('trust') ? 1 : .02, 1), p = Math.cbrt(chance); let ok = 0;
+  const chance = odds ? cheat('trust') ? 1 : Math.min(1, odds * time) : clamp((1 - .67 * b.hp / stat(b, 'hp')) * DEX[b.id].rate / 255 * ({ gcharm: 2, lcharm: 3 }[k] || 1) * (b.st ? 1.45 : 1) * (B.calm ? 1.5 : 1) * time, cheat('trust') ? 1 : .02, 1), p = Math.cbrt(chance); let ok = 0;
   for (let i = 0; i < 3; i++) { await wait(300); if (Math.random() > p) break; ok++; Sound.fx('shake'); await tween(300, t => B.orb.tilt = Math.sin(t * 6.3) * .55); B.orb.tilt = 0; }
   if (ok === 3) {
     await wait(200); Sound.fx('tame'); for (let i = 0; i < 14; i++) spark(B.orb.x, B.orb.y, { vx: (Math.random() - .5) * 4, vy: -Math.random() * 3.4, g: .12, life: 34, max: 34, d: dot(['#ffffff', GOLD, '#74e0c0'], 2) }); f.box = 0; Sound.play('win'); await say(`${DEX[b.id].name} sniffs your hand, and stays! You've made a friend!`);
@@ -5592,7 +5592,7 @@ const NPCS = {
     { x: 9, y: 4, dir: 'down', beast: 'auroryx', name: 'Auroryx', when: () => !F_().aurora, talk: summitTalk }],
 };
 const GATE_SAY = { starter: 'The gate says NO GOING ALONE. Underneath, in chalk: THIS MEANS YOU. Isolde has a partner for you in the Hall.', crest1: 'The lock is a little golden sun. Warden Bryn has the piece that fits. She\'s by the windmill, being cheerful.', crest2: 'The lock is a silver leaf. Warden Sorrel has the piece that fits. She\'s in the southeast glade. She\'s heard you coming.', crest3: 'The lock is a bolt of lightning. Warden Thane has the piece that fits. He\'s on the eastern shelf. You can hear him from here.' };
-MAPS.town.gates = [[12, 1, 'starter'], [13, 1, 'starter']];
+MAPS.town.gates.push([12, 1, 'starter'], [13, 1, 'starter']);
 
 const give = async (k, n) => { S_.bag[k] = (S_.bag[k] || 0) + n; Sound.fx('item'); await say(`You got ${n > 1 ? n + ' ' : 'a '}${ITEMS[k].n}${n > 1 ? 's' : ''}!`); };
 const healAll = async () => { S_.party.forEach(mend); Sound.fx('heal'); };
@@ -6592,7 +6592,7 @@ lock hollow deepgal | wall | The north wall's bricked up. You put your ear on it
 lock hollow saltroad | letter | The west tunnel goes to the sea. You can smell it from here. Not yet, though.
 # wormlit | deepgal end | 32 | from:worm | The little light shuffles all the way to the front of its own stage, and bows. | It hums half a tune, and then it stops, and it looks at you. / It wants you to do the other half. / But not yet! It's been practicing for three hundred years. First it's going to show you EVERYTHING. | It climbs up your sleeve, sits down on your shoulder, and starts the next verse. You were right to stay. It's even better.
 `);
-GATE_SAY['2.gran'] = ['Duchess the goat is lying across the south gate. She only gets up for one person in the whole world. Better fetch Gran.'];
+Object.defineProperty(GATE_SAY, '2.gran', { get: () => F_().aurora ? ['Duchess the goat is lying across the south gate. She only gets up for one person in the whole world. Better fetch Gran.'] : ['The south gate is bolted. There\'s a note on it, in Gran\'s writing.', 'NOT TILL THE LIGHTS ARE BACK. AND NOT WITHOUT SUPPER.'] });
 </script>
 <script>
 // The third light: a lighthouse that got tired of waiting.
@@ -13975,7 +13975,7 @@ after: I found the hat on a fence. You put it on, and you just start SHOUTING.
 ~ I've got my badge on. I'm on guard. I'm guarding GRAN. / She says that she's guarding ME.
 `);
 // Nobody can go up there on their own while it is all white.
-MAPS.ridge.gates.push([16, 1, 'white'], [17, 1, 'white']); GATE_SAY.white = ['It\'s all white, past here. You can\'t see your own hand. You can\'t remember which one\'s your left.', 'Not on your own. Not yet.'];
+MAPS.ridge.gates.push(...[14, 15, 16, 17, 18].map(x => [x, 1, 'white'])); GATE_SAY.white = ['It\'s all white, past here. You can\'t see your own hand. You can\'t remember which one\'s your left.', 'Not on your own. Not yet.'];
 </script>
 <script>
 // The last part: a white mountain, a rope with everybody on it, and somebody at the top who has forgotten one thing.
@@ -14693,7 +14693,7 @@ NET.hear.pick = (p, d) => { const F = refs[d.id]; if (!F?.on) return; if (d.n < 
 function referee(F, L) {
   const ev = [], duel_ = F.kind === 'duel', act = s => s.team[s.i], key_ = f => f === F.boss ? 9 : F.seats.findIndex(s => s.team?.includes(f)), name = f => f === F.boss ? (F.foeName ? F.foeName + "'s " : '') + DEX[f.b.id].name : `${F.seats[key_(f)].name}'s ${DEX[f.b.id].name}`, max = f => f === F.boss ? F.bossMax : stat(f.b, 'hp');
   const say_ = (s, o = {}) => ev.push({ s, ...o }), hp = (f, v) => { f.b.hp = clamp(Math.round(v), 0, max(f)); return [key_(f), f.b.hp]; }, R = Math.random;
-  const afflict_ = (d, st) => { if (d.b.st || d.b.hp <= 0) return; if (d === F.boss && st === 'sleep' && R() < .5) return say_(`${name(d)} shrugs it off.`); d.b.st = st; d.b.stT = st === 'sleep' ? 2 : 0; say_(`${name(d)} ${{ burn: 'is burned!', stun: 'is stunned!', sleep: 'falls asleep!' }[st]}`, { st: [key_(d), st] }); };
+  const afflict_ = (d, st) => { if (d.b.st || d.b.hp <= 0) return; if (d === F.boss && st === 'sleep' && (d.b.raid || R() < .5)) return say_(`${name(d)} shrugs it off.`); d.b.st = st; d.b.stT = st === 'sleep' ? 2 : 0; say_(`${name(d)} ${{ burn: 'is burned!', stun: 'is stunned!', sleep: 'falls asleep!' }[st]}`, { st: [key_(d), st] }); };
   const shift_2 = (d, k, n) => { d.mod[k] = clamp(d.mod[k] + n, -3, 3); say_(`${name(d)}'s ${{ atk: 'attack', def: 'defense', spd: 'speed' }[k]} ${n > 0 ? 'rises!' : 'falls!'}`); };
   const go = (a, d, m) => {
     if (a.b.hp <= 0 || d.b.hp <= 0) return; if (a.b.st === 'sleep') { if (--a.b.stT > 0) return say_(`${name(a)} is fast asleep.`); a.b.st = null; say_(`${name(a)} woke up!`, { st: [key_(a), null] }); } if (a.b.st === 'stun' && R() < .25) return say_(`${name(a)} is stunned and can't move!`);
@@ -14891,18 +14891,19 @@ function quietStep() { if (!(S_.quiet > 0) || M.room) return; if (--S_.quiet ===
 // ---- the admin: one code that opens everything, and that can send people out of a room ----
 // The code itself is not in here. It opens a locked key; orders signed with that key are the only ones that friends' games obey.
 const ADMIN = (() => {
-  const PUB = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEsoYZwLd8yD7UF43zEdIamHuozBWpX1c4n/MKdmH71E95h/ptrOS7xnO9OJLqGh5DSCt/26Bl6N5QsXPWhIjjw==', SALT = '/7u9IKP4k2edmFWA+qDk5A==', IV = 'UvzPKXJljnSrRwZ4', BOX = 'kpFWzllJVfULjTcvb94wKp15pQOPn0lDj/lA1BcjB+NDUUjkFNFOJ1SUadKN2bbKXhHfyo7fu/uy0ebMhB/C1Ucg+qQ0FzYBkQOFKFYhdj0Uovl9qETCWOuE7O/o0gMZXIBJWDJ6rCFmaKreRUtHa1Srp2KcCha537tTe3OubGHysHHr02fQgW8Mcz/DUte07eJFc63XQOEs9g==', enc = new TextEncoder(), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), to = b => btoa(String.fromCharCode(...new Uint8Array(b))), EC = { name: 'ECDSA', namedCurve: 'P-256' }, HOW = { name: 'ECDSA', hash: 'SHA-256' }; let key = null, pub = null;
+  const PUB = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAERGF+WBhLWqKKDwb2KJCOrer7SDwOpvRnvZso/pUw9Tg9VqO8AECroSUPBQTlj9mFLy3VpVnmlnKHAbFsIHpVaw==', OLD = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEsoYZwLd8yD7UF43zEdIamHuozBWpX1c4n/MKdmH71E95h/ptrOS7xnO9OJLqGh5DSCt/26Bl6N5QsXPWhIjjw==', SALT = 'ZnVKuROLbtTumWuvz6EU0Q==', IV = 'C2zdBCKbMjZ8/KBX', BOX = 'LVFnznYnOwxtMyy3EgVap8TM1mq+nnIz9gy2sH/TRQANgGVu0Gvrpz+/ICib8G//6aTx5McxR5Gw1DXL5R0v8ZR7VFXaWSVdceC0205NUz4qziLzGrRMKoTvFfEXN7cyHSX8e6NSw+VMAlfwkujTShvCEgzcFcnMEU7U2ePJ/e8qrvQAjIj/Wy4OImTRTVyJe3IJWuUrq08AuQ==', enc = new TextEncoder(), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), to = b => btoa(String.fromCharCode(...new Uint8Array(b))), EC = { name: 'ECDSA', namedCurve: 'P-256' }, HOW = { name: 'ECDSA', hash: 'SHA-256' }; let key = null, pub = null;
   const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }, load = k => { try { return localStorage.getItem(k); } catch { return null; } };
-  const A = { get on() { return !!key; }, LEN: 9 };
-  A.enter = async code => { try { const raw = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']), w = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un(SALT), iterations: 600000 }, raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); key = await crypto.subtle.importKey('pkcs8', await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(IV) }, w, un(BOX)), EC, false, ['sign']); store('tamewild.admin', code); return true; } catch { return false; } };
+  const A = { get on() { return !!key; }, LEN: 10 };
+  A.enter = async code => { try { const raw = await crypto.subtle.importKey('raw', enc.encode(code = String(code).toUpperCase()), 'PBKDF2', false, ['deriveKey']), w = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un(SALT), iterations: 600000 }, raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); key = await crypto.subtle.importKey('pkcs8', await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(IV) }, w, un(BOX)), EC, false, ['sign']); store('tamewild.admin', code); store('tamewild.unadmin', null); return true; } catch { return false; } };
   A.quit = () => { key = null; store('tamewild.admin', null); };
   A.sign = async o => { const s = JSON.stringify(o); return { o: s, s: to(await crypto.subtle.sign(HOW, key, enc.encode(s))) }; };
-  A.read = async d => { try { if (typeof d?.o !== 'string' || typeof d.s !== 'string' || d.o.length > 600) return null; pub ||= await crypto.subtle.importKey('spki', un(PUB), EC, false, ['verify']); return await crypto.subtle.verify(HOW, pub, un(d.s), enc.encode(d.o)) ? JSON.parse(d.o) : null; } catch { return null; } };
+  A.read = async (d, was) => { try { if (typeof d?.o !== 'string' || typeof d.s !== 'string' || d.o.length > 600) return null; pub ||= await crypto.subtle.importKey('spki', un(PUB), EC, false, ['verify']); return await crypto.subtle.verify(HOW, was || pub, un(d.s), enc.encode(d.o)) ? JSON.parse(d.o) : null; } catch { return null; } };
   // Every device has a number of its own, so that a ban still holds after leaving and coming back.
   A.dev = load('tamewild.dev') || ''; if (!/^[a-z0-9]{16}$/.test(A.dev)) { A.dev = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); store('tamewild.dev', A.dev); }
   A.bans = new Map(); A.keep = (o, d) => { const was = A.bans.get(o.dev); if (was && was.o.t >= o.t) return; A.bans.delete(o.dev); A.bans.set(o.dev, { o, d }); if (A.bans.size > 200) A.bans.delete(A.bans.keys().next().value); store('tamewild.bans', JSON.stringify([...A.bans.values()].map(b => b.d))); };
   A.banned = dev => A.bans.get(dev)?.o.do === 'ban';
-  A.ready = (async () => { const c = load('tamewild.admin'); if (c) await A.enter(c); let L = []; try { L = JSON.parse(load('tamewild.bans')) || []; } catch {} for (const d of Array.isArray(L) ? L.slice(-200) : []) { const o = await A.read(d); if (o?.dev) A.keep(o, d); } })();
+  A.ready = (async () => { const c = load('tamewild.admin'); if (c && !await A.enter(c)) { store('tamewild.admin', null); store('tamewild.unadmin', '1'); } /* the code was changed: whoever used the last one is a normal player again */ let L = [], was = null; try { L = JSON.parse(load('tamewild.bans')) || []; } catch {} for (const d of Array.isArray(L) ? L.slice(-200) : []) { const o = await A.read(d) || await A.read(d, was ||= await crypto.subtle.importKey('spki', un(OLD), EC, false, ['verify'])); /* bans from before the change still hold */ if (o?.dev) A.keep(o, d); } })();
+  A.sweep = async s => { await A.ready; if (s && !key && s.admin && load('tamewild.unadmin')) { s.cheat = {}; store('tamewild.unadmin', null); } };
   return A;
 })();
 
@@ -15148,6 +15149,65 @@ async function playerCard(c, rank, done, look) {
   } }); }); done();
 }
 const tamerFace = c => person(lookFor({ look: c.a, coat: c.c })).down[0];
+</script><script>
+// ---- the weekly raid: one mighty legend for everybody, a new one each Monday, and a single throw to win it over ----
+const RAID = (() => {
+  const WEEK = 6048e5, now = () => Math.floor((Date.now() - 3456e5) / WEEK); // weeks begin on Monday, midnight UTC
+  // Everybody works out the same order: every third week an ultimate, and nobody twice before all have had their turn.
+  const deal = (L, seed) => { const a = [...L]; let s = seed * 7919 + 13; for (let i = a.length - 1; i > 0; i--) { s = (s * 1103515245 + 12345) % 2147483648; const j = Math.floor(s / 2147483648 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const tops = f => Object.keys(DEX).filter(k => DEX[k][f] && !DEX[k].evo && (f === 'ultimate' || !DEX[k].ultimate)), nth = (f, n) => { const L = tops(f); return deal(L, Math.floor(n / L.length) + (f === 'legend' ? 0 : 500))[n % L.length]; };
+  const A = { now, of: w => w % 3 === 2 ? nth('ultimate', Math.floor(w / 3)) : nth('legend', w - Math.floor(w / 3)), left: () => (now() + 1) * WEEK + 3456e5 - Date.now() };
+  // What has been done this week belongs to this device, so a second save is not a second chance.
+  let mem = null; A.mine = () => { if (!mem) try { mem = JSON.parse(localStorage.getItem('tamewild.raid')); } catch {} return mem?.w === now() ? mem : mem = { w: now(), falls: 0, end: '' }; };
+  A.keep = o => { Object.assign(A.mine(), o); try { localStorage.setItem('tamewild.raid', JSON.stringify(mem)); } catch {} };
+  A.best = () => Math.max(1, ...S_.party.map(b => b.lv)); A.level = () => clamp(A.best() + 12, 30, 100);
+  A.boss = (id, lv) => { const b = makeBeast(id, lv, [15, 15, 15, 15]); b.raid = 1.2 * (1 + Math.max(0, A.best() + 12 - lv) * .02); b.hp = stat(b, 'hp'); return b; }; // stat() makes a raid beast stronger: see battle.js
+  A.odds = id => DEX[id].ultimate ? .12 : .2;
+  return A;
+})();
+const raidOver = () => RAID.mine().end, raidClock = () => { const m = Math.max(0, Math.floor(RAID.left() / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24; return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`; };
+
+async function raidPage() {
+  let at = 0; for (;;) {
+    const id = RAID.of(RAID.now()), d = DEX[id], over = raidOver(), weak = Object.keys(TYPES).filter(t => matchup(t, d.type) > 1), pals = NET.on ? friends().filter(p => p.lead && !p.busy && (!isPublic() || hereWith(p))).slice(0, 3) : [];
+    const back = push({ full: true, draw(g) {
+      page(g, 'Weekly raid', 'Back'); taps.push([190, 0, 50, 17, () => key('b')]); panel(g, 3, 21, 104, 100, '#2c1a48'); for (let i = 0; i < 26; i++) if ((tick + i * 23) % 100 < 80) rect(g, 8 + hash(i, 1, 9) * 94, 26 + hash(i, 2, 9) * 88, 1, 1, i % 3 ? '#8a94d8' : '#ffe27a'); g.fillStyle = 'rgba(160,128,240,.35)'; g.beginPath(); g.ellipse(55, 106, 38, 9, 0, 0, 7); g.fill(); breathe(g, sprite(id), 19, 36);
+text(g, d.ultimate ? 'Ultimate' : 'Legendary', 10, 27, d.ultimate ? '#f0a0e0' : GOLD); text(g, d.name, 113, 23, GOLD, '#0f5450'); textR(g, `Lv ${RAID.level()}`, 235, 23, PAPER, '#0f5450'); typeChips(g, id, 113, 33); text(g, weak.length ? 'Weak to' : 'No weak spots', 113, 48, PAPER, '#0f5450'); let x = 156, y = 46; for (const t of weak.slice(0, 5)) { const w = textW(t) + 9; if (x + w > 239) { x = 113; y += 12; } x += chip(g, t, x, y, TYPES[t]); }
+      panel(g, 3, 124, 234, 49); wrap(over === 'got' ? `${d.name} is yours! You did it. Come back for the next one.` : over ? `You had your one throw at ${d.name}. Somebody new is on the way.` : 'Very strong! Beat it, and you get one throw to win it over. Only one, all week.', 214).slice(0, 2).forEach((r, i) => text(g, r, 13, 131 + i * 11)); text(g, `Next raid in ${raidClock()}`, 13, 157, TEAL); if (!over && RAID.mine().falls) textR(g, `Tries so far: ${RAID.mine().falls}`, 228, 157, '#8a6a78');
+    } });
+    const L = [...(over ? [] : ['Fight alone']), ...(pals.length ? [`Fight with ${pals.length === 1 ? clip_(pals[0].name, 50) : pals.length + ' friends'}`] : []), 'My team', 'Back'], i = await choose(L, { x: 110, y: 113 - L.length * (L.length > 3 ? 11 : 13), w: 127, lh: L.length > 3 ? 11 : 13, at: Math.min(at, L.length - 1) }); drop(back); if (i < 0 || L[i] === 'Back') return; at = i;
+    if (L[i] === 'My team') { await teamMenu(); continue; } if (L[i] === 'Fight alone') { if (!await ask(`${d.name} is much stronger than anything out there. Is your team ready?`, 'Fight!', 'Not yet')) continue; await raidFight(id, RAID.level()); return; }
+    await raidTogether(id, pals); return;
+  }
+}
+// Your team is fresh for the raid, and afterwards it is just as it was: nothing is lost by trying.
+async function raidFight(id, lv, o = {}) {
+  raidLeft = 1; const w = RAID.now(), was = S_.party.map(b => [b, b.hp, b.st, b.stT, b.moves.map(m => [m, m.u])]); S_.party.forEach(mend); const own = !raidOver(); let r = 'lose';
+  try { r = await battle({ foes: [RAID.boss(id, lv)], boss: true, bg: DEX[id].bg || 'summit', rise: DEX[id].rise || 'steps down out of the sky, and the ground shakes!', keep: 'It\'s far too strong for that! Beat it first.', ...o }); } finally { for (const [b, hp, st, stT, ms] of was) { b.hp = clamp(hp, 0, stat(b, 'hp')); b.st = st; b.stT = stT; ms.forEach(([m, u]) => m.u = u); } }
+  if (r === 'win' && own) { S_.coins += 1500; await raidThrow(id, w); } else if (r === 'win') { S_.coins += 500; }
+  else if (own && r === 'lose' && w === RAID.now()) RAID.keep({ falls: RAID.mine().falls + 1 });
+  await backToWorld(); if (r === 'win' && !own) await say('You helped to win the raid! You earned 500 coins.'); if (r === 'lose') await say(['You all limp home. Nothing\'s broken but your pride.', `${DEX[id].name} is here until the raid ends. You can try again whenever you like.`]); syncPos(); if (F_().starter) saveGame();
+}
+// The one throw. It is written down before the Charm leaves your hand.
+async function raidThrow(id, w) {
+  const lv = clamp(RAID.best(), 5, 100), b = rollShiny(makeBeast(id, lv, [13, 13, 13, 13])); B = { bg: DEX[id].bg || 'summit', boss: true, team: [b], fx: [], shake: 0, dark: 0, flash: 0, last: 0, calm: false, met: new Set(), grow: new Set(), foe: fighter(b, true), me: fighter(null, false) }; B.me.person = { look: LOOK.you, x: 0 }; scene = 'battle'; S_.seen[id] ||= 1; Sound.play('last'); await fadeIn(400);
+  await say([`${DEX[id].name} is worn out. It looks at you, and it waits.`, 'You get one throw. Just one. Make it count!']); const pct = k => Math.round(Math.min(1, RAID.odds(id) * k * 1.7) * 100), L = [['charm', 1, 'Raid Charm'], ...[['gcharm', 1.5], ['lcharm', 2]].filter(([k]) => S_.bag[k] > 0).map(([k, m]) => [k, m, ITEMS[k].n])];
+  const i = await choose(L.map(([k, m, n]) => ({ t: n, r: k === 'charm' ? 'free' : 'x' + S_.bag[k], icon: itemArt(k) })), { x: 90, y: 126 - L.length * 15 - 3, w: 146, lh: 15, cancel: false, at: L.length - 1, frame: (g, s) => { wrap(`Up to ${pct(L[s][1])}% with a perfect throw. The better your timing, the better your chance.`, 212).forEach((r, q) => text(g, r, 13, 137 + q * 11)); } }), [k, m] = L[i];
+  const note_ = end => { if (w === RAID.now()) RAID.keep({ end }); }; note_('missed'); if (k === 'charm') S_.bag.charm = (S_.bag.charm || 0) + 1; const got = await throwCharm(k, RAID.odds(id) * m); if (got) note_('got'); saveGame();
+  if (!got) { void ACTS.cry(B.foe.act); await say([`${DEX[id].name} bows its head to you. Then it's gone.`, 'That was your one chance this week. A new raid starts on Monday.']); } await fadeOut('black'); B = null; scene = 'world';
+}
+
+// ---- side by side ----
+async function raidTogether(id, pals) {
+  if (GROUP) return; const g = { id: NET.id.slice(0, 6) + Date.now().toString(36), k: 'raid', host: NET.id, who: [...pals.map(p => p.id), NET.id], n: {} }, lv = RAID.level(); GROUP = g; for (const p of pals) NET.sure(p.id, 'raid', { id: g.id, who: g.who, w: RAID.now(), lv }); try { await raidFight(id, lv); } finally { endGroup(); }
+}
+NET.hear.raid = (p, d) => {
+  const id = String(d.id).slice(0, 24), no = () => NET.on && NET.sure(p.id, 'through', { id }); if (GROUP || busyNow() || !S_?.party?.length || !F_().starter || d.w !== RAID.now() || !Array.isArray(d.who) || isPublic() && !hereWith(p)) return void no();
+  later(async () => { Sound.fx('alert'); const boss = RAID.of(d.w), at = Date.now(); if (!await ask(`${p.name} is fighting the raid: ${DEX[boss].name}! Join in?`, 'Join!', 'No thanks') || GROUP || !NET.peers.has(p.id) || Date.now() - at > 55000) return void no(); GROUP = { id, k: 'raid', host: p.id, who: d.who.slice(0, 4).map(String), n: {} }; try { await raidFight(boss, num(d.lv, 30, 100)); } finally { endGroup(); } });
+};
+// Once a week, a word about who has come.
+let raidTold = 0, raidLeft = 0; // raidLeft: a raid has just been fought, so the menu folds away
+ function raidNews() { const w = RAID.now(); if (raidTold === w || !F_().starter || scene !== 'world' || busy || UI.length) return; raidTold = w; if (RAID.mine().told) return; RAID.keep({ told: 1 }); tell(`New raid: ${DEX[RAID.of(w)].name}! See Menu.`); }
 </script>
 <script>
 // The walking-about part, title screen, saving, input and the main loop.
@@ -15171,7 +15231,9 @@ const gateAt = (x, y) => (M.gates || []).find(g => g[0] === x && g[1] === y && !
 const opened = k => k === 'white' ? !(F_().lightsTaken && bk() > 20 && bk() < LAST) : k.includes('.') ? done(k) : F_()[k]; // a crest, or a moment in one of the books
 const houseAt = (x, y) => (M.houses || []).find(h => h.door[0] === x && h.door[1] === y), doorAt = (x, y) => { const h = houseAt(x, y); return h?.to && (!h.need || done(h.need) || cheat('gates')) ? h : undefined; };
 const itemAt = (x, y) => (M.items || []).find(i => i[0] === x && i[1] === y && !F_()[`item_${S_.map}_${x}_${y}`]);
-const solid = (x, y) => x < 0 || y < 0 || x >= M.w || y >= M.h || (!doorAt(x, y) && SOLID.includes(at(M, x, y))) || !!npcAt(x, y) || !!gateAt(x, y);
+const solid = (x, y) => x < 0 || y < 0 || x >= M.w || y >= M.h || (!doorAt(x, y) && SOLID.includes(at(M, x, y))) || !!npcAt(x, y) || shutAt(x, y);
+// A gate goes right across the road. Somebody who is already behind one can still get back out.
+function shutAt(x, y) { const g = gateAt(x, y); return !!g && !(g[3] && YOU.x === x && (y - YOU.y) * g[3] > 0); }
 // An old save may have stopped where a house stands now: step to the nearest open ground.
 function footing(m, x, y) { const ok = (a, b) => a >= 0 && b >= 0 && a < m.w && b < m.h && !SOLID.includes(m.a[b][a]); if (m.room || ok(x, y)) return [x, y]; for (let r = 1; r < 9; r++) for (let j = r; j >= -r; j--) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && ok(x + i, y + j)) return [x + i, y + j]; return [x, y]; }
 function place(map, x, y, dir) {
@@ -15186,7 +15248,7 @@ async function blackout() { cutS = null; S_.coins = Math.floor(S_.coins * .9); S
 // ---- walking ----
 function worldUpdate() {
   if (scene !== 'world' || !M) return; ambient(); if (banner > 0) banner--;
-  const free = !busy && !UI.length && fade === 0; if (free) { S_.time += 1 / 60; autoSave(); } if (free && turned) { const next = turned; turned = 0; return void script(typeof next === 'function' ? next : taleEnter); }
+  const free = !busy && !UI.length && fade === 0; if (free) { S_.time += 1 / 60; autoSave(); raidNews(); } if (free && turned) { const next = turned; turned = 0; return void script(typeof next === 'function' ? next : taleEnter); }
   if (free && tick % 50 === 0) for (const n of npcs()) if (n.roam && Math.random() < .4) { const d = pick(['up', 'down', 'left', 'right']), [a, b] = DIR[d]; n.dir = d; if (at(M, n.x + a, n.y + b) === '.' && !solid(n.x + a, n.y + b) && !(YOU.x === n.x + a && YOU.y === n.y + b) && !beastBehind(n.x + a, n.y + b) && Math.abs(n.x + a - (n.hx ??= n.x)) < 4 && Math.abs(n.y + b - (n.hy ??= n.y)) < 3) step(n, d); }
   if (!free) tapped = null; if (!YOU.moving && free) tryWalk();
   if (YOU.moving) {
@@ -15239,8 +15301,8 @@ async function interact() {
 async function mainMenu() {
   let i = 0; for (;;) {
     const info = push({ draw(g) { panel(g, 4, 4, 136, 122); text(g, `${S_.coins} coins`, 13, 11); textR(g, `${Math.floor(S_.time / 3600)}:${String(Math.floor(S_.time / 60) % 60).padStart(2, '0')}`, 131, 11, '#8a6a78'); const have = Array.from({ length: 16 }, (_, i) => i + 1).filter(n => F_()['crest' + n]); if (crests() < 4) [1, 2, 3].forEach(n => { if (F_()['crest' + n]) crestArt(g, 26 + (n - 1) * 22, 31, n); else { rect(g, 21 + (n - 1) * 22, 29, 10, 3, '#e3c892'); rect(g, 24 + (n - 1) * 22, 26, 3, 9, '#e3c892'); } }); else have.forEach((n, i) => crestArt(g, 17 + i % 8 * 14, 27 + (i >> 3) * 9, n, .5)); const t = F_().aurora && book()?.title, y = crests() > 8 ? 44 : crests() < 4 ? 43 : 36; if (t) text(g, t, 13, y, CORAL); wrap(goal(), 118).slice(0, 7).forEach((r, j) => text(g, r, 13, y + (t ? 12 : 2) + j * 10, TEAL)); } });
-    const L = ['Team', 'Bag', 'Fieldbook', 'My character', 'Leaderboard', ...(S_.room ? ['Friends'] : []), 'Journal', 'Save', 'Options', ...(ADMIN.on ? ['Admin tools'] : NET.on || S_.room ? [] : ['Cheat codes']), ...(cheat('ends') && !S_.room ? ['Chapters'] : []), 'Main menu', 'Close']; i = await choose(L, { x: 144, y: 4, w: 92, rows: 10, lh: L.length > 9 ? 14 : 15, at: i }); drop(info);
-    if (i < 0 || L[i] === 'Close') return; if (L[i] === 'My character') { await characterPage(); continue; } if (L[i] === 'Leaderboard') { await boardPage(); continue; } if (L[i] === 'Chapters') { await chaptersPage(); if (turned) return; continue; } if (L[i] === 'Admin tools') { await adminTools(); if (turned) return; continue; } if (L[i] === 'Cheat codes') { await cheatPage(); if (turned) return; continue; } if (L[i] === 'Main menu') { if (await ask(F_().starter ? 'Save, and go to the main menu?' : 'Go to the main menu? The game only saves once you have a partner.', 'Main menu', 'Stay')) return toTitle(); continue; } if (L[i] === 'Friends') { await togetherMenu(); if (closeMenu) { closeMenu = 0; return; } continue; } if (i === 0) { if (S_.party.length) await teamMenu(); else await say('There\'s nobody walking with you yet. Isolde can fix that. She\'s in the Hall.'); } if (i === 1) await bagMenu(false); if (i === 2) await fieldbook(); if (L[i] === 'Journal') await journal(); if (L[i] === 'Save') await saveAsk(); if (L[i] === 'Options') await optionsPage();
+    const L = ['Team', 'Bag', 'Fieldbook', ...(F_().starter ? ['Weekly raid'] : []), 'My character', 'Leaderboard', ...(S_.room ? ['Friends'] : []), 'Journal', 'Save', 'Options', ...(ADMIN.on ? ['Admin tools'] : NET.on || S_.room ? [] : ['Cheat codes']), ...(cheat('ends') && !S_.room ? ['Chapters'] : []), 'Main menu', 'Close']; i = await choose(L, { x: 144, y: 4, w: 92, rows: 10, lh: L.length > 9 ? 14 : 15, at: i }); drop(info);
+    if (i < 0 || L[i] === 'Close') return; if (L[i] === 'Weekly raid') { raidLeft = 0; await raidPage(); if (raidLeft) { raidLeft = 0; return; } continue; } if (L[i] === 'My character') { await characterPage(); continue; } if (L[i] === 'Leaderboard') { await boardPage(); continue; } if (L[i] === 'Chapters') { await chaptersPage(); if (turned) return; continue; } if (L[i] === 'Admin tools') { await adminTools(); if (turned) return; continue; } if (L[i] === 'Cheat codes') { await cheatPage(); if (turned) return; continue; } if (L[i] === 'Main menu') { if (await ask(F_().starter ? 'Save, and go to the main menu?' : 'Go to the main menu? The game only saves once you have a partner.', 'Main menu', 'Stay')) return toTitle(); continue; } if (L[i] === 'Friends') { await togetherMenu(); if (closeMenu) { closeMenu = 0; return; } continue; } if (i === 0) { if (S_.party.length) await teamMenu(); else await say('There\'s nobody walking with you yet. Isolde can fix that. She\'s in the Hall.'); } if (i === 1) await bagMenu(false); if (i === 2) await fieldbook(); if (L[i] === 'Journal') await journal(); if (L[i] === 'Save') await saveAsk(); if (L[i] === 'Options') await optionsPage();
   }
 }
 async function teamMenu() {
@@ -15344,7 +15406,7 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '4.0'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '4.2'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
   const sub = Math.round(Math.sin(tick / 50) * 1.5), sw = textW(SUBTITLE) + 18; pill(g, 120 - (sw >> 1), 52 + sub, sw, 13, INK); pill(g, 121 - (sw >> 1), 53 + sub, sw - 2, 11, '#5a2f6a'); textC(g, SUBTITLE, 120, 55 + sub, '#ffe27a', INK);
@@ -15359,7 +15421,7 @@ async function title() {
     S_ = newSave(); if (cloud.save) cloud.save = null; await prologue(); return;
   }
 }
-function resume() { place(S_.map, S_.x, S_.y, S_.dir); }
+function resume() { place(S_.map, S_.x, S_.y, S_.dir); void ADMIN.sweep(S_); }
 
 // ---- saving, in this browser ----
 const cloud = { state: 'off', ref: null, save: null, hold: false, writing: false, next: null, done: null }; let local = null;
