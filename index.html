@@ -15226,19 +15226,29 @@ let raidTold = 0, raidLeft = 0; // raidLeft: a raid has just been fought, so the
 </script><script>
 // ---- riding: hop on the beast that leads your team, and go a good deal faster ----
 const RIDE_LV = 10, mayRide = () => !!M && !M.room && !M.noFollow && S_.party[0]?.hp > 0 && S_.party[0].lv >= RIDE_LV, riding = () => !!S_?.ride && mayRide();
-const rideC = {}, rideArt = k => rideC[k] ||= pic(k, .5), seatC = {};
-// Where a back is: the first thing you'd sit on, coming down from above, a little behind the middle.
-function seatOn(k) {
-  if (seatC[k]) return seatC[k]; const c = rideArt(k), w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, top = x => { for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3] > 120) return y; return h; };
-  let at = Math.round(w * .56), best = -1; for (let x = Math.round(w * .46); x <= Math.round(w * .68); x++) { const y = Math.max(top(x - 1), top(x), top(x + 1)); if (y < h * .8 && y > best) { best = y; at = x; } } return seatC[k] = { x: at, y: clamp(best, 8, 25) };
+const RIDE_K = .38, rideC = {}, seatC = {}, rideArt = (k, back) => rideC[k + (back ? '|b' : '')] ||= back ? Object.assign(sculpt(partsOf(k), { size: 72, scale: RIDE_K, back: true, flip: false }), { who: k, k: RIDE_K, back: true }) : pic(k, RIDE_K);
+const UPRIGHT = ['biped', 'ghost', 'plant', 'thing', 'fly', 'float', 'jelly', 'octo']; // these carry you piggyback, holding on behind their shoulders
+// Where you sit, found from the shape of the beast: the dip in its back, or, on two legs, the slope behind its shoulders.
+function seatOn(k, back) {
+  const id = k + (back ? '|b' : ''); if (seatC[id]) return seatC[id]; const c = rideArt(k, back), w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, on = (x, y) => d[(y * w + x) * 4 + 3] > 120, top = x => { for (let y = 0; y < h; y++) if (on(x, y) && on(x, y + 1) && on(x, y + 2)) return y; return h; };
+  const q = LIVE.make(k, { s: RIDE_K, s1: RIDE_K, back: !!back }), pig = !back && UPRIGHT.includes(q.r.plan), foot = LIVE.at(q, 'body')[1]; let L = 0, R = w - 1; const some = x => { for (let y = 0; y < h; y++) if (on(x, y)) return true; return false; }; while (L < R && !some(L)) L++; while (R > L && !some(R)) R--;
+  const at = u => Math.round(lerp(L, R, u)), low = x => Math.max(top(x - 1), top(x), top(x + 1)); let x = at(back ? .5 : pig ? .66 : .58), y = back ? low(x) : -1; if (!back) for (let i = at(pig ? .58 : .5); i <= at(pig ? .74 : .68); i++) { const v = low(i); if (v < h * .78 && v > y) { y = v; x = i; } }
+  if (!back && q.r.plan === 'fly') { const [bx, by] = LIVE.at(q, 'body'); x = Math.round(36 * RIDE_K + bx) + 5; y = Math.round(66.5 * RIDE_K + by) - 5; } // wings go up and down, so sit by the body
+  return seatC[id] = { x, y: clamp(y, back ? 9 : 7, pig ? 17 : 21), pig, foot };
 }
-// One rider and one beast, at a place in the world. The rider's legs are behind the beast's side.
+// One rider and one beast, at a place in the world.
 function drawRider(g, k, l, x0, y0, dir, moving, step, st) {
-  const c = rideArt(k), s = seatOn(k), flip = dir === 'right', x = Math.round(x0) - 10, y = Math.round(y0) - 20, bob = moving ? Math.round(Math.abs(Math.sin(tick * .3)) * 2) : 0, p = person(l)[dir][0], sx = flip ? c.width - s.x : dir === 'up' || dir === 'down' ? c.width >> 1 : s.x;
-  g.fillStyle = 'rgba(20,20,50,.28)'; g.beginPath(); g.ellipse(x0 + 8, y0 + 14, 12, 3.4, 0, 0, 7); g.fill();
-  const beast = () => { const o = pace_(c, moving, { st }); if (flip) { g.save(); g.translate(x + c.width, y); g.scale(-1, 1); breathe(g, c, 0, 0, 1, 1, o); g.restore(); } else breathe(g, c, x, y, 1, 1, o); };
-  beast(); g.drawImage(p, 0, 0, p.width, p.height - 5, x + sx - (p.width >> 1), y + s.y - p.height + 9 - bob, p.width, p.height - 5); const n = glows(plainId(k)); if (n) LIGHTS.push([x0 + 8, y0 + 4, n]);
+  const back = dir === 'up', c = rideArt(k, back), s = seatOn(k, back), flip = dir === 'right', a = livePic(k, RIDE_K, (back ? 'b' : '') + '1'), bob = a.pt ? clamp(Math.round(LIVE.at(a, 'body')[1] - a.y - s.foot), -5, 3) : 0, x = Math.round(x0) + 8 - (c.width >> 1), y = Math.round(y0) - 14, sheet = person(l)[back ? 'up' : 'left'][0], n = glows(plainId(k));
+  g.fillStyle = 'rgba(20,20,50,.28)'; g.beginPath(); g.ellipse(x0 + 8, y0 + 14, 10, 3, 0, 0, 7); g.fill(); g.save(); if (flip) { g.translate(x + c.width, y); g.scale(-1, 1); } else g.translate(x, y);
+  const X = s.x - 8, hip = s.y + bob + (s.pig ? 0 : 2), body = () => g.drawImage(sheet, 0, 0, 16, 15, X, hip - 14, 16, 15), beast = () => breathe(g, c, 0, 0, 1, 1, pace_(c, moving, { st })); // the top 15 rows are the head and the coat
+  if (s.pig) { body(); beast(); } else {
+    beast(); const [p, P_] = legInk(l); body();
+    if (back) for (const u of [X + 2, X + 12]) { rect(g, u - 1, hip - 1, 4, 6, INK); rect(g, u, hip - 1, 2, 4, p); rect(g, u, hip + 3, 2, 1, P_); }
+    else { rect(g, X + 4, hip - 1, 6, 4, INK); rect(g, X + 4, hip + 2, 4, 5, INK); rect(g, X + 3, hip + 4, 4, 3, INK); rect(g, X + 5, hip, 4, 2, p); rect(g, X + 5, hip + 2, 2, 2, p); rect(g, X + 4, hip + 4, 3, 2, P_); } // a knee, a shin and a boot, against its side
+  }
+  g.restore(); if (n) LIGHTS.push([x0 + 8, y0 + 4, n]);
 }
+const legInk = l => { if (l.legInk) return l.legInk; const c = person(l).left[0].getContext('2d'), at = y => { for (const x of [7, 8, 6, 9]) { const d = c.getImageData(x, y, 1, 1).data; if (d[3] > 120 && d[0] + d[1] + d[2] > 150) return `rgb(${d[0]},${d[1]},${d[2]})`; } return null; }; const v = [at(16) || l.pants || '#4a5a8a', at(18) || '#5a3a34']; Object.defineProperty(l, 'legInk', { value: v, enumerable: false }); return v; };
 async function hopOn() {
   if (S_.ride) { S_.ride = 0; Sound.fx('back'); if (M && !M.room) tell('You hop off.'); return; } const b = S_.party[0]; if (!b) return say('There\'s nobody to ride yet.');
   if (b.lv < RIDE_LV) return say(`${DEX[b.id].name} would love to carry you. It needs to be level ${RIDE_LV} first, or you'll be carrying it.`); if (b.hp <= 0) return say(`${DEX[b.id].name} needs a rest before anybody sits on it.`);
@@ -15569,7 +15579,7 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '4.3'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '4.4'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
   const sub = Math.round(Math.sin(tick / 50) * 1.5), sw = textW(SUBTITLE) + 18; pill(g, 120 - (sw >> 1), 52 + sub, sw, 13, INK); pill(g, 121 - (sw >> 1), 53 + sub, sw - 2, 11, '#5a2f6a'); textC(g, SUBTITLE, 120, 55 + sub, '#ffe27a', INK);
