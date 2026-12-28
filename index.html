@@ -2773,7 +2773,15 @@ function breathe(g, c, x, y, phase = 0, s = 1, o) {
 const picC = {}, pic = (id, k) => picC[id + k] ||= Object.assign(sculpt(partsOf(id), { size: 72, scale: k }), { who: id, k });
 // On the map: legs that walk while you walk, and now and then a glint.
 const pace_ = (c, moving, b) => { if (!moving) return { mood: b?.st || '' }; const a = livePic(c.who, c.k, (c.back ? 'b' : '') + '1'), A = LIVE.stride(a, tick * .34, .9); A.y = (A.y || 0) + a.lift; return { A }; };
-const glint = (g, x, y) => { const i = tick / 40 | 0, t = tick % 40; if (t > 14) return; const u = Math.round(x + (hash(i, 1, 7) - .5) * 22), v = Math.round(y + (hash(i, 2, 7) - .5) * 20), r = t < 4 || t > 10 ? 1 : 2; rect(g, u - r, v, r * 2 + 1, 1, '#ffe27a'); rect(g, u, v - r, 1, r * 2 + 1, '#ffe27a'); rect(g, u, v, 1, 1, '#ffffff'); };
+// Stars that circle a shiny beast, half of the way round behind it, each one shimmering in and out. s: how big the beast is drawn.
+const HALO = ['#ffd84a', '#ffffff', '#ffe89a', '#9ae8ff', '#ffb0e0'];
+function shinyHalo(g, cx, cy, rx, ry, s, front) {
+  const n = s > .42 ? 8 : 6, T_ = tick / (CALM ? 3 : 1), top = s > .6 ? 5 : s > .42 ? 3 : 2; for (let i = 0; i < n; i++) {
+    const q = i * 6.2832 / n + T_ / 42, d = Math.sin(q); if (d >= 0 !== front) continue; const v = Math.sin(T_ / 15 + i * 2.4), r = Math.round(top * clamp(v * 1.3 + .45, 0, 1) * (front ? 1 : .8)); if (v < -.35) continue;
+    const x = Math.round(cx + Math.cos(q) * rx), y = Math.round(cy + d * ry * .42 + Math.sin(q * 2 + i * 1.9) * ry * .4), c = HALO[i % HALO.length]; g.globalAlpha = clamp(.7 + v, .35, 1);
+    if (r > 1) { if (s > .42) { rect(g, x - r - 1, y - 1, r * 2 + 3, 3, '#7a3f8a'); rect(g, x - 1, y - r - 1, 3, r * 2 + 3, '#7a3f8a'); if (r > 2) rect(g, x - 2, y - 2, 5, 5, '#7a3f8a'); } rect(g, x - r, y, r * 2 + 1, 1, c); rect(g, x, y - r, 1, r * 2 + 1, c); if (r > 2) rect(g, x - 1, y - 1, 3, 3, c); } else rect(g, x, y, 1, 1, c); if (r > 1) rect(g, x, y, 1, 1, '#ffffff'); g.globalAlpha = 1;
+  }
+}
 </script>
 <script>
 // Skeletons. Every beast is a stack of shapes (see gfx.js). Here each shape is hung on a bone,
@@ -4593,7 +4601,7 @@ const LIVE = (() => {
     if (abs(Math.cos(a.th)) > .5) { g.save(); g.translate(px(X + z * .27), px(Y - z * .1)); if (a.flip) g.scale(-1, 1); g.drawImage(a.sh, -a.i0 - a.sh.pad, -a.sh.base + 1); g.restore(); } g.globalAlpha = 1;
   }
   function draw(g, a, amb, clip) {
-    if (a.al <= .02 || a.off) return; let c = paint(a, amb); if (a.tint || a.wash || a.flash > 0 || a.sheen) c = coloured(a, c); const w = abs(Math.cos(a.th)), X = px(spotX(a)), Y = px(spotY(a) - a.z * a.sz); g.save(); if (clip !== undefined) { g.beginPath(); g.rect(-VX - 50, -200, VW + 100, clip + 200); g.clip(); } g.globalAlpha = a.al; g.translate(X, Y); g.scale((a.flip ? -1 : 1) * max(.16, w), 1); g.drawImage(c, -a.i0, -a.j0); g.restore(); g.globalAlpha = 1; if (a.flash > 0) a.flash--;
+    if (a.al <= .02 || a.off) return; let c = paint(a, amb); if (a.tint || a.wash || a.flash > 0 || a.sheen) c = coloured(a, c); const w = abs(Math.cos(a.th)), X = px(spotX(a)), Y = px(spotY(a) - a.z * a.sz), star = a.id.includes('*') && !a.tint && a.big > .5, ring = f => star && shinyHalo(g, X, Y - clamp(a.r.all.h, 24, 62) * .52 * a.sz, clamp(a.r.all.w * .74, 34, 50) * a.sz, clamp(a.r.all.h * .72, 26, 42) * a.sz, a.sz, f); ring(false); g.save(); if (clip !== undefined) { g.beginPath(); g.rect(-VX - 50, -200, VW + 100, clip + 200); g.clip(); } g.globalAlpha = a.al; g.translate(X, Y); g.scale((a.flip ? -1 : 1) * max(.16, w), 1); g.drawImage(c, -a.i0, -a.j0); g.restore(); g.globalAlpha = 1; ring(true); if (a.flash > 0) a.flash--;
   }
   // Where a part of it is on the screen now: 'mouth', 'eye', 'hand', 'tail', 'horn', 'top', 'body', 'chest', 'wing', 'foot', 'feet', 'back'.
   const ALT = { hand: 'mouth', hand2: 'hand', tail: 'back', wing: 'hand', wing2: 'wing', horn: 'top' };
@@ -5294,7 +5302,9 @@ const ACTS = (() => {
 // Beast instances, damage maths, battle flow and battle visuals.
 const KEYS = ['hp', 'atk', 'def', 'spd'];
 const expAt = l => Math.floor(.8 * l ** 3);
-const stat = (b, k) => { const i = KEYS.indexOf(k), v = Math.floor((2 * DEX[b.id].base[i] + b.iv[i]) * b.lv / 100), n = k === 'hp' ? v + b.lv + 10 : v + 5; return b.raid ? Math.floor(n * (k === 'hp' ? 3.5 : k === 'atk' ? b.raid : k === 'def' ? 1.15 : 1)) : n; }; // b.raid: this week's raid beast
+const TW = { on: 0, team: [], buff: {}, coins: 0 }; // the Endless Tower: what your team has been given on the way up
+const stat = (b, k) => { const n = stat_(b, k); return b.up ? Math.floor(n * b.up) : TW.on && TW.buff[k] && TW.team.includes(b) ? Math.floor(n * TW.buff[k]) : n; }; // b.up: a tower beast above level 100
+const stat_ = (b, k) => { const i = KEYS.indexOf(k), v = Math.floor((2 * DEX[b.id].base[i] + b.iv[i]) * b.lv / 100), n = k === 'hp' ? v + b.lv + 10 : v + 5; return b.raid ? Math.floor(n * (k === 'hp' ? 3.5 : k === 'atk' ? b.raid : k === 'def' ? 1.15 : 1)) : n; }; // b.raid: this week's raid beast
 function makeBeast(id, lv, iv) {
   const b = { id, lv, exp: expAt(lv), iv: iv || [0, 0, 0, 0].map(() => rnd(0, 14)), moves: [], st: null, stT: 0 }, L = DEX[id].learn;
   const known = Object.keys(L).map(Number).sort((a, z) => a - z).filter(l => l <= lv).flatMap(l => L[l]); b.moves = [...new Set(known)].slice(-4).map(n => ({ n, u: MOVES[n][3] }));
@@ -5498,7 +5508,7 @@ async function playerTurn() {
       if (B.tamer) { await note('That one\'s already got a partner!'); continue; } if (B.keep) { await note(B.keep); continue; } const ks = ['charm', 'gcharm', ...(S_.bag.lcharm ? ['lcharm'] : []), 'treat'], j = await choose(ks.map(k => ({ t: ITEMS[k].n, r: 'x' + (S_.bag[k] || 0), icon: itemArt(k), off: !S_.bag[k] || k === 'treat' && B.calm })), { at: Math.max(0, ks.findIndex(k => k === S_.charm && S_.bag[k] > 0)), x: 110, y: 126 - ks.length * 15 - 9 + 6, w: 126, lh: 15, frame: (g, s) => { wrap(ITEMS[ks[s]].note, 212).forEach((r, q) => text(g, r, 13, 137 + q * 11)); } });
       if (j < 0) continue; if (ks[j] !== 'treat') S_.charm = ks[j]; return { do: ks[j] === 'treat' ? 'treat' : 'tame', k: ks[j] };
     }
-    if (i === 2) { if (await bagMenu(true)) return { do: 'none' }; continue; }
+    if (i === 2) { if (B.nobag) { await note('No bags in the tower! It\'s on the sign.'); continue; } if (await bagMenu(true)) return { do: 'none' }; continue; }
     if (i === 3) { const j = await swapMenu(); if (j < 0) continue; return { do: 'swap', b: S_.party[j] }; }
     if (i === 4) { if (B.tamer) { await note('No walking away from this one!'); continue; } if (B.boss) { await note('You turn to run. It\'s already standing there. There\'s no way out!'); continue; } return { do: 'run' }; }
   }
@@ -5508,11 +5518,11 @@ async function offerSwap(n) { const b = await say(`${B.tamer.name} is about to s
 
 // ---- the battle itself. Returns 'win', 'lose', 'tamed' or 'ran'. ----
 async function battle(o) {
-  const easy = ['guard', 'boop'].some(cheat), r = await (GROUP && !o.solo ? groupBattle(o) : battle_(o)); if ((r === 'win' || r === 'lose') && !easy) BOARD.count(r === 'win', o.tamer || o.boss ? 'big' : ''); return r; // for the leaderboard; battles that can't be lost don't count
+  const easy = ['guard', 'boop'].some(cheat), r = await (GROUP && !o.solo ? groupBattle(o) : battle_(o)); if ((r === 'win' || r === 'lose') && !easy) BOARD.count(r === 'win', o.tamer || o.boss ? 'big' : ''); if (r === 'win') QUEST.hit('win'); if (r === 'tamed') { QUEST.hit('win'); QUEST.hit('catch'); } return r; // for the leaderboard; battles that can't be lost don't count
 }
-async function battle_({ foes, tamer, boss, bg = 'meadow', song, keep, rise, grow, sky }) {
+async function battle_({ foes, tamer, boss, bg = 'meadow', song, keep, rise, grow, sky, nobag }) {
   if (!tamer) shone = foes.some(f => f.shiny) ? DEX[foes[0].id].root || foes[0].id : ''; Sound.play(song || (boss || tamer?.warden ? 'warden' : 'battle')); Sound.fx('start'); if (!CALM) for (let i = 0; i < 2; i++) { fadeStyle = 'white'; await tween(90, t => fade = t); await tween(90, t => fade = 1 - t); } await fadeOut('battle', 480);
-  B = { bg, tamer, boss, keep, sky, team: foes, fx: [], shake: 0, dark: 0, flash: 0, last: 0, calm: false, tries: 0, wit: tamer?.warden || boss ? .92 : tamer ? .7 : .25, met: new Set(), grow: new Set(), foe: fighter(null, true), me: fighter(null, false), salves: tamer?.warden ? 2 : 0 };
+  B = { bg, tamer, boss, keep, sky, nobag, team: foes, fx: [], shake: 0, dark: 0, flash: 0, last: 0, calm: false, tries: 0, wit: tamer?.warden || boss ? .92 : tamer ? .7 : .25, met: new Set(), grow: new Set(), foe: fighter(null, true), me: fighter(null, false), salves: tamer?.warden ? 2 : 0 };
   const prev = scene; scene = 'battle'; const me = B.me, foe = B.foe; const far = 190 + VX; me.person = { look: LOOK.you, x: far }; if (tamer) foe.person = { look: tamer.look, x: far }; else { Object.assign(foe, fighter(foes[0], true)); foe.act.gx = far - 60; foe.act.tint = '#3a2450'; }
   fadeIn(300); const on = tamer ? null : ACTS.arrive(foe.act, B, far - 60); await tween(520, t => { const q = far * (1 - ease(t)); me.person.x = q; if (tamer) foe.person.x = q; }); await on; if (foe.act) { foe.act.tint = null; if (foes[0].shiny) await ACTS.shine(foe.act, B); void ACTS.cry(foe.act); } let out = null;
   if (tamer) { await say(`${tamer.name} wants to battle!`); await tween(260, t => foe.person.x = far * t); foe.person = null; await sendOut(foe, foes[0]); } else { S_.seen[foes[0].id] = S_.seen[foes[0].id] || 1; tween(220, t => foe.box = t); await say(boss ? `${DEX[foes[0].id].name} ${rise || DEX[foes[0].id].rise || 'comes down in a blaze of light!'}` : pick([`A wild ${DEX[foes[0].id].name} jumps out! It's been practicing that!`, `You scared a wild ${DEX[foes[0].id].name}! It scared you right back!`, `A wild ${DEX[foes[0].id].name} wants a fight, and it wants it NOW!`, `A wild ${DEX[foes[0].id].name} was having the best nap of its life! Now look what you've done!`])); }
@@ -5763,7 +5773,7 @@ async function reunion() {
 
 // Turn around and talk to the beast that follows you.
 const PARTNER = { Ember: ['~ sneezes. There goes your sleeve. It looks at you as if YOU did it.', '~ is as warm as new bread, and knows it, and is charging you one belly rub.'], Tide: ['~ has found a puddle! Cancel everything! There\'s a PUDDLE!', '~ shakes itself dry. All over you. It looks so much better now.'], Bloom: ['~ has grown its first flower. It\'s standing very, very still. Please say something nice.', '~ has found the one patch of sun, and it isn\'t sharing.'], Volt: ['~ bumps your hand. ZAP. It\'s laughing. That was on purpose.', '~ is humming. Now your teeth are humming. Now the fence is humming.'], Stone: ['~ has brought you a rock. It went all the way back for it. It\'s THE rock.', '~ leans on you. You\'re now part of the wall. It\'s quite nice, being part of the wall.'], Gale: ['~ is chasing a leaf. The leaf is winning.', '~ puffs itself up to twice its size. You gasp. It\'s thrilled.'], Shade: ['~ was in front of you. Now it\'s behind you. Now it\'s in front of you. It could do this all day.', '~ is staring at the empty air beside your head. Now it\'s nodding.'], Wild: ['~ sniffs your pocket. It knows. It\'s known for an hour.', '~ yawns, and yawns, and yawns, and falls over.'], Void: ['~ knows what you\'re about to say. It thinks you should say it anyway. It liked it.', '~ is NOT looking at you. It\'d like you to notice how much it isn\'t.'] };
-async function partnerTalk(b = S_.party[0]) {
+async function partnerTalk(b = S_.party[0]) { QUEST.hit('pat');
   const n = DEX[b.id].name, k = b.hp / stat(b, 'hp'); if (k < .3) return say(`${n} is limping, and has decided that you won't notice. You notice.`); if (b.st === 'burn') return say(`${n} smells a bit like burnt toast. It's embarrassed about it.`); Sound.fx('ok');
   const own = { macelet: '~ lets you hold the mace. You hold it for nearly one second. It claps.', macemperor: '~ takes a bow. The maces swing round. There used to be a tree there.', macelord: '~ is polishing the mace. You can see your own face in it. Your face is thinking about running.', doomlet: '~ has fined you one berry for loud walking. The fine is now two berries.', doomarch: '~ has decided that you may stand beside it. Do you understand what an honor this is? It would like you to say so.', infinitsune: '~ lifts one paw. The wind stops. The birds stop. The whole world holds still. Boop. Right on the nose.' }[b.id];
   return say((own && Math.random() < .5 ? own : pick([...DEX[b.id].type.flatMap(t => PARTNER[t]), F_().aurora ? '~ looks up at the lights. Then it looks at you. It looks at you for longer.' : '~ looks up at the empty sky, and shuffles in until it\'s touching your boot.'])).replace('~', n));
@@ -14320,9 +14330,9 @@ den('center', 'Beast Center', { w: 13, h: 10, pal: 'center', rug: [4, 6, 5, 2], 
 const MAPLE = ['Welcome to the Beast Center! Healing\'s free! It was free yesterday, and it\'ll be free tomorrow!', 'Oh, you poor loves, look at those paws! Paws up here! Wings up there! Whatever THAT is, on the towel!', 'Hello again! Yes, it\'s still me! There are nine Centers and one Maple! I run VERY fast!', 'Come in, wipe your feet! Now wipe their feet! Goodness, that\'s a lot of feet!'];
 async function centerTalk() {
   const o = { who: 'Nurse Maple' }; if (!S_.party.length) return say(['Welcome to the Beast Center! Sore paws, bent wings, hurt feelings! We fix the lot, day and night!', 'No beast yet? Oh, you\'re in for such a treat! Go and see Isolde in the Great Hall, then run back here and introduce us!'], o);
-  const b = await say(pick(MAPLE), { ...o, keep: true }), L = ['Heal my team', 'Beast storage', 'Shop', ...(F_().aurora && (bk() > 2 || F_().been_hollow) ? ['Coach'] : []), 'Goodbye'], i = await choose(L, { y: 122 - L.length * 13 - 9, w: 104 }); drop(b);
+  const b = await say(pick(MAPLE), { ...o, keep: true }), L = ['Heal my team', 'Beast storage', 'Nursery', 'Shop', ...(F_().aurora && (bk() > 2 || F_().been_hollow) ? ['Coach'] : []), 'Goodbye'], i = await choose(L, { y: 122 - L.length * 13 - 9, w: 104 }); drop(b);
   const c = L[i]; if (c === 'Heal my team') { S_.rest = { map: 'center', x: 4, y: 4, out: S_.out }; await healShow(); await say(pick(['All better! And if your whole team ever faints, don\'t you worry. You\'ll wake up right here, tucked in.', 'Good as new! One of them licked my whole face! I\'ve put it in the notes!', 'There! Big hearts, wet noses, all present! Off you go, and be MAGNIFICENT!']), o); return saveGame(); }
-  if (c === 'Beast storage') return boxTalk(); if (c === 'Shop') return shop('Center shop'); if (c === 'Coach') return coach(); return say('Look after each other out there! That\'s the whole secret! That and vegetables!', o);
+  if (c === 'Beast storage') return boxTalk(); if (c === 'Nursery') return nursery(); if (c === 'Shop') return shop('Center shop'); if (c === 'Coach') return coach(); return say('Look after each other out there! That\'s the whole secret! That and vegetables!', o);
 }
 async function boxTalk() { if (S_.party.length + S_.box.length < 2) return say('BEAST STORAGE. The screen shows a sunny meadow with nobody in it. A tiny gate is standing open.'); Sound.fx('ok'); return sanctuary(); }
 // One charm to each beast: they are set down one at a time, light up, and then the whole machine glows.
@@ -14532,9 +14542,9 @@ const toast = []; const tell = s => { toast.push({ s, t: 200 }); if (toast.lengt
 
 const DIRS_ = ['up', 'down', 'left', 'right'];
 NET.barred = () => ADMIN.banned(ADMIN.dev);
-NET.hear.where = () => ({ dev: ADMIN.dev, b: ADMIN.banned(ADMIN.dev) ? 1 : 0, name: me_().name, coat: me_().coat, look: me_().look, m: S_.map, o: M?.room ? S_.out?.map || '' : '', x: YOU.x, y: YOU.y, d: YOU.dir, run: YOU.run ? 1 : 0, lead: S_.party[0]?.id || '', t: M?.noFollow ? [] : S_.party.flatMap((b, i) => TEAM[i] && !TEAM[i].hide ? [[skin(b), TEAM[i].x, TEAM[i].y, TEAM[i].dir]] : []), lv: Math.max(1, ...S_.party.map(b => b.lv)), busy: busyNow() ? 1 : 0, st: rankOf(F_(), S_.bk, S_.bt) });
+NET.hear.where = () => ({ dev: ADMIN.dev, b: ADMIN.banned(ADMIN.dev) ? 1 : 0, name: me_().name, coat: me_().coat, look: me_().look, m: S_.map, o: M?.room ? S_.out?.map || '' : '', x: YOU.x, y: YOU.y, d: YOU.dir, run: YOU.run ? 1 : 0, rd: M && riding() ? skin(S_.party[0]) : '', lead: S_.party[0]?.id || '', t: M?.noFollow ? [] : S_.party.flatMap((b, i) => TEAM[i] && !TEAM[i].hide ? [[skin(b), TEAM[i].x, TEAM[i].y, TEAM[i].dir]] : []), lv: Math.max(1, ...S_.party.map(b => b.lv)), busy: busyNow() ? 1 : 0, st: rankOf(F_(), S_.bk, S_.bt) });
 NET.hear.at = (p, d, fresh_) => {
-  const was = p.m; Object.assign(p, { dev: /^[a-z0-9]{16}$/.test(d.dev) ? d.dev : p.dev || p.id, name: cleanName(d.name), coat: num(d.coat, 0, COATS.length - 1), look: goodLook(d.look) ? d.look : '', m: String(d.m || '').slice(0, 40), o: String(d.o || '').slice(0, 40), x: num(d.x, 0, 200), y: num(d.y, 0, 200), dir: DIRS_.includes(d.d) ? d.d : 'down', run: !!d.run, lead: isBeast(d.lead) ? d.lead : '', lv: num(d.lv, 1, 100), busy: !!d.busy, st: num(d.st, 0, 99999) });
+  const was = p.m; Object.assign(p, { dev: /^[a-z0-9]{16}$/.test(d.dev) ? d.dev : p.dev || p.id, name: cleanName(d.name), coat: num(d.coat, 0, COATS.length - 1), look: goodLook(d.look) ? d.look : '', m: String(d.m || '').slice(0, 40), o: String(d.o || '').slice(0, 40), x: num(d.x, 0, 200), y: num(d.y, 0, 200), dir: DIRS_.includes(d.d) ? d.d : 'down', run: !!d.run, rd: typeof d.rd === 'string' && /^[a-z0-9]+\*?$/.test(d.rd) && isBeast(plainId(d.rd)) ? d.rd : '', lead: isBeast(d.lead) ? d.lead : '', lv: num(d.lv, 1, 100), busy: !!d.busy, st: num(d.st, 0, 99999) });
   if (was !== p.m || p.px === undefined || Math.abs(p.px - p.x * 16) + Math.abs(p.py - p.y * 16) > 80) { p.px = p.x * 16; p.py = p.y * 16; p.team = []; }
   p.team = (Array.isArray(d.t) ? d.t : []).slice(0, 6).filter(q => Array.isArray(q) && /^[a-z0-9]+\*?$/.test(q[0]) && isBeast(plainId(q[0]))).map(([k, x, y, dir], i) => { const o = p.team?.[i], q = { k, x: num(x, 0, 200), y: num(y, 0, 200), dir: DIRS_.includes(dir) ? dir : 'down' }, near = o && o.k === k && Math.abs(o.px - q.x * 16) + Math.abs(o.py - q.y * 16) < 81; q.px = near ? o.px : q.x * 16; q.py = near ? o.py : q.y * 16; return q; }); if (fresh_) { Sound.fx('item'); tell(`${p.name} is here!`); if (S_?.room && !S_.joining && !isPublic()) NET.sure(p.id, 'tale', taleNow()); } if (S_?.room && !isPublic()) (S_.pals ||= {})[p.dev] = p.name;
 };
@@ -14545,9 +14555,9 @@ NET.hear.say = (p, d) => { const s = PHRASES[num(d.i, 0, PHRASES.length - 1)]; p
 let sentK = '';
 function togetherTick() {
   for (const t of toast) t.t--; while (toast[0]?.t <= 0) toast.shift(); if (bubble && --bubble.t <= 0) bubble = null; YOU.look = LOOK.you; if (outWhy && S_ && scene === 'world' && !busy && !UI.length && !fade) { const w = outWhy; outWhy = ''; calls = []; script(async () => { await say(OUT[w]); await toTitle(); }); } if (!NET.on) return; if (!S_) { NET.leave(); calls = []; return; } if (scene === 'title') return;
-  const k = `${S_.map}.${YOU.x}.${YOU.y}.${YOU.dir}.${busyNow()}.${S_.party.map((b, i) => skin(b) + (TEAM[i]?.hide ? '-' : '')).join()}`; if (k !== sentK && scene !== 'title') { sentK = k; NET.at(); }
-  const glide = (q, run) => { const dx = q.x * 16 - q.px, dy = q.y * 16 - q.py, far = Math.abs(dx) + Math.abs(dy), v = far > 34 ? 4 : run ? 2.2 : 1.35; q.go = far > 0; if (dx) q.px += Math.sign(dx) * Math.min(v, Math.abs(dx)); else if (dy) q.py += Math.sign(dy) * Math.min(v, Math.abs(dy)); return v; };
-  for (const p of friends()) { if (p.sayT) p.sayT--; const v = glide(p, p.run); for (const q of p.team || []) glide(q, p.run); p.step = p.go ? (p.step || 0) + v : 0; }
+  const k = `${S_.map}.${YOU.x}.${YOU.y}.${YOU.dir}.${busyNow()}.${S_.party.map((b, i) => skin(b) + (TEAM[i]?.hide ? '-' : '')).join()}.${riding()}`; if (k !== sentK && scene !== 'title') { sentK = k; NET.at(); }
+  const glide = (q, run) => { const dx = q.x * 16 - q.px, dy = q.y * 16 - q.py, far = Math.abs(dx) + Math.abs(dy), v = far > 34 ? 4 : run === 2 ? 3.4 : run ? 2.2 : 1.35; q.go = far > 0; if (dx) q.px += Math.sign(dx) * Math.min(v, Math.abs(dx)); else if (dy) q.py += Math.sign(dy) * Math.min(v, Math.abs(dy)); return v; };
+  for (const p of friends()) { if (p.sayT) p.sayT--; const v = glide(p, p.rd ? 2 : p.run); for (const q of p.team || []) glide(q, p.rd ? 2 : p.run); p.step = p.go ? (p.step || 0) + v : 0; }
   if (calls.length && scene === 'world' && !busy && !UI.length && !fade && !YOU.moving && !turned) script(calls.shift()); else if (inbox && scene === 'world' && !busy && !UI.length && !fade && !YOU.moving && !turned) { const s = inbox; inbox = null; if (hearTale(s)) tell('The story has moved on!'); }
 }
 const later = fn => calls.push(fn);
@@ -14555,7 +14565,7 @@ const later = fn => calls.push(fn);
 function friendLayers(g, L, person_, walker) {
   if (!NET.on) return; const tag = (s, x, y, c = PAPER) => { const w = textW(s) + 7; pill(g, x - (w >> 1), y, w, 11, 'rgba(42,24,48,.78)'); textC(g, s, x, y + 2, c); }, talk = (s, x, y) => { const w = textW(s) + 10; pill(g, x - (w >> 1) - 1, y - 1, w + 2, 15, INK); pill(g, x - (w >> 1), y, w, 13, '#ffffff'); textC(g, s, x, y + 3, INK); };
   for (const p of friends()) if (hereWith(p)) for (const q of p.team || []) L.push(walker(q.k, q.px, q.py, q.dir, q.go, 11.9));
-  for (const p of friends()) if (hereWith(p)) L.push([p.py + 13.2, () => { const x = Math.round(p.px / 16), y = Math.round(p.py / 16); person_({ look: lookFor(p), x, y, ox: p.px - x * 16, oy: p.py - y * 16 }, p.dir, p.go ? p.step % 16 : 0, p.step >> 4); LIGHTS.push([p.px + 8, p.py + 4, 34]); }], [9e4, () => { const X = Math.round(p.px) + 8, Y = Math.round(p.py); const up = friends().slice(0, friends().indexOf(p)).filter(q => hereWith(q) && Math.abs(q.px - p.px) < 44 && Math.abs(q.py - p.py) < 11).length * 12; tag(p.name + (p.busy ? ' ...' : ''), X, Y - 19 - up); if (p.sayT) talk(p.says, X, Y - 36 - up); }]);
+  for (const p of friends()) if (hereWith(p)) L.push([p.py + 13.2, () => { const x = Math.round(p.px / 16), y = Math.round(p.py / 16); if (p.rd) drawRider(g, p.rd, lookFor(p), p.px, p.py, p.dir, p.go); else person_({ look: lookFor(p), x, y, ox: p.px - x * 16, oy: p.py - y * 16 }, p.dir, p.go ? p.step % 16 : 0, p.step >> 4); LIGHTS.push([p.px + 8, p.py + 4, 34]); }], [9e4, () => { const X = Math.round(p.px) + 8, Y = Math.round(p.py) - (p.rd ? 13 : 0); const up = friends().slice(0, friends().indexOf(p)).filter(q => hereWith(q) && Math.abs(q.px - p.px) < 44 && Math.abs(q.py - p.py) < 11).length * 12; tag(p.name + (p.busy ? ' ...' : ''), X, Y - 19 - up); if (p.sayT) talk(p.says, X, Y - 36 - up); }]);
   if (bubble) L.push([9e4, () => talk(bubble.s, YOU.x * 16 + YOU.ox + 8, YOU.y * 16 + YOU.oy - 24)]);
 }
 function drawToasts(g) { toast.forEach((t, i) => { const w = textW(t.s) + 16; panel(g, W + VX - w - 5, 5 + i * 19, w, 17); text(g, t.s, W + VX - w + 3, 10 + i * 19); }); }
@@ -15150,7 +15160,7 @@ async function playerCard(c, rank, done, look) {
   const me = c.id === BOARD.id; await new Promise(res => { const l = push({ full: true, key(k) { if (k === 'a' || k === 'b') { Sound.fx('back'); drop(l); res(); } if (k === 'start' && me) void whoAmI(1).then(async ok => { if (ok) c = await look.again() || c; }); }, draw(g) {
     page(g, `${rank}. ${c.n}`, me ? '' : 'Back'); taps.push([196, 0, 44, 17, () => key('b')]); if (me) { textR(g, 'Back', 232, 5, GOLD); pill(g, 116, 2, 74, 13, PAPER); textC(g, 'My name', 153, 5, INK); taps.push([112, 0, 80, 20, () => key('start')]); }
     panel(g, 3, 21, 234, 49); g.drawImage(tamerFace(c), 9, 25); const s = c.s, T = [['Points', BOARD.points(s)], ['Won', s[0]], ['Lost', s[1]], ['Win rate', s[0] + s[1] ? BOARD.rate(s) + '%' : '-'], ['Friends beaten', s[3]], ['Crests', c.k]]; T.forEach(([n, v], i) => { const x = i % 2 ? 140 : 40, y = 27 + (i >> 1) * 13; text(g, n, x, y, '#8a6a78'); textR(g, v, i % 2 ? 230 : 128, y, TEAL); });
-    c.p.forEach(([k, lv], i) => { const x = 3 + i % 3 * 79, y = 73 + (i / 3 | 0) * 46, id = plainId(k); panel(g, x, y, 76, 44); const m = sprite(k, 'mini'); g.drawImage(m, x + 38 - (m.width >> 1), y + 32 - m.height); if (k !== id) shinyStar(g, x + 6, y + 5); textR(g, lv, x + 71, y + 5, TEAL); textC(g, clip_(DEX[id].name, 70), x + 38, y + 33); }); if (c.x) textC(g, 'Used cheat codes on this save', 120, 166, PAPER, '#0f5450');
+    c.p.forEach(([k, lv], i) => { const x = 3 + i % 3 * 79, y = 73 + (i / 3 | 0) * 46, id = plainId(k); panel(g, x, y, 76, 44); const m = sprite(k, 'mini'); for (const f of k !== id ? [false, true] : [false]) { if (k !== id) shinyHalo(g, x + 38, y + 20, 15, 11, .36, f); if (!f) g.drawImage(m, x + 38 - (m.width >> 1), y + 32 - m.height); } if (k !== id) shinyStar(g, x + 6, y + 5); textR(g, lv, x + 71, y + 5, TEAL); textC(g, clip_(DEX[id].name, 70), x + 38, y + 33); }); if (c.x) textC(g, 'Used cheat codes on this save', 120, 166, PAPER, '#0f5450');
   } }); }); done();
 }
 const tamerFace = c => person(lookFor({ look: c.a, coat: c.c })).down[0];
@@ -15187,7 +15197,7 @@ text(g, d.ultimate ? 'Ultimate' : 'Legendary', 10, 27, d.ultimate ? '#f0a0e0' : 
 }
 // Your team is fresh for the raid, and afterwards it is just as it was: nothing is lost by trying.
 async function raidFight(id, lv, o = {}) {
-  raidLeft = 1; const w = RAID.now(), was = S_.party.map(b => [b, b.hp, b.st, b.stT, b.moves.map(m => [m, m.u])]); S_.party.forEach(mend); const own = !raidOver(); let r = 'lose';
+  raidLeft = 1; QUEST.hit('raid'); const w = RAID.now(), was = S_.party.map(b => [b, b.hp, b.st, b.stT, b.moves.map(m => [m, m.u])]); S_.party.forEach(mend); const own = !raidOver(); let r = 'lose';
   try { r = await battle({ foes: [RAID.boss(id, lv)], boss: true, bg: DEX[id].bg || 'summit', rise: DEX[id].rise || 'steps down out of the sky, and the ground shakes!', keep: 'It\'s far too strong for that! Beat it first.', ...o }); } finally { for (const [b, hp, st, stT, ms] of was) { b.hp = clamp(hp, 0, stat(b, 'hp')); b.st = st; b.stT = stT; ms.forEach(([m, u]) => m.u = u); } }
   if (r === 'win' && own) { S_.coins += 1500; await raidThrow(id, w); } else if (r === 'win') { S_.coins += 500; }
   else if (own && r === 'lose' && w === RAID.now()) RAID.keep({ falls: RAID.mine().falls + 1 });
@@ -15212,7 +15222,155 @@ NET.hear.raid = (p, d) => {
 };
 // Once a week, a word about who has come.
 let raidTold = 0, raidLeft = 0; // raidLeft: a raid has just been fought, so the menu folds away
- function raidNews() { const w = RAID.now(); if (raidTold === w || !F_().starter || scene !== 'world' || busy || UI.length) return; raidTold = w; if (RAID.mine().told) return; RAID.keep({ told: 1 }); tell(`New raid: ${DEX[RAID.of(w)].name}! See Menu.`); }
+ function raidNews() { const w = RAID.now(); if (raidTold === w || !F_().starter || scene !== 'world' || busy || UI.length) return; raidTold = w; if (RAID.mine().told) return; RAID.keep({ told: 1 }); tell(`New raid: ${DEX[RAID.of(w)].name}! Look in Adventures.`); }
+</script><script>
+// ---- riding: hop on the beast that leads your team, and go a good deal faster ----
+const RIDE_LV = 10, mayRide = () => !!M && !M.room && !M.noFollow && S_.party[0]?.hp > 0 && S_.party[0].lv >= RIDE_LV, riding = () => !!S_?.ride && mayRide();
+const rideC = {}, rideArt = k => rideC[k] ||= pic(k, .5), seatC = {};
+// Where a back is: the first thing you'd sit on, coming down from above, a little behind the middle.
+function seatOn(k) {
+  if (seatC[k]) return seatC[k]; const c = rideArt(k), w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, top = x => { for (let y = 0; y < h; y++) if (d[(y * w + x) * 4 + 3] > 120) return y; return h; };
+  let at = Math.round(w * .56), best = -1; for (let x = Math.round(w * .46); x <= Math.round(w * .68); x++) { const y = Math.max(top(x - 1), top(x), top(x + 1)); if (y < h * .8 && y > best) { best = y; at = x; } } return seatC[k] = { x: at, y: clamp(best, 8, 25) };
+}
+// One rider and one beast, at a place in the world. The rider's legs are behind the beast's side.
+function drawRider(g, k, l, x0, y0, dir, moving, step, st) {
+  const c = rideArt(k), s = seatOn(k), flip = dir === 'right', x = Math.round(x0) - 10, y = Math.round(y0) - 20, bob = moving ? Math.round(Math.abs(Math.sin(tick * .3)) * 2) : 0, p = person(l)[dir][0], sx = flip ? c.width - s.x : dir === 'up' || dir === 'down' ? c.width >> 1 : s.x;
+  g.fillStyle = 'rgba(20,20,50,.28)'; g.beginPath(); g.ellipse(x0 + 8, y0 + 14, 12, 3.4, 0, 0, 7); g.fill();
+  const beast = () => { const o = pace_(c, moving, { st }); if (flip) { g.save(); g.translate(x + c.width, y); g.scale(-1, 1); breathe(g, c, 0, 0, 1, 1, o); g.restore(); } else breathe(g, c, x, y, 1, 1, o); };
+  beast(); g.drawImage(p, 0, 0, p.width, p.height - 5, x + sx - (p.width >> 1), y + s.y - p.height + 9 - bob, p.width, p.height - 5); const n = glows(plainId(k)); if (n) LIGHTS.push([x0 + 8, y0 + 4, n]);
+}
+async function hopOn() {
+  if (S_.ride) { S_.ride = 0; Sound.fx('back'); if (M && !M.room) tell('You hop off.'); return; } const b = S_.party[0]; if (!b) return say('There\'s nobody to ride yet.');
+  if (b.lv < RIDE_LV) return say(`${DEX[b.id].name} would love to carry you. It needs to be level ${RIDE_LV} first, or you'll be carrying it.`); if (b.hp <= 0) return say(`${DEX[b.id].name} needs a rest before anybody sits on it.`);
+  S_.ride = 1; Sound.fx('tame'); if (M.room || M.noFollow) return say(`Not in here! ${DEX[b.id].name} will be ready when you're back outside.`); tell(`You're riding ${DEX[b.id].name}!`);
+}
+</script><script>
+// ---- eggs: two beasts that share a type, one egg, and a few hundred steps ----
+const EGG = { MAX: 3, COST: 500, STEPS: 300 }, eggs = () => S_.eggs ||= [], rootOf = id => DEX[id].root || id, mayLay = b => !DEX[rootOf(b.id)].legend && !DEX[rootOf(b.id)].ultimate && !DEX[b.id].light && !b.lent, kinTo = (a, b) => a !== b && DEX[a.id].type.some(t => DEX[b.id].type.includes(t));
+const eggC = {}; function eggArt(id, size = 64) {
+  const k = id + size; if (eggC[k]) return eggC[k]; const T0 = DEX[id].type, a = TYPES[T0[0]], b = TYPES[T0[1] || T0[0]], q = size / 64;
+  return eggC[k] = sculpt([E(32 * q, 38 * q, 17 * q, 22 * q, '#fff2dc', { o: [E(24 * q, 28 * q, 5 * q, 5 * q, a, { flat: 1 }), E(40 * q, 36 * q, 6 * q, 5 * q, b, { flat: 1 }), E(27 * q, 47 * q, 6 * q, 5 * q, b, { flat: 1 }), E(38 * q, 53 * q, 4 * q, 3 * q, a, { flat: 1 }), E(36 * q, 22 * q, 3 * q, 3 * q, a, { flat: 1 })] })], { size });
+}
+// What a pair would have: the first one decides the family, and the baby takes after the best of both.
+function layEgg(a, b) {
+  const id = rootOf(a.id), iv = a.iv.map((v, i) => Math.min(15, Math.random() < .6 ? Math.max(v, b.iv[i]) + (Math.random() < .3 ? 1 : 0) : rnd(0, 14))), own = makeBeast(id, 5).moves.map(m => m.n), mv = [...a.moves, ...b.moves].map(m => m.n).filter(n => MOVES[n] && !own.includes(n) && MOVES[n][1] > 0 && MOVES[n][1] <= 65);
+  return { id, n: EGG.STEPS, iv, mv: mv.length ? pick(mv) : '', sh: Math.random() < (a.shiny || b.shiny ? 1 / 20 : 1 / 50) ? 1 : 0 };
+}
+function luckyEgg() { const L = Object.keys(DEX).filter(k => rootOf(k) === k && DEX[k].evo && !DEX[k].legend && !DEX[k].ultimate && !DEX[k].light); return { id: pick(L), n: EGG.STEPS, iv: [0, 0, 0, 0].map(() => rnd(9, 15)), mv: '', sh: Math.random() < .1 ? 1 : 0, odd: 1 }; }
+const EGG_SAYS = n => n <= 40 ? 'It\'s rocking! Any minute now!' : n <= 120 ? 'Something inside is tapping.' : n <= 220 ? 'It\'s warm, and it hums a little.' : 'It\'s very quiet. It might be asleep.';
+
+async function pickParent(L, title, first) {
+  const S = [...L].sort((a, b) => b.lv - a.lv || DEX[a.id].name.localeCompare(DEX[b.id].name)), back = push({ full: true, draw(g) { page(g, title, 'Back'); taps.push([190, 0, 50, 17, () => key('b')]); } });
+  const i = await choose(S.map(b => ({ t: DEX[b.id].name, r: 'Lv' + b.lv })), { x: 8, y: 24, w: 130, rows: 8, frame: (g, s) => { const b = S[s]; panel(g, 143, 24, 94, 113, '#cfeadf'); breathe(g, sprite(skin(b)), 154, 28); if (b.shiny) shinyStar(g, 225, 28); typeChips(g, b.id, 149, 104); text(g, S_.party.includes(b) ? 'In your team' : 'At the Lodge', 150, 120, TEAL); panel(g, 3, 143, 234, 30); text(g, first ? `The egg will be ${/^[AEIOU]/.test(DEX[rootOf(first.id)].name) ? 'an' : 'a'} ${DEX[rootOf(first.id)].name}.` : `The egg will hatch into ${DEX[rootOf(b.id)].name}.`, 12, 154); } }); drop(back); return i < 0 ? null : S[i];
+}
+async function nursery() {
+  const who = { who: 'Nurse Maple' }; if (!F_().met_eggs) { F_().met_eggs = 1; await say(['Oh! You\'ve found the Nursery! Shh! They\'re LISTENING!', 'Bring me two beasts that share a type, and they\'ll have an egg! The first one you pick decides what\'s in it!', `Then you carry it! ${EGG.STEPS} steps, give or take! It takes after the best of both of them, and it might even know one of their moves!`], who); }
+  if (eggs().length >= EGG.MAX) return say('Three eggs is plenty! You\'ve only got so many pockets! Go for a walk!', who); const all = [...S_.party, ...S_.box].filter(mayLay), able = all.filter(a => all.some(b => kinTo(a, b)));
+  if (!able.length) return say('I need two beasts that share a type! And no legends. They\'re very private.', who); if (S_.coins < EGG.COST) return say(`It's ${EGG.COST} coins for the blankets! They're VERY good blankets! Come back when you've got them!`, who);
+  const a = await pickParent(able, 'Pick the first parent'); if (!a) return; const b = await pickParent(all.filter(q => kinTo(a, q)), 'Pick the second parent', a); if (!b || !await ask(`An egg from ${DEX[a.id].name} and ${DEX[b.id].name}, for ${EGG.COST} coins?`, 'Yes please', 'Not yet', 'Nurse Maple')) return;
+  S_.coins -= EGG.COST; eggs().push(layEgg(a, b)); Sound.fx('tame'); saveGame(); await say(['There! It\'s an egg! Look at it! LOOK at it!', 'Keep it warm, and keep walking! Riding counts, too! You can peek at it under Adventures!'], who);
+}
+async function eggsPage() {
+  const L = eggs(); const l = push({ full: true, key(k) { if (k === 'a' || k === 'b' || k === 'start') { Sound.fx('back'); drop(l); l.res(); } }, draw(g) {
+    page(g, 'Eggs', 'Back'); taps.push([-VX, 0, VW, H, () => key('b')]); for (let i = 0; i < EGG.MAX; i++) { const e = L[i], x = 3 + i * 79; panel(g, x, 24, 76, 104, e ? '#fff6e4' : '#a9cfc6'); if (!e) { textC(g, 'Empty', x + 38, 72, '#5a8a84'); continue; } const t = e.n <= 40 ? Math.round(Math.sin(tick / 4) * 2) : e.n <= 120 && tick % 90 < 16 ? Math.round(Math.sin(tick) * 1.4) : 0; g.drawImage(eggArt(e.id), x + 6 + t, 30); bar(g, x + 9, 102, 58, 1 - e.n / EGG.STEPS, '#4cc46a', '#2c9456'); textC(g, `${e.n} steps`, x + 38, 113); }
+    panel(g, 3, 134, 234, 39); wrap(L.length ? EGG_SAYS(Math.min(...L.map(e => e.n))) + ' Keep walking to hatch it.' : 'You have no eggs. Nurse Maple can help, at any Beast Center.', 214).slice(0, 2).forEach((r, i) => text(g, r, 13, 143 + i * 11));
+  } }); await new Promise(r => l.res = r);
+}
+// Every step counts down. Returns true when one is ready.
+function eggStep() { let ready = 0; for (const e of S_.eggs || []) if (e.n > 0 && --e.n === 0) ready = 1; else if (e.n <= 0) ready = 1; if (ready) script(hatchNext); return !!ready; }
+async function hatchNext() {
+  const i = eggs().findIndex(e => e.n <= 0); if (i < 0) return; const e = eggs()[i]; await say('Oh! Something\'s moving in your bag!'); let x = 0, open = 0, white = 0; const b = makeBeast(e.id, 5, e.iv); if (e.sh) b.shiny = 1; if (e.mv && MOVES[e.mv]) { if (b.moves.length > 3) b.moves.shift(); b.moves.push({ n: e.mv, u: MOVES[e.mv][3] }); }
+  const l = push({ full: true, key() {}, draw(g) { g.drawImage(battleBg(M?.bg || 'meadow'), -PAD, 0); g.fillStyle = 'rgba(255,240,190,.35)'; for (const r of [70, 52, 34]) { g.beginPath(); g.arc(120, 76, r + Math.sin(tick / 12) * 3, 0, 7); g.fill(); } if (open) breathe(g, sprite(skin(b)), 84, 38); else g.drawImage(eggArt(e.id), 88 + x, 42); if (white) { g.globalAlpha = white; rect(g, -VX, 0, VW, H, '#ffffff'); g.globalAlpha = 1; } } });
+  for (let k = 0; k < 3; k++) { Sound.fx('bump'); await tween(420, t => x = Math.round(Math.sin(t * 19) * (3 + k * 2) * (1 - t))); await wait(300); } Sound.fx('evolve'); await tween(CALM ? 100 : 380, t => white = t); open = 1; S_.eggs.splice(i, 1); await tween(600, t => white = 1 - t); white = 0; Sound.fx('tame');
+  const d = DEX[b.id], first = !S_.tamed[b.id]; S_.seen[b.id] = S_.tamed[b.id] = 1; noteShiny(b); (S_.party.length < 6 ? S_.party : S_.box).push(b); QUEST.hit('hatch'); await say([`${d.name} hatched from the egg!${b.shiny ? ' And it\'s SHINY!' : ''}`, ...(e.mv ? [`It already knows ${e.mv}! It must have been listening.`] : []), ...(first ? [d.note] : []), S_.party.includes(b) ? 'It joined your team!' : 'Your team is full, so it went to the Lodge sanctuary.']); drop(l); saveGame();
+}
+</script><script>
+// ---- the Endless Tower: one team, no bag, and a gift after every floor ----
+const TOWER = { best: () => S_.tower?.best || 0 };
+const TOWER_PRIZE = f => [['egg', 1], ['bcandy', 2], ['lcharm', 2], ['hcandy', 1]][f / 5 % 4]; // the first time you get past every fifth floor
+const TOWER_WHO = [['Bell', 'fist'], ['Sable', 'cross'], ['Perrin', 'calm'], ['Odo', 'hip'], ['Wren', 'point'], ['Tobin', 'throw']];
+function towerFoes(f, base) {
+  const raw = base - 6 + Math.floor(f * .8 + Math.max(0, f - 20) * .4), lv = clamp(raw, 3, 100), up = 1.045 ** Math.max(0, raw - 100), roots = Object.keys(DEX).filter(k => rootOf(k) === k && !DEX[k].legend && !DEX[k].ultimate && !DEX[k].light), grown = id => { while (DEX[id].evo && lv >= DEX[id].evo[0]) id = DEX[id].evo[1]; return id; }, one = (id, k = 1) => { const b = makeBeast(id, lv, [9, 9, 9, 9]); if (up * k !== 1) b.up = up * k; b.hp = stat(b, 'hp'); return b; };
+  if (f % 10 === 0) return { boss: true, foes: [one(grown(pick(Object.keys(DEX).filter(k => rootOf(k) === k && (DEX[k].legend || DEX[k].ultimate)))), 1.2)] };
+  if (f % 5 === 0) { const [name, pose] = TOWER_WHO[(f / 5 | 0) % TOWER_WHO.length], look = { ...LOOK.hiker, pose, acc: ['#e2503f', '#4a9ac0', '#f4b41a'][f % 3], coat: ['#5a3a8c', '#2a6a5a', '#8a3a4a'][(f / 5 | 0) % 3] }; return { tamer: { name: 'Climber ' + name, look, coins: 100 + f * 15, lose: 'Go on up, then. Tell me what the view\'s like.' }, foes: Array.from({ length: f > 12 ? 3 : 2 }, () => one(grown(pick(roots)))) }; }
+  return { foes: [one(grown(pick(roots)))] };
+}
+const BOONS = {
+  rest: ['A hot supper', 'Everybody still standing gets half their HP back.', () => TW.team.forEach(b => b.hp > 0 && (b.hp = Math.min(stat(b, 'hp'), b.hp + Math.ceil(stat(b, 'hp') * .5))))],
+  wake: ['A loud bell', 'Wakes everybody who has fainted, with half their HP.', () => TW.team.forEach(b => b.hp <= 0 && (b.hp = Math.ceil(stat(b, 'hp') * .5), b.st = null))],
+  atk: ['Sharp claws', 'Your team hits 12% harder until you leave.', () => TW.buff.atk = (TW.buff.atk || 1) + .12],
+  def: ['Thick coats', 'Your team is 12% tougher until you leave.', () => TW.buff.def = (TW.buff.def || 1) + .12],
+  spd: ['Light feet', 'Your team is 15% faster until you leave.', () => TW.buff.spd = (TW.buff.spd || 1) + .15],
+  gold: ['A heavy purse', 'Coins, right now. They\'re yours even if you lose.', f => { TW.coins += 150 + f * 40; }],
+};
+async function towerPage() {
+  for (;;) {
+    const back = push({ full: true, draw(g) {
+      g.drawImage(battleBg('tower'), -PAD, 0); rect(g, -VX, 0, VW, H, 'rgba(24,12,44,.45)'); rect(g, -VX, 0, VW, 17, INK); rect(g, -VX, 17, VW, 1, GOLD); text(g, 'Endless Tower', 8, 5, PAPER); textR(g, 'Back', W - 8, 5, GOLD); taps.push([190, 0, 50, 17, () => key('b')]);
+      for (let i = 0; i < 8; i++) { const w = 56 - i * 4, y = 108 - i * 11; rect(g, 62 - w / 2, y, w, 11, INK); rect(g, 63 - w / 2, y + 1, w - 2, 9, i % 2 ? '#8a7aa8' : '#9a8ab8'); for (let q = -1; q < 2; q++) if (w > 30 || !q) rect(g, 61 + q * 14, y + 3, 4, 5, (tick / 30 + i * 3 + q | 0) % 5 ? '#ffe28a' : '#4a3a6a'); } rect(g, 58, 20, 8, 11, GOLD);
+      text(g, 'Best floor', 128, 26, '#e0d0ff', INK); text(g, TOWER.best() ? String(TOWER.best()) : 'None yet', 128, 38, GOLD, INK, TOWER.best() ? 2 : 1); const n = (Math.floor(TOWER.best() / 5) + 1) * 5, [k, q] = TOWER_PRIZE(n); text(g, `Floor ${n} prize`, 128, 58, '#e0d0ff', INK); text(g, k === 'egg' ? 'A mystery egg' : many(q, ITEMS[k].n), 128, 69, PAPER, INK);
+      panel(g, 3, 126, 234, 47); wrap('Your team starts fresh. Pick a gift after each floor. No bags allowed! Go home whenever you like.', 216).slice(0, 3).forEach((r, i) => text(g, r, 12, 133 + i * 12)); } }), i = await choose(['Start climbing', 'My team', 'Back'], { x: 124, y: 80, w: 112 }); drop(back);
+    if (i === 1) { await teamMenu(); continue; } if (i === 0) { await towerRun(); raidLeft = 1; } return;
+  }
+}
+async function towerRun() {
+  const base = Math.max(1, ...S_.party.map(b => b.lv)), team = [...S_.party], was = team.map(b => [b, b.hp, b.st, b.stT, b.moves.map(m => [m, m.u])]); let f = 0, how = 'lose'; Object.assign(TW, { on: 1, team, buff: {}, coins: 0 }); team.forEach(mend);
+  const scenery = () => cutS = { bg: 'tower', lights: 1, who: [{ c: tamerArt(LOOK.you), x: 40, y: 132 }] }; await fadeOut(); scenery(); scene = 'cut'; Sound.play('tower'); await fadeIn();
+  try {
+    for (;;) {
+      const n = f + 1, S = towerFoes(n, base); await towerSign(n, S); const r = await battle({ ...S, bg: 'tower', song: S.boss ? 'warden' : S.tamer ? 'battle' : undefined, solo: 1, nobag: 1, keep: 'It lives here. It\'s got a little bed and everything. You can\'t take it home.', rise: 'was asleep on the stairs. It isn\'t now!' }); if (r !== 'win') { how = r; break; }
+      f = n; QUEST.hit('tower'); for (const b of team) if (b.hp > 0) { b.moves.forEach(m => m.u = MOVES[m.n][3]); b.hp = Math.min(stat(b, 'hp'), b.hp + Math.ceil(stat(b, 'hp') * .15)); } scenery(); scene = 'cut'; Sound.play('tower'); await fadeIn(); if (!await towerGift(f)) { how = 'left'; break; }
+    }
+  } finally { TW.on = 0; for (const [b, hp, st, stT, ms] of was) { b.hp = clamp(hp, 0, stat(b, 'hp')); b.st = st; b.stT = stT; ms.forEach(([m, u]) => m.u = u); } }
+  if (scene !== 'cut') scene = 'cut'; await fadeOut(); cutS = null; await backToWorld(); const old = TOWER.best(), T_ = S_.tower ||= { best: 0 }; T_.best = Math.max(old, f); const pay = f * 60 + TW.coins; S_.coins += pay;
+  await say([how === 'lose' ? 'Your team wakes up at the bottom of the stairs. Somebody\'s put a blanket over them.' : 'You walk back down. It\'s a lot of stairs.', f ? `You cleared ${f} floor${f > 1 ? 's' : ''}${f > old ? '! That\'s your best climb yet!' : '.'} You earned ${pay} coins.` : 'You didn\'t clear a floor this time. The tower isn\'t going anywhere.']);
+  for (let q = (Math.floor(old / 5) + 1) * 5; q <= f; q += 5) { const [k, n] = TOWER_PRIZE(q); await say(`A prize for reaching floor ${q}!`); if (k === 'egg') { eggs().push(luckyEgg()); Sound.fx('tame'); await say('It\'s a mystery egg! You can look at it under Adventures.'); } else await give(k, n); }
+  syncPos(); if (F_().starter) saveGame();
+}
+async function towerSign(n, S) { Sound.fx('ok'); const l = push({ key() {}, draw(g) { panel(g, 52, 52, 136, 40); textC(g, `Floor ${n}`, 120, 60, INK, null, 2); textC(g, S.boss ? 'Something very big' : S.tamer ? 'Somebody got here first' : 'Something moves', 120, 79, S.boss ? CORAL : TEAL); } }); await wait(S.boss ? 1300 : 900); drop(l); }
+async function towerGift(f) {
+  const hurt = TW.team.some(b => b.hp <= 0), L = ['rest', ...[...(hurt ? ['wake'] : []), ...['atk', 'def', 'spd', 'gold'].sort(() => Math.random() - .5)].slice(0, 2)], up = TW.team.filter(b => b.hp > 0).length;
+  for (;;) {
+    const i = await choose([...L.map(k => BOONS[k][0]), 'Go home'], { x: 96, y: 56, w: 140, frame: (g, s) => { panel(g, 96, 20, 140, 33); text(g, `Floor ${f} cleared!`, 105, 26, TEAL); text(g, `${up} of ${TW.team.length} still standing`, 105, 38); panel(g, 3, 134, 234, 39); wrap(s < L.length ? BOONS[L[s]][1] : `Stop here and keep ${f * 60 + TW.coins} coins.`, 214).slice(0, 2).forEach((r, q) => text(g, r, 13, 143 + q * 11)); }, cancel: false });
+    if (i === L.length) { if (await ask('Go home now? Next time you start from floor 1 again.', 'Go home', 'Keep climbing')) return false; continue; } BOONS[L[i]][2](f); Sound.fx('heal'); return true;
+  }
+}
+</script><script>
+// ---- daily quests: three small jobs a day, and something better for a whole week of them ----
+const QUEST = (() => {
+  const KINDS = { // how many, what it says, the prize
+    win: [6, 'Win 6 battles', 'bsalve', 2], catch: [2, 'Catch 2 beasts', 'gcharm', 2], walk: [400, 'Walk 400 steps', 'treat', 3], ride: [250, 'Ride for 250 steps', 'bell', 2], tower: [4, 'Clear 4 floors of the Endless Tower', 'candy', 5], pat: [3, 'Talk to your beasts 3 times', 'candy', 3], hatch: [1, 'Hatch an egg', 'lcharm', 1], raid: [1, 'Fight the weekly raid', 'gcharm', 3],
+  }, day = (o = 0) => { const d = new Date(); d.setDate(d.getDate() + o); return d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  let mem = null; const keep = () => { try { localStorage.setItem('tamewild.quests', JSON.stringify(mem)); } catch {} };
+  // Three for today, picked from the date. Nobody is asked for something that they can't do yet.
+  function deal() {
+    let s = day() * 31 + 7; const r = n => { s = (s * 1103515245 + 12345) % 2147483648; return Math.floor(s / 2147483648 * n); }, L = ['win', 'catch', 'walk', 'pat', 'tower']; if (S_.party[0]?.lv >= RIDE_LV) L.push('ride'); if (S_.eggs?.length) L.push('hatch'); if (S_.party.some(b => b.lv >= 20)) L.push('raid'); const out = []; while (out.length < 3) out.push(L.splice(r(L.length), 1)[0]); return out.map(k => [k, 0, 0]);
+  }
+  const A = { KINDS }; const good = m => m && Array.isArray(m.L) && m.L.length === 3 && m.L.every(q => Array.isArray(q) && KINDS[q[0]]);
+  A.now = () => { if (!mem) try { mem = JSON.parse(localStorage.getItem('tamewild.quests')); } catch {} if (!good(mem)) mem = null; if (mem?.d !== day() && S_?.party.length) { mem = { d: day(), L: deal(), run: mem && mem.last === day(-1) ? mem.run : 0, last: mem?.last || 0 }; keep(); } return mem; };
+  A.hit = (k, n = 1) => { if (!F_().starter) return; const m = A.now(), q = m?.L.find(q => q[0] === k); if (!q || q[1] >= KINDS[k][0]) return; q[1] = Math.min(KINDS[k][0], q[1] + n); if (q[1] >= KINDS[k][0]) { Sound.fx('item'); tell('Quest done! See Adventures.'); keep(); } else if (k !== 'walk' && k !== 'ride' || q[1] % 20 === 0) keep(); };
+  A.ready = () => A.now()?.L.filter(q => q[1] >= KINDS[q[0]][0] && !q[2]).length || 0; A.got = () => A.now()?.L.filter(q => q[2]).length || 0; A.coins = () => 150 + 8 * Math.max(1, ...S_.party.map(b => b.lv));
+  A.claim = i => { const m = A.now(), q = m.L[i]; if (!q || q[2] || q[1] < KINDS[q[0]][0]) return null; q[2] = 1; const all = m.L.every(q => q[2]); if (all) { m.run = (m.last === day(-1) ? m.run : 0) + 1; m.last = day(); } keep(); return { k: KINDS[q[0]], all, run: m.run }; };
+  return A;
+})();
+async function questPage() {
+  let at = 0; for (;;) {
+    const m = QUEST.now(); if (!m) return; const back = push({ full: true, draw(g) { page(g, 'Daily quests', 'Back'); taps.push([190, 0, 50, 17, () => key('b')]); } }), over = m.L.every(q => q[2]), w = (m.run || 0) % 7 || (over ? 7 : 0);
+    const i = await new Promise(res => { let sel = at; const end = v => { drop(l); res(v); }, l = push({ key(k) { if (k === 'b') { Sound.fx('back'); end(-1); } if (k === 'up' || k === 'down') { sel = (sel + (k === 'up' ? 2 : 1)) % 3; Sound.fx('move'); } if (k === 'a') end(sel); }, draw(g) {
+      m.L.forEach(([k, n, got], i) => { const [need, s, it, c] = QUEST.KINDS[k], y = 22 + i * 36, full = n >= need; panel(g, 3, y, 234, 34, i === sel ? '#ffe2a0' : got ? '#cfe4d8' : PAPER, i === sel ? CORAL : INK); g.drawImage(itemArt(it), 11, y + 10); text(g, s, 30, y + 6, got ? '#7a948a' : INK); bar(g, 30, y + 21, 110, n / need, '#4cc46a', '#2c9456'); text(g, `${n}/${need}`, 146, y + 19, '#8a6a78'); textR(g, got ? 'Done' : full ? 'Collect!' : 'x' + c, 229, y + 19, got ? '#7a948a' : full ? tick % 40 < 28 ? CORAL : GOLD : TEAL); taps.push([3, y, 234, 34, () => { if (sel === i) end(i); else { sel = i; if (full && !got) end(i); } }]); });
+      panel(g, 3, 131, 234, 42); text(g, over ? 'All done for today! New ones tomorrow.' : 'Finish all three for a Light Charm.', 12, 138); for (let q = 0; q < 7; q++) { const on = q < w; pill(g, 12 + q * 15, 153, 12, 12, INK); pill(g, 13 + q * 15, 154, 10, 10, on ? GOLD : '#e3c892'); } text(g, '7 days in a row:', 124, 151, TEAL); text(g, 'a mystery egg!', 124, 161, TEAL); } }); });
+    drop(back); if (i < 0) return; at = i; const r = QUEST.claim(i); if (!r) { Sound.fx('bump'); continue; } const c = QUEST.coins(); S_.coins += c; await give(r.k[2], r.k[3]); tell(`+${c} coins`);
+    if (r.all) { await say('That\'s all three! Here\'s something extra.'); await give('lcharm', 1); if (r.run % 7 === 0) { eggs().push(luckyEgg()); Sound.fx('tame'); await say('Seven days in a row! Somebody\'s left a mystery egg on your doorstep!'); } } if (F_().starter) saveGame();
+  }
+}
+// ---- one place for everything there is to do besides the story ----
+async function adventures() {
+  let at = 0; for (;;) {
+    const over = raidOver(), rd = QUEST.ready(), L = [{ t: 'Daily quests', r: rd ? 'Collect!' : `${QUEST.got()} of 3`, rc: rd ? CORAL : undefined }, { t: 'Weekly raid', r: over ? 'Done' : DEX[RAID.of(RAID.now())].name }, { t: 'Endless Tower', r: TOWER.best() ? 'Best: ' + TOWER.best() : 'New' }, { t: 'Eggs', r: eggs().length ? `${eggs().length} of ${EGG.MAX}` : 'None' }, { t: 'Back' }], why = ['Three small jobs a day, with a prize for each.', 'One mighty beast a week, and one throw to catch it.', 'Climb as high as you can. A gift after every floor.', 'Two beasts can have an egg at any Beast Center.', 'Back to the menu.'];
+    const back = push({ full: true, draw(g) { page(g, 'Adventures', 'Back'); taps.push([190, 0, 50, 17, () => key('b')]); } }), i = await choose(L, { x: 14, y: 24, w: 212, lh: 19, at, frame: (g, s) => { panel(g, 3, 140, 234, 33); wrap(why[s], 214).slice(0, 2).forEach((r, q) => text(g, r, 13, 147 + q * 11)); } }); drop(back); if (i < 0 || i === 4) return; at = i;
+    if (i === 0) await questPage(); if (i === 1) await raidPage(); if (i === 2) await towerPage(); if (i === 3) await eggsPage(); if (raidLeft) return;
+  }
+}
 </script>
 <script>
 // The walking-about part, title screen, saving, input and the main loop.
@@ -15223,7 +15381,7 @@ const beastBehind = (x, y) => M.noFollow ? undefined : S_.party.find((b, i) => T
 // Everyone steps to where the one in front just stood. If you walk back through the line, whoever you stand on waits until you are past.
 function teamStep(nx, ny) {
   let to = [YOU.x, YOU.y]; TEAM.forEach((f, i) => {
-    f.go = false; if (i >= S_.party.length) { f.hide = true; return; } if (!to) return; const [x, y] = to, far = Math.abs(f.x - x) + Math.abs(f.y - y);
+    f.go = false; if (!i && riding()) { f.hide = true; f.x = nx; f.y = ny; return; } if (i >= S_.party.length) { f.hide = true; return; } if (!to) return; const [x, y] = to, far = Math.abs(f.x - x) + Math.abs(f.y - y);
     if (f.hide && far > 1) { f.x = x; f.y = y; to = null; return; } if (!far || x === nx && y === ny) { to = null; return; }
     to = [f.x, f.y]; f.fx = f.x; f.fy = f.y; f.dir = Math.abs(x - f.x) >= Math.abs(y - f.y) ? x > f.x ? 'right' : 'left' : y > f.y ? 'down' : 'up'; f.hide = false; f.go = true; f.ox = (f.x - x) * 16; f.oy = (f.y - y) * 16; f.x = x; f.y = y;
   });
@@ -15257,7 +15415,7 @@ function worldUpdate() {
   if (free && tick % 50 === 0) for (const n of npcs()) if (n.roam && Math.random() < .4) { const d = pick(['up', 'down', 'left', 'right']), [a, b] = DIR[d]; n.dir = d; if (at(M, n.x + a, n.y + b) === '.' && !solid(n.x + a, n.y + b) && !(YOU.x === n.x + a && YOU.y === n.y + b) && !beastBehind(n.x + a, n.y + b) && Math.abs(n.x + a - (n.hx ??= n.x)) < 4 && Math.abs(n.y + b - (n.hy ??= n.y)) < 3) step(n, d); }
   if (!free) tapped = null; if (!YOU.moving && free) tryWalk();
   if (YOU.moving) {
-    YOU.t += (YOU.run ? 2.1 : 1.25) * (cheat('zoom') ? 2 : 1); const [a, b] = DIR[YOU.dir], k = Math.min(16, YOU.t); YOU.ox = -a * (16 - k); YOU.oy = -b * (16 - k); for (const f of TEAM) if (f.go) { f.ox = (f.fx - f.x) * (16 - k); f.oy = (f.fy - f.y) * (16 - k); }
+    YOU.t += (riding() ? YOU.run ? 3.6 : 2.7 : YOU.run ? 2.1 : 1.25) * (cheat('zoom') ? 2 : 1); const [a, b] = DIR[YOU.dir], k = Math.min(16, YOU.t); YOU.ox = -a * (16 - k); YOU.oy = -b * (16 - k); for (const f of TEAM) if (f.go) { f.ox = (f.fx - f.x) * (16 - k); f.oy = (f.fy - f.y) * (16 - k); }
     if (YOU.t >= 16) { YOU.moving = false; YOU.ox = YOU.oy = 0; for (const f of TEAM) { f.ox = f.oy = 0; f.go = false; } YOU.foot ^= 1; if (!arrive() && !busy && !UI.length) tryWalk(); }
   }
 }
@@ -15279,8 +15437,8 @@ function arrive() {
   if (t === 'D') { Sound.fx('door'); const o = S_.out; script(() => go(o.map, o.x, o.y, 'down')); return true; }
   if (it) { F_()[`item_${S_.map}_${x}_${y}`] = 1; script(() => give(it[2], it[3])); return true; }
   for (const n of npcs()) if (n.sight && !F_()['won_' + n.id]) { const [a, b] = DIR[n.dir]; for (let k = 1; k <= n.sight; k++) { const X = n.x + a * k, Y = n.y + b * k; if (X === x && Y === y) { script(() => spotted(n, k)); return true; } if (solid(X, Y)) break; } }
-  if (taleStep(x, y)) return true;
-  if (t === ',') { Sound.fx('grass'); for (let i = 0; i < 5; i++) bits.push({ x: x * 16 + 3 + i * 3, y: y * 16 + 10, vx: (Math.random() - .5) * 1.2, vy: -1 - Math.random(), life: 16 }); if (--calmSteps < 0 && !cheat('ghost') && !(S_.quiet > 0) && M.wild && alive().length && Math.random() < .125) { script(encounter); return true; } }
+  if (taleStep(x, y)) return true; QUEST.hit('walk'); if (riding()) QUEST.hit('ride'); if (eggStep()) return true;
+  if (t === ',') { Sound.fx('grass'); for (let i = 0; i < 5; i++) bits.push({ x: x * 16 + 3 + i * 3, y: y * 16 + 10, vx: (Math.random() - .5) * 1.2, vy: -1 - Math.random(), life: 16 }); if (--calmSteps < 0 && !cheat('ghost') && !(S_.quiet > 0) && M.wild && alive().length && Math.random() < (riding() ? .07 : .125)) { script(encounter); return true; } }
   return false;
 }
 async function encounter() {
@@ -15306,8 +15464,8 @@ async function interact() {
 async function mainMenu() {
   let i = 0; for (;;) {
     const info = push({ draw(g) { panel(g, 4, 4, 136, 122); text(g, `${S_.coins} coins`, 13, 11); textR(g, `${Math.floor(S_.time / 3600)}:${String(Math.floor(S_.time / 60) % 60).padStart(2, '0')}`, 131, 11, '#8a6a78'); const have = Array.from({ length: 16 }, (_, i) => i + 1).filter(n => F_()['crest' + n]); if (crests() < 4) [1, 2, 3].forEach(n => { if (F_()['crest' + n]) crestArt(g, 26 + (n - 1) * 22, 31, n); else { rect(g, 21 + (n - 1) * 22, 29, 10, 3, '#e3c892'); rect(g, 24 + (n - 1) * 22, 26, 3, 9, '#e3c892'); } }); else have.forEach((n, i) => crestArt(g, 17 + i % 8 * 14, 27 + (i >> 3) * 9, n, .5)); const t = F_().aurora && book()?.title, y = crests() > 8 ? 44 : crests() < 4 ? 43 : 36; if (t) text(g, t, 13, y, CORAL); wrap(goal(), 118).slice(0, 7).forEach((r, j) => text(g, r, 13, y + (t ? 12 : 2) + j * 10, TEAL)); } });
-    const L = ['Team', 'Bag', 'Fieldbook', ...(F_().starter ? ['Weekly raid'] : []), 'My character', 'Leaderboard', ...(S_.room ? ['Friends'] : []), 'Journal', 'Save', 'Options', ...(ADMIN.on ? ['Admin tools'] : NET.on || S_.room ? [] : ['Cheat codes']), ...(cheat('ends') && !S_.room ? ['Chapters'] : []), 'Main menu', 'Close']; i = await choose(L, { x: 144, y: 4, w: 92, rows: 10, lh: L.length > 9 ? 14 : 15, at: i }); drop(info);
-    if (i < 0 || L[i] === 'Close') return; if (L[i] === 'Weekly raid') { raidLeft = 0; await raidPage(); if (raidLeft) { raidLeft = 0; return; } continue; } if (L[i] === 'My character') { await characterPage(); continue; } if (L[i] === 'Leaderboard') { await boardPage(); continue; } if (L[i] === 'Chapters') { await chaptersPage(); if (turned) return; continue; } if (L[i] === 'Admin tools') { await adminTools(); if (turned) return; continue; } if (L[i] === 'Cheat codes') { await cheatPage(); if (turned) return; continue; } if (L[i] === 'Main menu') { if (await ask(F_().starter ? 'Save, and go to the main menu?' : 'Go to the main menu? The game only saves once you have a partner.', 'Main menu', 'Stay')) return toTitle(); continue; } if (L[i] === 'Friends') { await togetherMenu(); if (closeMenu) { closeMenu = 0; return; } continue; } if (i === 0) { if (S_.party.length) await teamMenu(); else await say('There\'s nobody walking with you yet. Isolde can fix that. She\'s in the Hall.'); } if (i === 1) await bagMenu(false); if (i === 2) await fieldbook(); if (L[i] === 'Journal') await journal(); if (L[i] === 'Save') await saveAsk(); if (L[i] === 'Options') await optionsPage();
+    const L = ['Team', 'Bag', 'Fieldbook', ...(F_().starter ? ['Adventures', S_.ride ? 'Hop off' : 'Ride'] : []), 'My character', 'Leaderboard', ...(S_.room ? ['Friends'] : []), 'Journal', 'Save', 'Options', ...(ADMIN.on ? ['Admin tools'] : NET.on || S_.room ? [] : ['Cheat codes']), ...(cheat('ends') && !S_.room ? ['Chapters'] : []), 'Main menu', 'Close']; i = await choose(L, { x: 144, y: 4, w: 92, rows: 10, lh: L.length > 9 ? 14 : 15, at: i }); drop(info);
+    if (i < 0 || L[i] === 'Close') return; if (L[i] === 'Adventures') { raidLeft = 0; await adventures(); if (raidLeft) { raidLeft = 0; return; } continue; } if (L[i] === 'Ride' || L[i] === 'Hop off') { const on = S_.ride; await hopOn(); if (on !== S_.ride) return; continue; } if (L[i] === 'My character') { await characterPage(); continue; } if (L[i] === 'Leaderboard') { await boardPage(); continue; } if (L[i] === 'Chapters') { await chaptersPage(); if (turned) return; continue; } if (L[i] === 'Admin tools') { await adminTools(); if (turned) return; continue; } if (L[i] === 'Cheat codes') { await cheatPage(); if (turned) return; continue; } if (L[i] === 'Main menu') { if (await ask(F_().starter ? 'Save, and go to the main menu?' : 'Go to the main menu? The game only saves once you have a partner.', 'Main menu', 'Stay')) return toTitle(); continue; } if (L[i] === 'Friends') { await togetherMenu(); if (closeMenu) { closeMenu = 0; return; } continue; } if (i === 0) { if (S_.party.length) await teamMenu(); else await say('There\'s nobody walking with you yet. Isolde can fix that. She\'s in the Hall.'); } if (i === 1) await bagMenu(false); if (i === 2) await fieldbook(); if (L[i] === 'Journal') await journal(); if (L[i] === 'Save') await saveAsk(); if (L[i] === 'Options') await optionsPage();
   }
 }
 async function teamMenu() {
@@ -15347,12 +15505,12 @@ function drawWorld(g) {
   // a beast walking behind its tamer. In a crowd, only the first dozen are drawn alive, to be kind to slow phones.
   let crowd = 0; const walker = (id, x0, y0, dir, moving, low = 12, b) => [y0 + low, () => {
     if (x0 < X - 30 || x0 > X + VW + 20 || y0 < Y - 20 || y0 > Y + H + 30) return; const c = sprite(id, dir === 'up' ? 'miniback' : 'mini'), x = Math.round(x0) - 5, y = Math.round(y0) - 11, tx = Math.round(x0 / 16), ty = Math.round(y0 / 16), live = crowd++ < 12, o = live ? pace_(c, moving, b) : null, put = (x, y) => live ? breathe(g, c, x, y, 1, 1, o) : g.drawImage(c, x, y - (moving && tick >> 2 & 1 ? 1 : 0));
-    g.fillStyle = 'rgba(20,20,50,.25)'; g.beginPath(); g.ellipse(x + 13, y0 + 13, 8, 2.6, 0, 0, 7); g.fill(); if (dir === 'right') { g.save(); g.translate(x + c.width, y); g.scale(-1, 1); put(0, 0); g.restore(); } else put(x, y); if (id.includes('*')) glint(g, x + 13, y + 13); if (inTall(tx, ty)) g.drawImage(tallArt(th), 0, 8, 16, 8, tx * 16, ty * 16 + 8, 16, 8); const l = glows(plainId(id)); if (l) LIGHTS.push([x0 + 8, y0 + 4, l]);
+    g.fillStyle = 'rgba(20,20,50,.25)'; g.beginPath(); g.ellipse(x + 13, y0 + 13, 8, 2.6, 0, 0, 7); g.fill(); if (dir === 'right') { g.save(); g.translate(x + c.width, y); g.scale(-1, 1); put(0, 0); g.restore(); } else put(x, y); if (inTall(tx, ty)) g.drawImage(tallArt(th), 0, 8, 16, 8, tx * 16, ty * 16 + 8, 16, 8); const l = glows(plainId(id)); if (l) LIGHTS.push([x0 + 8, y0 + 4, l]);
   }];
   friendLayers(g, L, person_, walker);
-  if (!M.noFollow) TEAM.forEach((f, i) => { const b = S_.party[i]; if (b && !f.hide) L.push(walker(skin(b), f.x * 16 + f.ox, f.y * 16 + f.oy, f.dir, YOU.moving && f.go, 12 - i * .01, b)); });
+  if (!M.noFollow) TEAM.forEach((f, i) => { const b = S_.party[i]; if (b && !f.hide && !(!i && riding())) L.push(walker(skin(b), f.x * 16 + f.ox, f.y * 16 + f.oy, f.dir, YOU.moving && f.go, 12 - i * .01, b)); });
   const lead = S_.party[0]; LIGHTS.push([px + 8, py + 4, lead && glows(lead.id) > 50 ? 44 : 34]);
-  L.push([YOU.y * 16 + YOU.oy + 13.5, () => person_(YOU, YOU.dir, YOU.moving ? YOU.t : 0, YOU.foot)]); L.sort((a, b) => a[0] - b[0]).forEach(l => l[1]()); for (const b of bits) rect(g, b.x, b.y, 2, 2, b.c || th.tall[2]); g.restore(); weather(g, X, Y, px - X + 8, py - Y + 4); const gloom = Math.max(th?.dark || 0, M.dim && F_()[M.dim] ? 0 : M.dark || 0, M.dusk && F_()[M.dusk] ? .5 : 0, nightfall, nightNow() ? M.room ? .62 : .84 : 0); if (gloom) shade(g, X, Y, gloom, th?.dark && M.theme !== 'dark' ? th.gloom || '#120c2c' : '#0a0a24'); hint(g, X, Y);
+  L.push([YOU.y * 16 + YOU.oy + 13.5, () => riding() ? drawRider(g, skin(lead), YOU.look, px, py, YOU.dir, YOU.moving, 0, lead.st) : person_(YOU, YOU.dir, YOU.moving ? YOU.t : 0, YOU.foot)]); L.sort((a, b) => a[0] - b[0]).forEach(l => l[1]()); for (const b of bits) rect(g, b.x, b.y, 2, 2, b.c || th.tall[2]); g.restore(); weather(g, X, Y, px - X + 8, py - Y + 4); const gloom = Math.max(th?.dark || 0, M.dim && F_()[M.dim] ? 0 : M.dark || 0, M.dusk && F_()[M.dusk] ? .5 : 0, nightfall, nightNow() ? M.room ? .62 : .84 : 0); if (gloom) shade(g, X, Y, gloom, th?.dark && M.theme !== 'dark' ? th.gloom || '#120c2c' : '#0a0a24'); hint(g, X, Y);
   if (banner > 0 && !busy) { const y = Math.round(-22 + 26 * clamp(Math.min(banner, 150 - banner) / 14, 0, 1)); const w = textW(M.name) + 22; panel(g, 5, y, w, 18); text(g, M.name, 16, y + 6); }
 }
 function aurora(g, v) { const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD * 2; x += 2) { const y = 10 + Math.sin(x / 30 + T_ / 90) * 9 + Math.sin(x / 13 - T_ / 60) * 4; for (const [o, h, c, a] of [[0, 12, '116,224,192', .36], [9, 11, '95,200,232', .26], [18, 13, '160,128,240', .22]]) rect(g, x, y + o, 2, h, `rgba(${c},${a * v})`); } }
@@ -15411,7 +15569,7 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '4.2'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '4.3'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
   const sub = Math.round(Math.sin(tick / 50) * 1.5), sw = textW(SUBTITLE) + 18; pill(g, 120 - (sw >> 1), 52 + sub, sw, 13, INK); pill(g, 121 - (sw >> 1), 53 + sub, sw - 2, 11, '#5a2f6a'); textC(g, SUBTITLE, 120, 55 + sub, '#ffe27a', INK);
