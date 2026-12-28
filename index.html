@@ -4325,6 +4325,9 @@ const ITEMS = {
   gcharm: { n: 'Gold Charm', cost: 190, note: 'Twice as persuasive as a plain Charm.', art: ['#f4b41a', '#7a55c8'] },
   lcharm: { n: 'Light Charm', cost: 420, note: 'Three times as persuasive as a plain Charm.', art: ['#fff0a0', '#6a5ab0'], from: 6 },
   treat: { n: 'Honey Treat', cost: 35, note: 'Calms a wild beast, so Charms work better on it.', art: 'treat' },
+  candy: { n: 'XP Candy', cost: 80, note: 'Gives one beast 200 XP. Tastes of strawberries.', xp: 200, art: ['#f0719a', '#ffd0dc'], sweet: 1 },
+  bcandy: { n: 'Big XP Candy', cost: 400, note: 'Gives one beast 1500 XP. Tastes of blueberries.', xp: 1500, art: ['#4a8ae0', '#c8e4ff'], sweet: 1, crest: 1 },
+  hcandy: { n: 'Huge XP Candy', cost: 2000, note: 'Gives one beast 10000 XP. Tastes of absolutely everything.', xp: 10000, art: ['#f4b41a', '#fff0a0'], sweet: 1, from: 3 },
   salve: { n: 'Salve', cost: 45, note: 'Restores 30 HP.', heal: 30, art: 'salve' },
   bsalve: { n: 'Big Salve', cost: 130, note: 'Restores 90 HP.', heal: 90, art: 'bsalve' },
   soup: { n: 'Hot Soup', cost: 320, note: 'Restores 200 HP. Marlo will not say what is in it.', heal: 200, art: 'soup', from: 4 },
@@ -4335,7 +4338,8 @@ const ITEMS = {
 const itemC = {};
 function itemArt(k) {
   if (itemC[k]) return itemC[k]; const a = ITEMS[k].art, bottle = (c, big) => [S([[4, 13], [2.5, 9], [4, 6], [5, 5], [9, 5], [10, 6], [11.5, 9], [10, 13]], c, { o: [E(5.5, 9, 1.2, 2, '#ffffff', { flat: 1 }), ...(big ? [P([[6, 7], [8.5, 7], [8.5, 12], [6, 12]], '#ffffff', { flat: 1 }), P([[4, 8.6], [11, 8.6], [11, 10.6], [4, 10.6]], '#ffffff', { flat: 1 })] : [])] }), P([[5, 5], [5, 1], [9, 1], [9, 5]], '#c89a6c')];
-  const p = Array.isArray(a) ? [T([[4, 8], [3, 13]], 1.3, .8, a[1]), T([[10, 8], [11, 13]], 1.3, .8, a[1]), T([[7, 9], [7, 14]], 1.3, .8, '#fff0d0'), E(7, 5.5, 5.5, 5.5, a[0], { o: [E(7, 5.5, 3.6, 3.6, '#4a3158', { flat: 1 }), T([[4, 3], [10, 8]], .45, .45, '#fff0d0', { flat: 1 }), T([[10, 3], [4, 8]], .45, .45, '#fff0d0', { flat: 1 }), E(7, 5.5, 1.3, 1.3, a[1], { flat: 1 })] })]
+  const p = ITEMS[k].sweet ? [S([[3.6, 8], [.8, 4.6], [1.6, 8], [.8, 11.4]], a[1]), S([[8.6, 8], [11.4, 4.6], [10.6, 8], [11.4, 11.4]], a[1]), E(6.1, 8, k === 'candy' ? 3.1 : 3.7, k === 'candy' ? 3.6 : k === 'bcandy' ? 4.4 : 5.4, a[0], { o: [T([[3.6, 12], [6.8, 3]], .8, .8, a[1], { flat: 1 }), T([[6.6, 13], [9.6, 5]], .8, .8, a[1], { flat: 1 })] })]
+    : Array.isArray(a) ? [T([[4, 8], [3, 13]], 1.3, .8, a[1]), T([[10, 8], [11, 13]], 1.3, .8, a[1]), T([[7, 9], [7, 14]], 1.3, .8, '#fff0d0'), E(7, 5.5, 5.5, 5.5, a[0], { o: [E(7, 5.5, 3.6, 3.6, '#4a3158', { flat: 1 }), T([[4, 3], [10, 8]], .45, .45, '#fff0d0', { flat: 1 }), T([[10, 3], [4, 8]], .45, .45, '#fff0d0', { flat: 1 }), E(7, 5.5, 1.3, 1.3, a[1], { flat: 1 })] })]
     : a === 'treat' ? [E(7, 8, 5.5, 4.5, '#d8923a', { o: [E(5, 7, 1.2, 1, '#8a4a2a'), E(9, 9, 1.2, 1, '#8a4a2a'), E(8, 6, 1, 1, '#8a4a2a')] }), S([[3, 5], [7, 2], [11, 5], [10, 8], [8, 6], [6, 9], [4, 7]], '#ffd04a')]
       : a === 'soup' ? [E(7, 9, 5.6, 4.6, '#c8783a', { o: [T([[2, 8], [12, 8]], .7, .7, '#fff0d0')] }), E(7, 5.4, 4.8, 1.6, '#f4c86a'), T([[5, 3], [6, 1]], .5, .4, '#ffffff', { flat: 1 }), T([[9, 3], [8, .6]], .5, .4, '#ffffff', { flat: 1 })]
       : a === 'feast' ? [T([[2, 7], [7, 0], [12, 7]], 1, 1, '#a8683a'), P([[1, 6], [13, 6], [12, 13], [2, 13]], '#c89a5c', { o: [T([[1, 9], [13, 9]], .5, .5, '#8a5a34')] }), P([[1, 5], [13, 5], [11, 8.6], [8, 6.6], [5, 9], [3, 6.6]], '#e2503f')]
@@ -5405,6 +5409,13 @@ async function gain(list, amount) {
     }
   }
 }
+// XP Candy: any number of levels at once, each with its new moves, and then it may grow up.
+async function feed(b, it) {
+  const was = b.lv, top = expAt(100); Sound.fx('exp'); b.exp = Math.min(top, b.exp + it.xp); const news = [];
+  while (b.lv < 100 && b.exp >= expAt(b.lv + 1)) { const h = stat(b, 'hp'); b.lv++; b.hp += stat(b, 'hp') - h; news.push(...DEX[b.id].learn[b.lv] || []); }
+  await say(`${DEX[b.id].name} ate the ${it.n}! It gained ${it.xp} XP.`); if (b.lv === was) return say(`${expAt(b.lv + 1) - b.exp} more XP to reach level ${b.lv + 1}.`);
+  Sound.fx('level'); await say(`${DEX[b.id].name} grew to level ${b.lv}!`); for (const mv of news) await teach(b, mv); while (DEX[b.id].evo && b.lv >= DEX[b.id].evo[0]) await evolve(b);
+}
 async function teach(b, mv) {
   if (b.moves.some(m => m.n === mv)) return; const n = DEX[b.id].name, add = { n: mv, u: MOVES[mv][3] };
   if (b.moves.length < 4) { b.moves.push(add); Sound.fx('item'); return say(`${n} learned ${mv}!`); }
@@ -5444,11 +5455,11 @@ const alive = () => S_.party.filter(b => b.hp > 0);
 async function swapMenu(forced) { return pickBeast(forced ? 'Who\'s next?' : 'Swap to...', { cancel: !forced, at: Math.max(0, S_.party.findIndex(b => b.hp > 0 && b !== B.me.b)), note: 'Pick a beast to send out.', allow: b => b === B.me.b && !forced ? 'It\'s already out there!' : b.hp <= 0 ? 'It needs a rest first.' : b === B.me.b ? 'It needs a rest first.' : true }); }
 async function bagMenu(inBattle) {
   let at = 0; for (;;) {
-    const ks = Object.keys(ITEMS).filter(k => S_.bag[k] > 0 && (!inBattle || !['charm', 'gcharm', 'lcharm', 'treat'].includes(k))); if (!ks.length) { await say(inBattle ? 'There\'s nothing in here that\'d help right now.' : 'Your bag\'s empty. There\'s a button in it.'); return false; }
+    const ks = Object.keys(ITEMS).filter(k => S_.bag[k] > 0 && (!inBattle || !['charm', 'gcharm', 'lcharm', 'treat'].includes(k) && !ITEMS[k].xp)); if (!ks.length) { await say(inBattle ? 'There\'s nothing in here that\'d help right now.' : 'Your bag\'s empty. There\'s a button in it.'); return false; }
     const back = push({ full: true, draw(g) { page(g, 'Bag', `${S_.coins} coins`); } }); const i = await choose(ks.map(k => ({ t: ITEMS[k].n, r: 'x' + S_.bag[k], icon: itemArt(k) })), { x: 20, y: 24, w: 200, rows: 7, at, lh: 14, frame: (g, s) => { panel(g, 3, 130, 234, 44); wrap(ITEMS[ks[s]].note, 214).forEach((r, j) => text(g, r, 13, 137 + j * 11)); } }); drop(back);
-    if (i < 0) return false; at = i; const k = ks[i], it = ITEMS[k]; if (!it.heal && !it.cure && !it.revive) { await say(it.note + ' Use it when you meet a wild beast.'); continue; }
-    const j = await pickBeast('Use ' + it.n, { note: 'Who needs it?', allow: b => it.revive ? b.hp <= 0 || 'It\'s wide awake.' : b.hp <= 0 ? 'It\'s fainted. Try a Phoenix Fern.' : it.cure && it.heal ? b.hp < stat(b, 'hp') || !!b.st || 'It feels great already.' : it.cure ? !!b.st || 'It feels great already.' : b.hp < stat(b, 'hp') || 'It\'s as healthy as it gets.' }); if (j < 0) continue;
-    const b = S_.party[j]; S_.bag[k]--; Sound.fx('heal'); if (it.revive) b.hp = Math.ceil(stat(b, 'hp') / 2); if (it.cure) b.st = null; if (it.heal) b.hp = Math.min(stat(b, 'hp'), b.hp + it.heal);
+    if (i < 0) return false; at = i; const k = ks[i], it = ITEMS[k]; if (!it.heal && !it.cure && !it.revive && !it.xp) { await say(it.note + ' Use it when you meet a wild beast.'); continue; }
+    const j = await pickBeast('Use ' + it.n, { note: 'Who needs it?', allow: b => it.xp ? (b.lv >= 100 ? 'It\'s level 100! It can\'t grow any more.' : b.hp > 0 || 'It\'s fainted. Try a Phoenix Fern.') : it.revive ? b.hp <= 0 || 'It\'s wide awake.' : b.hp <= 0 ? 'It\'s fainted. Try a Phoenix Fern.' : it.cure && it.heal ? b.hp < stat(b, 'hp') || !!b.st || 'It feels great already.' : it.cure ? !!b.st || 'It feels great already.' : b.hp < stat(b, 'hp') || 'It\'s as healthy as it gets.' }); if (j < 0) continue;
+    const b = S_.party[j]; S_.bag[k]--; if (it.xp) { await feed(b, it); continue; } Sound.fx('heal'); if (it.revive) b.hp = Math.ceil(stat(b, 'hp') / 2); if (it.cure) b.st = null; if (it.heal) b.hp = Math.min(stat(b, 'hp'), b.hp + it.heal);
     if (inBattle) { if (b === B.me.b) await setHp(B.me, b.hp); await note(`${DEX[b.id].name} feels better.`); return true; } await say(`${DEX[b.id].name} feels better.`);
   }
 }
@@ -5596,7 +5607,7 @@ async function lodgeOld() {
   if (i === 1) return shop(); if (i === 2) return sanctuary(); return say('Mind the step! Nobody ever minds the... Every time. Every single time.', o);
 }
 async function shop(name = 'Lodge shop') {
-  const ks = Object.keys(ITEMS).filter(k => (k !== 'gcharm' || F_().crest1) && !(ITEMS[k].from && !(F_().aurora && bk() >= ITEMS[k].from))); let at = 0; const back = push({ full: true, draw(g) { page(g, name, `${S_.coins} coins`); } });
+  const ks = Object.keys(ITEMS).filter(k => (k !== 'gcharm' && !ITEMS[k].crest || F_().crest1) && !(ITEMS[k].from && !(F_().aurora && bk() >= ITEMS[k].from))); let at = 0; const back = push({ full: true, draw(g) { page(g, name, `${S_.coins} coins`); } });
   for (;;) { const i = await choose(ks.map(k => ({ t: ITEMS[k].n, r: ITEMS[k].cost + 'c', icon: itemArt(k), off: ITEMS[k].cost > S_.coins })), { x: 20, y: 22, w: 200, rows: 7, lh: 14, at, frame: (g, s) => { panel(g, 3, 130, 234, 44); wrap(ITEMS[ks[s]].note, 214).forEach((r, j) => text(g, r, 13, 137 + j * 11)); text(g, `You have ${S_.bag[ks[s]] || 0}`, 13, 160, TEAL); } }); if (i < 0) break; at = i; S_.coins -= ITEMS[ks[i]].cost; S_.bag[ks[i]] = (S_.bag[ks[i]] || 0) + 1; Sound.fx('item'); }
   drop(back);
 }
@@ -13978,7 +13989,7 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '3.2'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '3.3'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
   g.drawImage(logoC, Math.round((W - logoC.width) / 2), 22 + Math.round(Math.sin(tick / 50) * 1.5)); ['kindlit', 'axopip', 'fawnfern'].forEach((id, i) => { const x = 14 + i * 70, y = [98, 101, 97][i]; g.fillStyle = 'rgba(16,40,40,.4)'; g.beginPath(); g.ellipse(x + 36, y + 66, 25, 5, 0, 0, 7); g.fill(); breathe(g, sprite(id), x, y, i * 21); }); for (let x = -112; x < W + 112; x += 16) g.drawImage(tallArt(THEME.meadow), x + 8, 168); textR(g, 'v' + VERSION, W - 4, 4, '#c0b0e8');
