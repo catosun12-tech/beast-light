@@ -642,7 +642,7 @@ function fitted(L) {
 // The shapes of one beast, moved in by a few pixels so that ears and horns that reach past the edge stay whole.
 function partsOf(id) {
   const shift = p => p.map(q => { const o = { ...q }; if (o.t === 'e') { o.x += 4; o.y += 6; } else o.pts = o.pts.map(([x, y]) => [x + 4, y + 6]); if (o.o) o.o = shift(o.o); return o; });
-  const D = dexOf(id); return D.art2 ||= shift(fitted(D.art()));
+  const D = dexOf(id); if (!D.art2) { D.art2 = shift(fitted(D.art())); if (typeof RIG === 'object') RIG.of(id); } return D.art2; // the skeleton adds a mouth to the ones drawn without
 }
 function sprite(id, view = 'front') {
   const key = id + view; if (spriteCache[key]) return spriteCache[key];
@@ -2880,6 +2880,21 @@ const RIG = (() => {
   const FIX = {}; // by hand: which part of which beast is what, where a guess would be wrong
   const EYES = {}; // by hand: which shapes make up an eye, for the ones whose eyes were drawn in some way of their own. 'a+b c+d #skin', or 'ball:a+b' for an eye on a stalk
 
+  // Where the mouth is, by hand, for the ones whose mouth carried no mark: name, across, down, half its width, and then
+  // l: draw a closed mouth there (it had none), -a+b: shapes that are the mouth too, @a: the shape it goes on, ka: that shape is a beak, x: it is drawn wide open already
+  const MOUTH = {}; for (const z of `kindlit 22 44 3.5 l|hearthowl 17 37 5 l|pyrowulf 15 37 5|axopip 28.5 43 4|maelotl 28.5 32.7 5|oceanotl 30 37 6|fawnfern 20.5 43 3 l|grovehart 17 39.6 4 l|yggdrelk 17 41.5 4 l|nibbun 21.7 44 3 l|thumpaw 23.2 33.6 3 l|fizzhog 15 56 4|boltusk 14 51 3 l|voltammoth 28.5 41 2.6|cobblet 16 55 4|cragoliath 15.5 54.5 5.5|montitan 14 53.3 5.5|wispurr 27.5 41.6 7 -6.5+6.6+6.7+6.8|umbralynx 21 36.5 4|eclipanther 17 36 5|capkin 33.5 56 3.2|mycolossus 34.5 56 7 -2.5|mycelord 34 58 7 -2.10+2.11+2.12+2.13|clampet 26 50 4 l|duskwing 33.7 35.4 2.5|arcstag 23 52 4 l|teslacarab 35.5 34 4|narwisk 19 55 6|narwhalibur 20 49 6|magmole 24 44 5|volcanaw 22.6 45 7 -10.6+10.7+10.8+10.9|shardrake 13 32 6|adamantyr 13 35 5|boascarf 18 32 6 -7.6+7.7|chompling 20 46 7|crocodune 13 47 6 x|hopkin 31 45.5 7|lilypadre 31 43.5 6 @11|bandigo 30 33 4 x|ramperage 17.5 51.5 4 l|bumberbat 35.6 35 5|nappaca 18.5 27.6 2.5 l|chestnip 35 32 7 x|toastoad 35 46.5 7 -10@2|gargrumble 34 38 6|clamlet 36 47 2.5 l|abyssangler 25 47 7 x|chompchest 36 48 7 x|jackolump 31 36 7 x|gourdian 31 29 7 x|moolet 21 38.4 4.4 l|bovinity 22.5 40.6 4.4 l|truffler 24.5 46.2 4.4 l|boarganza 14.5 44 4 x|oddsock 19 33 6 @1|lockodile 14 52.5 7 x|cactusk 27 36.5 2.6 l|dunehammer 29 39 7 x|mummifur 30 37.4 3.5 l|steeple 39 41 2.6 l|teaphant 27 40 2.6 l|elephantea 30 37.5 2.6 l|smorehog 18.5 43 4.4 l|ramenace 36 43 7 x|mapling 20.7 40.5 4|moosetache 31 42.6 4 l|mothball 27.7 46.7 3|rustlet 35 55 3.5 l|portmantoad 34 28 7 x|chuffcalf 21 38.4 4.4 l|chuffalo 21.5 44 4.4 l|weldling 21 38.4 4.4 l|zodiyak 20 53.7 4.4 l|steampede 22 51.5 3 l|muskalf 18.5 53.8 4.4 l|muskateer 26.5 40.3 4.4 l|pigment 24.5 46.2 4.4 l|pigasus 11.5 42.8 4.4 l|sparkpug 23 43 4 -13.10|plugnacious 12.5 39 6 -16.7+16.8+16.9|snowmantis 36 31.2 2.8 l|hushpuppy 25 43 3 l|knockit 24 43 3 x|lionocker 36 44 5 x|topawry 11 30 4 l|tootlet 20 44 3 x|fanfareon 25 27 3 x|drainlet 26 32.5 7 x|plumbigator 15 37 7 x|gremlint 34 52.5 7 -10.7+10.8+10.9+10.10+10.11|coatlet 36 24.5 2.2 l|petticoati 16 33.8 3 l@5|saxolotl 22 33 3 x|eclipsect 34 35.5 3.5 l|owlcub 26.5 40 3 k21|owlbeary 25.5 31 3 k26|tomorrowl 35 33 3 k10.9|tallowl 35 36 3 k8.8|illuminowl 35 36 3 k21.8|caterwaul 25 34 5 x|possumbly 8 61.5 4 l|impossum 43 49 -2.6 l|balloonhound 13 28.3 4 l@18|origamare 9 26 4 l|origamighty 9 34 5 x|scribblet 32 50 7 -15@6|doodledragon 25 37.5 6 -20+21|peeperion 36 47.5 3 l|bonepup 23 42 7 -13.6+13.7+13.8|skelehound 15 33.5 7 -22.6+22.7+22.8|boneparte 25.5 32 7 -15.6+15.7+15.8|umbrabbit 24 46 3 l|lesserweevil 24 57.5 2.5 l|greaterweevil 29 55 3 l|wellephant 27 43 2.6 l|carrotaur 31 36.5 3 l|thalassor 16.5 33.8 6|abyssor 17 33.8 6|leviathor 17 34 6|ursylva 16 46.6 5|ursequoia 13.6 46.6 5|urseternal 14 46.6 5|auroryx 12 38 3.5 l|boreoryx 9 38 3.5 l|celestoryx 12 39 3.5 l|macelord 28 36.5 4.5|macemperor 28 38.5 4|doomlet 33.5 41 4 -14.5+14.6+14.7+14.8|doomask 29 28.6 4 -14.5+14.6+14.7+14.8|doombaron 34.3 31.7 4 -19.5+19.6+19.7+19.8|doomarch 35.6 32.3 4 -30.5+30.6+30.7+30.8|voidkit 27.5 44 4.5|blindsune 11 38 4|limitsune 31 35.5 4.5|infinitsune 36 33 5`.split('|')) { const [n, x, y, w, how = ''] = z.split(' '); MOUTH[n] = { x: +x, y: +y, w: +w, how }; }
+  // Puts that mouth on the face shape under it, so it turns, looks and opens with the head.
+  function mouthOn(r, m) {
+    const L = r.L, at = p => p.split('.').reduce(([, l], i) => [l[i], l[i].kids], [0, L])[0], [how, by] = m.how.split('@'), inside = q => { const b = box([q]); return m.x > b.x0 && m.x < b.x1 && m.y - 1 > b.y0 && m.y - 1 < b.y1; };
+    if (how[0] === 'k') { const q = at(how.slice(1)); if (!L.includes(q)) { const up = L.find(z => z.kids.includes(q)); up.kids.splice(up.kids.indexOf(q), 1); L.splice(L.indexOf(up) + 1, 0, q); } q.k = 'k'; return null; }
+    const own = how[0] === '-' ? how.slice(1).split('+').map(at) : [], on = by ? L[+by] : L.filter(q => !q.b && q.t !== 2 && !own.includes(q) && 'hxmjcb'.includes(q.k) && (r.hasHead ? q.k !== 'b' && q.k !== 'c' : 1) && inside(q)).pop() || r.eyes[0]?.par || L.find(q => q.k === (r.hasHead ? 'h' : 'b'));
+    if (how === 'x') return { ...m, par: on, shown: 1 };
+    const near = q => { const b = box([q]); return !q.ey && (q.t === 2 && b.h < 7 || q.t === 1 && q.hex === '#ffffff') && Math.abs(b.x - m.x) < (q.t === 2 ? 3 : m.w + 1) && Math.abs(b.y - m.y) < 3.2; };
+    for (const q of on.kids) if (near(q)) own.push(q); for (const q of own) q.mo = 1;
+    if (how === 'l') { const w = m.w, s = T([[m.x - w, m.y - w * .18], [m.x - w * .4, m.y + w * .2], [m.x + w * .4, m.y + w * .2], [m.x + w, m.y - w * .18]], .7, .7, lum(on.hex) < .34 ? '#d8c8f0' : '#3a2440', { flat: 1, f: 1, mo: 1 }); s.lip = 1; if (!on.kids.some(q => q.src.lip)) { (on.src.o ||= []).push(s); on.kids.push(load(s, 'x')); } }
+    return { x: m.x, y: m.y, w: m.w * 2.17, par: on };
+  }
+
   // Beasts that were drawn freehand carry no marks, so work out what each shape is.
   function guess(L, all) {
     const big = L.reduce((a, q) => { const b = box([q]); return b.a > a.b.a ? { q, b } : a; }, { b: { a: 0 } }), hasEyes = q => { let r = q.ey; every(q.kids, m => r ||= m.ey); return r; }, eyed = L.filter(q => !q.ey && hasEyes(q));
@@ -2929,7 +2944,8 @@ const RIG = (() => {
     r.legs = []; for (const q of by('l')) { const b = box([q]), x = q.t === 2 ? (q.P[1] > q.P[q.n * 2 - 1] ? q.P[0] : q.P[q.n * 2 - 2]) : b.x, dim = q.dim ? 1 : 0; let l = r.legs.find(l => l.dim === dim && Math.abs(l.x - x) < 6.5); if (!l) r.legs.push(l = { x, dim, L: [], n: 0 }); l.x = (l.x * l.n + x) / ++l.n; l.L.push(q); }
     r.legs.sort((a, b) => a.x - b.x); r.legs.forEach((l, i) => { const b = box(l.L), tubes = l.L.filter(q => q.t === 2); l.top = tubes.length ? Math.min(...tubes.map(q => Math.min(q.P[1], q.P[q.n * 2 - 1]))) : b.h > 9 ? b.y0 + 2 : b.y0 - 6; l.y = Math.min(g - 1, b.y1 - 2); if (l.y - l.top < 3) l.top = l.y - 3; l.len = l.y - l.top; l.i = i; l.front = l.x < Bc[0] + (r.legs.length < 3 ? 99 : 0); l.hip = [l.x, l.top]; for (const q of l.L) q.leg = l; });
     // points worth knowing: where it bites, grabs, stings
-    let mo = null; for (const q of L) { const l = []; every(q.kids, m => { if (m.mo) l.push(m); }); if (q.mo) l.push(q); if (l.length) { mo = { ...box(l), par: q }; break; } } const bk = by('k');
+    let mo = null; for (const q of L) { const l = []; every(q.kids, m => { if (m.mo) l.push(m); }); if (q.mo) l.push(q); if (l.length) { mo = { ...box(l), par: q }; break; } }
+    const drawn = MOUTH[plainId(name)]; if (drawn) mo = mouthOn(r, drawn) || mo; const bk = by('k');
     if (bk.length) { const b = box(bk); r.beak = { x: b.x1, y: b.y, w: b.w, L: bk }; r.mouth = [b.x0 + 1, b.y]; } else if (mo) r.mouth = [mo.x, mo.y]; else { const f = r.eyes.length ? Math.max(...r.eyes.map(e => e.h)) : 5; r.mouth = [r.face[0] - (hb ? 3 : 1), r.face[1] + f * .9 + 4]; } r.maw = mo;
     if (hb) for (const q of bk) q.k = 'k'; r.hasHead = !!hb; r.horn = by('r').length ? (() => { const b = box(by('r')); return [b.x, b.y0 + 1]; })() : null; r.hat = by('y').length > 0; r.top = hb ? [hb.x, hb.y0] : [Bc[0], all.y0];
     r.plan = planOf(r, D); r.ray = r.plan === 'ray'; weigh(r); features(r); for (const q of L) q.face = q.k === 'h' || r.eyes.some(e => e.par === q || q.kids.includes(e.par)) || q.ey; r.coat = coatOf(r, D); return R_[name] = r;
@@ -2953,9 +2969,9 @@ const RIG = (() => {
       if (par) par.kids.push(...lid); else { const at = r.L.indexOf(e.L[e.L.length - 1]); for (const q of lid) { q.k = e.big.k; q.J = e.big.J; } r.L.splice(at + 1, 0, ...lid); } r.lids.push(...lid);
     }
     // the open mouth
-    r.jaws = []; const on = r.beak ? null : r.maw ? r.maw.par : r.L.filter(q => q.k === (r.hasHead ? 'h' : 'b') && !q.b).reverse().find(q => { const b = box([q]); return r.mouth[0] > b.x0 && r.mouth[0] < b.x1 && r.mouth[1] > b.y0 && r.mouth[1] < b.y1; });
+    r.jaws = []; const on = r.beak || r.maw?.shown ? null : r.maw ? r.maw.par : r.L.filter(q => q.k === (r.hasHead ? 'h' : 'b') && !q.b).reverse().find(q => { const b = box([q]); return r.mouth[0] > b.x0 && r.mouth[0] < b.x1 && r.mouth[1] > b.y0 && r.mouth[1] < b.y1; });
     if (on) { const [x, y] = r.mouth, w = clamp(r.maw ? r.maw.w * .46 : 3.2, 2.2, 7), q = load(E(x, y + 1.6, w, 1.6 + w * .55, '#4a1830', { flat: 1, f: 1, o: [E(x + .4, y + 2.6 + w * .5, w * .66, w * .4, '#f0719a', { flat: 1 }), P([[x - w * .78, y - w * .5], [x - w * .2, y - w * .5], [x - w * .5, y + w * .28]], '#ffffff', { flat: 1 }), P([[x + w * .3, y - w * .5], [x + w * .86, y - w * .5], [x + w * .58, y + w * .24]], '#ffffff', { flat: 1 })] }), 'x'); q.off = 1; every([q], m => { m.W = new Float64Array(m.n); }); on.kids.push(q); r.jaws.push(q); r.mawOn = on; }
-    if (r.beak) for (const b of r.beak.L) { const low = load({ ...b.src, c: KIT.mix(b.hex, '#5a1f38', .35), o: [] }, 'k'); low.low = 1; low.off = 1; low.W = new Float64Array(low.n); r.L.splice(r.L.indexOf(b), 0, low); r.jaws.push(low); }
+    if (r.beak) for (const b of r.beak.L) for (const part of [1, .42]) { const low = load({ ...b.src, c: part === 1 ? KIT.mix(b.hex, '#5a1f38', .22) : '#4a1830', flat: part === 1 ? b.src.flat : 1, o: [] }, 'k'); low.k = 'k'; low.low = part; low.off = 1; low.W = new Float64Array(low.n); r.L.splice(r.L.indexOf(b), 0, low); r.jaws.push(low); }
   }
   // What kind of body it is, and so how it gets about.
   const PLANS = { sit: 'quad', quad: 'quad', tall: 'quad', wool: 'quad', spiky: 'quad', up: 'biped', ape: 'biped', roo: 'biped', dino: 'biped', weasel: 'biped', golem: 'biped', thing: 'thing', frog: 'hop', chick: 'bird', crane: 'bird', peng: 'bird', hawk: 'fly', bat: 'fly', moth: 'fly', bee: 'fly', fish: 'swim', whale: 'swim', ray: 'ray', curl: 'swim', seal: 'seal', jelly: 'jelly', octo: 'octo', coil: 'snake', loop: 'loop', beetle: 'bug', crab: 'bug', scorp: 'bug', spider: 'bug', centi: 'crawl', grub: 'crawl', snail: 'crawl', shell: 'shell', ghost: 'ghost', mask: 'ghost', cloud: 'float', starry: 'float', slime: 'blob', bulb: 'plant', tree: 'plant' };
@@ -3016,7 +3032,7 @@ const RIG = (() => {
     for (const q of r.L) {
       const k = q.k;
       if (k === 'y' && lift) { every([q], m => { for (let i = 0; i < m.n; i++) out(m.R, i * 2, Hat, m.P[i * 2], m.P[i * 2 + 1]); }); continue; }
-      if (k === 'k') { const s = q.low ? 1 : -1; if (q.low) q.off = jaw > .14 ? 0 : 1; if (!live) { run(q, 'h'); if (q.low) q.off = 1; continue; } const a = -jaw * (q.low ? .55 : -.3), m = mul(He, mul(slide(-P.lx, -P.ly), spin(a, r.beak.x, r.beak.y))); every([q], z => { for (let i = 0; i < z.n; i++) out(z.R, i * 2, m, z.P[i * 2], z.P[i * 2 + 1]); }); continue; }
+      if (k === 'k') { const s = q.low ? 1 : -1; if (q.low) q.off = jaw > .14 ? 0 : 1; if (!live) { run(q, 'h'); if (q.low) q.off = 1; continue; } const a = -jaw * (q.low ? .55 * q.low : -.3), m = mul(He, mul(slide(-P.lx, -P.ly + (q.low ? q.low * jaw * (r.beak.w < 9 ? 3.6 : 1.4) : 0)), spin(a, r.beak.x, r.beak.y))); every([q], z => { for (let i = 0; i < z.n; i++) out(z.R, i * 2, m, z.P[i * 2], z.P[i * 2 + 1]); }); continue; }
       if (k === 'j') { run(q, 'h'); if (live && jaw) { const m = mul(He, spin(-jaw * .35, r.head.x + 6, r.head.y + 2)); every([q], z => { for (let i = 0; i < z.n; i++) out(z.R, i * 2, m, z.P[i * 2], z.P[i * 2 + 1]); }); } continue; }
       if (k === 'f' && live) Fl = mul(Bo, slide(0, P.fa * Math.sin(P.fp + (q.P[0] + q.P[1]) * .13)));
       run(q, 'hrymex'.includes(k) && r.hasHead ? 'h' : 'ndfc'.includes(k) ? k : 'b', q.J, q.leg, null, q.face);
@@ -4394,6 +4410,8 @@ function entry(id) {
 // Living beasts: how each one stands, breathes, blinks and fidgets, how it gets about, and how it is put on the screen.
 // What it does in a pose is described in rig.js. The attacks themselves are in moves.js.
 const LIVE = (() => {
+  // SLOW: how many times longer everything a beast does takes than the numbers in stage.js and moves.js say.
+  const SLOW = 1.6, IDLE = .75, tween = (ms, fn) => window.tween(ms * SLOW, fn);
   const TAU = 6.2832, sin = Math.sin, abs = Math.abs, max = Math.max, min = Math.min, px = Math.round;
   const arc = u => u > 0 && u < 1 ? 4 * u * (1 - u) : 0, hold = (u, a = .2, b = .8) => u <= 0 || u >= 1 ? 0 : ease(min(1, u / a, (1 - u) / (1 - b))), wv = (t, T, p = 0) => sin(t / T * TAU + p);
   const out = t => 1 - (1 - t) ** 3, inn = t => t * t, over = t => { const q = t - 1; return 1 + 2.7 * q * q * q + 1.7 * q * q; };
@@ -4529,8 +4547,8 @@ const LIVE = (() => {
   const size_ = a => px(lerp(a.s, a.s1, clamp(a.near, 0, 1)) * a.big * 40) / 40;
   let cost = .5; // how long one picture takes, so that slow phones draw fewer
   function paint(a, amb) {
-    const turned = Math.cos(a.th) < 0, back = turned !== a.back, s = size_(a), rate = (a.hot > tick ? 2 : 4) * (cost > 5 ? 2 : 1), key = s + '|' + back + (amb || ''); if (a.c && a.key === key && tick >= a.at && tick - a.at < rate && !a.now) return a.c;
-    const t0 = performance.now(), P = idle(a.r, a.n, (tick + a.seed) / 60, a.mood, a.live); if (a.still) for (const k in P) if (k !== 'eye') P[k] *= 1 - a.still; for (const k in a.A) if (k === 'bp') P.bp = a.A.bp || P.bp || 0; else P[k] = (P[k] || 0) + a.A[k];
+    const turned = Math.cos(a.th) < 0, back = turned !== a.back, s = size_(a), rate = (a.hot > tick ? 1 : 3) * (cost > 6 ? 3 : cost > 3 ? 2 : 1), key = s + '|' + back + (amb || ''); if (a.c && a.key === key && tick >= a.at && tick - a.at < rate && !a.now) return a.c;
+    const t0 = performance.now(), P = idle(a.r, a.n, (tick + a.seed) / 60 * IDLE, a.mood, a.live); if (a.still) for (const k in P) if (k !== 'eye') P[k] *= 1 - a.still; for (const k in a.A) if (k === 'bp') P.bp = a.A.bp || P.bp || 0; else P[k] = (P[k] || 0) + a.A[k];
     const N = Math.ceil(72 * s) + 2 + M_ * 2, r = RIG.pose(a.r, P); a.pt = r.pt; a.c ||= mk(N, N); if (a.c.width !== N) a.c.width = a.c.height = N; a.i0 = px(36 * s + .5) + M_; a.j0 = px(66.5 * s + .5) + M_; a.sz = s; a.v = back;
     RIG.draw(a.c, r.L, { s, mx: M_, my: M_, N, back, rich: 1, coat: r.coat, amb }); const flip = (a.face > 0) !== turned; a.flip = flip; a.sh = RIG.shadow(a.sh || mk(1, 1), N, N, a.j0, flip ? -1 : 1); a.key = key; a.at = tick; a.now = 0; cost = lerp(cost, performance.now() - t0, .1); return a.c;
   }
@@ -4552,7 +4570,7 @@ const LIVE = (() => {
   function at(a, k = 'body', dx = 0, dy = 0) { if (!a.pt) { RIG.pose(a.r, a.A); a.pt = a.r.pt; a.sz ||= size_(a); a.flip = a.face > 0; } let p = a.pt[k]; while (!p && ALT[k]) { k = ALT[k]; p = a.pt[k]; } p ||= a.pt.body; const f = a.flip ? -1 : 1; return [spotX(a) + f * (p[0] - 36) * a.sz * max(.2, abs(Math.cos(a.th))) + dx * a.face, spotY(a) - a.z * a.sz + (p[1] - 66.5) * a.sz - dy]; }
 
   // ---- moving. Whatever was started last has the body; older movements let go of it. ----
-  const hurry = () => (held.a || held.b ? 1.9 : 1) * LIVE.pace;
+  const hurry = () => (held.a || held.b ? 1.2 : 1) * LIVE.pace;
   const run = (a, ms, fn) => { const k = ++a.tok; return tween(ms / hurry(), t => { if (a.tok !== k) return; a.hot = tick + 3; fn(t); }); };
   const to = (a, P, ms = 160, e = out) => { const was = { ...a.A }, ks = [...new Set([...Object.keys(was), ...Object.keys(P)])]; return run(a, ms, t => { const u = e(t); for (const k of ks) a.A[k] = lerp(was[k] || 0, P[k] || 0, u); if (t === 1) for (const k of ks) if (!P[k]) delete a.A[k]; }); };
   const steps = async (a, L) => { for (const [P, ms, e] of L) await to(a, P, ms, e); };
@@ -4587,7 +4605,7 @@ const LIVE = (() => {
   // The place right in front of the other one.
   const beside = (a, d, gap = -9) => [d.x + d.gx - a.face * max(16, reach(a) * .8 + (36 - max(2, d.r.all.x0)) * d.s * .8 + gap) - a.x, d.y + d.gy + (a.y > d.y ? 5 : -4) - a.y];
   const quickly = a => lerp(1.16, .78, a.n.quick);
-  return { pace: 1, TAU, arc, hold, out, inn, over, HABIT, WAYS, nature, idle, make, paint, shadow, draw, at, run, to, steps, calm, go, leap, turn, stride, beside, reach, quickly, spotX, spotY, size: size_, add, GAIT, REST_, get cost() { return cost; } };
+  return { pace: 1, SLOW, tween, TAU, arc, hold, out, inn, over, HABIT, WAYS, nature, idle, make, paint, shadow, draw, at, run, to, steps, calm, go, leap, turn, stride, beside, reach, quickly, spotX, spotY, size: size_, add, GAIT, REST_, get cost() { return cost; } };
 })();
 </script>
 <script>
@@ -4595,6 +4613,7 @@ const LIVE = (() => {
 // run up, claw, bite, ram, kick, spit, roar, dodge, flinch, fall over. The attacks in moves.js are put together from these.
 // As in rig.js, forward (toward the other one) and up are positive, so one attack works from either side.
 const ACTS = (() => {
+  const tween = LIVE.tween, wait = ms => tween(ms), DT = 1 / LIVE.SLOW;
   const { TAU, arc, hold, out, inn, over, at, go, leap, turn, HABIT } = LIVE, { aim, hang } = RIG, { sin, cos, abs, max, min, round: px, random: R, PI } = Math, around = v => (R() - .5) * v, one = L => L[R() * L.length | 0];
   // The stage, who is doing it, to whom, and how it is going to turn out.
   let S = null, a = null, d = null, K = null;
@@ -4610,7 +4629,7 @@ const ACTS = (() => {
   const FIRE = ['#fff8d0', '#ffd84a', '#f8902c', '#d8402c', '#5c4a58'], SEA = ['#f4ffff', '#a8ecfa', '#4cacec', '#2a66c4'], LEAF = ['#d8f8a0', '#7cc850', '#3f9a4c', '#1f5a3a'], BOLT = ['#ffffff', '#fff2a0', '#ffd02a', '#b8780c'], ROCK = ['#dccbb8', '#a48f80', '#5a4a52'], WIND = ['#ffffff', '#dff6fa', '#a4d8ea'], DUSK = ['#e4ccff', '#a878e8', '#5a3a9a', '#24143e'], GILT = ['#ffffff', '#fff0b0', '#ffd04a', '#c8860c'], ROSE = ['#fff0f4', '#ffb8cc', '#f0719a', '#a83a68'], ICE = ['#ffffff', '#e4f4ff', '#b4d8f8', '#7a9ad8'];
   const fx = o => { const p = { x: 0, y: 0, vx: 0, vy: 0, g: 0, life: 24, ...o }; p.max ||= p.life; if (S.fx.length < 340 || o.keep || p.life > 900) S.fx.push(p); return p; };
   // Every part of a battle moves on by one step.
-  const step = s => { s.fx = s.fx.filter(p => { if (p.wait > 0) { p.wait--; return true; } p.x += p.vx || 0; p.y += p.vy || 0; p.vy = (p.vy || 0) + (p.g || 0); if (p.drag) { p.vx *= p.drag; p.vy *= p.drag; } if (p.floor !== undefined && p.y > p.floor) { p.y = p.floor; p.vy *= -(p.bounce || 0); p.vx *= .6; } p.live?.(p); return --p.life > 0; }); };
+  const step = s => { s.fx = s.fx.filter(p => { if (p.wait > 0) { p.wait -= DT; return true; } p.x += (p.vx || 0) * DT; p.y += (p.vy || 0) * DT; p.vy = (p.vy || 0) + (p.g || 0) * DT; if (p.drag) { const k = p.drag ** DT; p.vx *= k; p.vy *= k; } if (p.floor !== undefined && p.y > p.floor) { p.y = p.floor; p.vy *= -(p.bounce || 0); p.vx *= .6; } p.live?.(p); return (p.life -= DT) > 0; }); };
   const sparks = (g, s, back) => { for (const p of s.fx) if (!!p.b === back && !(p.wait > 0)) try { p.d(g, p); } catch (e) { p.life = 0; console.error(e); } };
   const D = {
     dot: (C, r = 2.5) => (g, p) => { const u = age(p); disc(g, p.x, p.y, r * min(1, p.life / 8), C[min(C.length - 1, u * C.length | 0)]); },
@@ -4633,7 +4652,7 @@ const ACTS = (() => {
   const burst = (x, y, n, v, draw, o = {}) => { for (let i = 0; i < n; i++) { const q = o.wide ? (o.dir || 0) + around(o.wide) : (i + R() * .7) / n * TAU, s = v * (.45 + R() * .75); fx({ x: x + around(o.box || 4), y: y + around(o.box || 4), vx: cos(q) * s, vy: sin(q) * s * (o.flat || 1), life: 16 + R() * 12 | 0, drag: .94, ...o, d: draw() }); } };
   // Goes on making them for so long. make(t): makes one. n: how many altogether.
   const stream = (ms, n, make) => { let k = 0; return tween(ms / hurry(), t => { while (k < n * t) make(k++ / n, k); }); };
-  const hurry = () => (held.a || held.b ? 1.9 : 1) * LIVE.pace, rest = ms => wait(ms / hurry());
+  const hurry = () => (held.a || held.b ? 1.2 : 1) * LIVE.pace, rest = ms => wait(ms / hurry());
   // Takes one of them somewhere, over an arc.
   const throwTo = (p, x, y, ms, o = {}) => { const x0 = p.x, y0 = p.y; return tween(ms / hurry(), t => { const u = (o.e || (q => q))(t); p.x = lerp(x0, x, u); p.y = lerp(y0, y, u) - (o.up || 0) * arc(t); o.each?.(t, p); if (t === 1 && o.end !== 0) p.life = 0; }); };
   const ring = (x, y, r0, r1, life, C = ['#ffffff'], o = {}) => fx({ x, y, life, keep: 1, ...o, d: (g, p) => { const u = out(age(p)), r = lerp(r0, r1, u), w = max(1, (o.w || 3) * (1 - u)); hoop(g, p.x, p.y, r, r * (o.flat || 1), w, C[min(C.length - 1, age(p) * C.length | 0)]); } });
@@ -4641,7 +4660,7 @@ const ACTS = (() => {
   // Marks that claws leave: they are drawn across, and thin out behind.
   const slash = (x, y, q = .9, len = 36, { n = 3, gap = 8, w = 4, C = ['#ffffff', '#ff9a8a'], life = 15, bow = 5 } = {}) => { for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * gap, X = cos(q), Y = sin(q); fx({ x: x - Y * o, y: y + X * o, life: life + i * 2, keep: 1, d: (g, p) => { const u = age(p), h = min(1, u * 3.4), t = max(0, (u - .4) / .6); for (const [k, c] of [[2, C[1]], [0, C[0]]]) for (let s = t; s <= h; s += .035) { const v = sin(s * PI) * w * (1 - u * .4) + k * (s > t + .05 && s < h - .02 ? 1 : 0), l = (s - .5) * len, b = sin(s * PI) * bow; if (v > .5) rect(g, p.x + X * l - Y * b - v / 2, p.y + Y * l + X * b - v / 2, max(1, v), max(1, v), c); } } }); } };
   const zig = (x0, y0, x1, y1, jag) => { const n = max(4, Math.hypot(x1 - x0, y1 - y0) / 11 | 0), P = []; for (let i = 0; i <= n; i++) P.push([lerp(x0, x1, i / n) + (i && i < n ? around(jag * 2) : 0), lerp(y0, y1, i / n) + (i && i < n ? around(jag) : 0)]); return P; };
-  const bolt = (x0, y0, x1, y1, { w = 1, life = 11, jag = 8, C = BOLT, fork = 0, ...o } = {}) => fx({ life, keep: 1, ...o, d: (g, p) => { if (!p.P || p.life % 3 === 0) { p.P = [zig(x0, y0, x1, y1, jag)]; for (let i = 0; i < fork; i++) { const [x, y] = p.P[0][1 + R() * (p.P[0].length - 2) | 0]; p.P.push(zig(x, y, x + around(46), y + 8 + R() * 22, jag * .6)); } } for (const [c, q] of [[C[3], w * 2 + 3], [C[2], w * 2 + 1], [C[0], w]]) p.P.forEach((L, k) => { for (let i = 0; i + 1 < L.length; i++) line(g, L[i][0], L[i][1], L[i + 1][0], L[i + 1][1], max(1, k ? q * .6 : q), c); }); } });
+  const bolt = (x0, y0, x1, y1, { w = 1, life = 11, jag = 8, C = BOLT, fork = 0, ...o } = {}) => fx({ life, keep: 1, ...o, d: (g, p) => { if (!p.P || tick % 4 === 0) { p.P = [zig(x0, y0, x1, y1, jag)]; for (let i = 0; i < fork; i++) { const [x, y] = p.P[0][1 + R() * (p.P[0].length - 2) | 0]; p.P.push(zig(x, y, x + around(46), y + 8 + R() * 22, jag * .6)); } } for (const [c, q] of [[C[3], w * 2 + 3], [C[2], w * 2 + 1], [C[0], w]]) p.P.forEach((L, k) => { for (let i = 0; i + 1 < L.length; i++) line(g, L[i][0], L[i][1], L[i + 1][0], L[i + 1][1], max(1, k ? q * .6 : q), c); }); } });
   // A beam from one place to another. from, to: a place or something that gives one. Give it an end with life = 0.
   const beam = (from, goal, C, w = 9, o = {}) => fx({ life: 9999, k: 0, keep: 1, ...o, d: (g, p) => { const [x0, y0] = typeof from === 'function' ? from() : from, [X1, Y1] = typeof goal === 'function' ? goal() : goal, x1 = lerp(x0, X1, p.k), y1 = lerp(y0, Y1, p.k), L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L; C.forEach((c, i) => { const q = w * (1 - i / C.length); for (let l = 0; l <= L; l += 1.5) { const v = sin(l / 6 - tick * .9) * 1.6, z = max(1, q * (.84 + sin(tick * .8 + l / 8) * .16)); rect(g, x0 + (x1 - x0) * l / L + nx * v - z / 2, y0 + (y1 - y0) * l / L + ny * v - z / 2, z, z, c); } }); } });
   const word = (s, x, y, c = GOLD, k = 2, o = {}) => fx({ x: clamp(x, textW(s) * k / 2 + 4 - VX, W + VX - textW(s) * k / 2 - 4), y: max(4, y), life: 34, keep: 1, vy: -.25, ...o, d: (g, p) => { const u = age(p), j = u < .16 ? px((1 - u / .16) * 4) : 0, X = px(p.x - textW(s) * k / 2), Y = px(p.y) + j; for (const [i, l] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) text(g, s, X + i, Y + l, INK, null, k); text(g, s, X, Y, c, INK, k); } });
@@ -4849,6 +4868,7 @@ const ACTS = (() => {
 <script>
 // What every attack looks like. Each beast does it with the body it has: arms, paws, wings, tentacles, a tail, or just its head.
 (() => {
+  const tween = LIVE.tween, wait = ms => tween(ms);
   const { DO, D, PROP, disc, hoop, line, poly, age, fx, burst, stream, throwTo, ring, glow, slash, bolt, beam, word, dust, clods, echo, thing, prop, quake, flash, night, snd, rest, POSE, WIND_, LASH_, OPEN, SHUT, limb, arms, air, soft, to, calm, run, thud, rush, home, jump, aimed, hit, tap, flinch, swipe, bite, ram, spit, roar, lob, hand, stomp, tailhit, whirl, later, around, one, FIRE, SEA, LEAF, BOLT, ROCK, WIND, DUSK, GILT, ROSE, ICE } = ACTS;
   const { TAU, arc, hold, out, inn, over, at, go, leap, turn, HABIT } = LIVE, { aim, hang } = RIG, { sin, cos, abs, max, min, PI, random: R } = Math, tm = ms => ACTS.T(ms), K = () => ACTS.K, st = () => ACTS.S;
   const X = w => LIVE.spotX(w), Y = w => LIVE.spotY(w), full = (g, c) => rect(g, -VX - 8, -4, VW + 16, H + 8, c), body = w => at(w, 'body'), head = (w, dy = 0) => at(w, 'top', 0, dy);
@@ -4859,7 +4879,7 @@ const ACTS = (() => {
   // Flies to the other one. If it misses, it just keeps going; if something is in the way, it stops short.
   async function shot(p, ms, o = {}) { const { a, d } = ACTS, [x, y] = o.at || at(d, o.part || 'body', o.dx || 0, o.dy || 0), x0 = p.x, y0 = p.y; later(max(0, ms - 170), aimed); if (K().miss) return throwTo(p, x + (x - x0) * .8, y + (y - y0) * .8 + 6, ms * 1.7, o); if (K().veil) return throwTo(p, x - a.face * 26, y, ms, o); return throwTo(p, x, y, ms, o); }
   // Many small ones, one after another, from a place on the one to a place on the other. each(p): when it gets there.
-  function spray(ms, n, from, draw, o = {}) { const { a, d } = ACTS, [X1, Y1] = at(d, o.part || 'body'), q = K().miss ? 1.8 : K().veil ? .8 : 1; return stream(ms, n, t => { const [x, y] = typeof from === 'function' ? from() : from, f = o.fly || 18, p = fx({ ...path(x, y, X1 + around(o.box ?? 16), Y1 + around(o.box ?? 16), f, o.g || 0), drag: 0, d: draw(t) }); p.life = p.max = f * q | 0; if (o.each && q === 1) p.live = p => { if (p.life === 1) o.each(p.x, p.y); }; }); }
+  function spray(ms, n, from, draw, o = {}) { const { a, d } = ACTS, [X1, Y1] = at(d, o.part || 'body'), q = K().miss ? 1.8 : K().veil ? .8 : 1; return stream(ms, n, t => { const [x, y] = typeof from === 'function' ? from() : from, f = o.fly || 18, p = fx({ ...path(x, y, X1 + around(o.box ?? 16), Y1 + around(o.box ?? 16), f, o.g || 0), drag: 0, d: draw(t) }); p.life = p.max = f * q | 0; if (o.each && q === 1) p.live = p => { if (p.life <= 1 && !p.got) { p.got = 1; o.each(p.x, p.y); }; }; }); }
   // Sound that you can see.
   const sound = (x, y, q, r1, life = 20, C = [PAPER, '#c8b8e0'], o = {}) => fx({ x, y, life, keep: 1, ...o, d: (g, p) => { const u = age(p), r = lerp(o.r0 || 5, r1, out(u)), w = max(1, 3 * (1 - u)), n = max(5, r * .9 | 0), v = o.wide || .75; for (const [c, k] of [[C[1], 1], [C[0], 0]]) for (let i = 0; i <= n; i++) { const z = q + (i / n - .5) * v * 2; rect(g, p.x + cos(z) * r - (w + k) / 2, p.y + sin(z) * r - (w + k) / 2, w + k, w + k, c); } } });
   const way = (w, o) => { const [x, y] = at(w, 'mouth'), [x1, y1] = body(o); return Math.atan2(y1 - y, x1 - x); };
@@ -5308,7 +5328,7 @@ function updateBattle() { if (!B) return; ACTS.step(B); for (const f of [B.foe, 
 const mid = f => { const [x, y] = f.foe ? SPOT.foe : SPOT.me; return [x, y - (f.foe ? 28 : 34)]; };
 const spark = (x, y, o) => B.fx.push({ x, y, vx: 0, vy: 0, g: 0, life: 24, ...o });
 const dot = (cols, r = 3) => (g, p) => { const c = cols[Math.min(cols.length - 1, Math.floor((1 - p.life / (p.max || 24)) * cols.length))], s = Math.max(1, Math.round(r * Math.min(1, p.life / 10))); pill(g, Math.round(p.x) - s, Math.round(p.y) - s, s * 2 + 1, s * 2 + 1, c); };
-const note = (s, auto = 520) => say(s, { auto });
+const note = (s, auto = 520) => say(s, { auto: auto * 1.4 });
 async function setHp(f, hp) { const a = f.shown; f.b.hp = clamp(Math.round(hp), 0, stat(f.b, 'hp')); await tween(Math.min(700, 160 + Math.abs(a - f.b.hp) * 14), t => f.shown = lerp(a, f.b.hp, t)); f.shown = f.b.hp; }
 async function shift(f, k, n) {
   const label = { atk: 'attack', def: 'defense', spd: 'speed' }[k], o = f.mod[k]; f.mod[k] = clamp(o + n, -4, 4); if (f.mod[k] === o) return note(`${nm(f)}'s ${label} can't go any ${n > 0 ? 'higher' : 'lower'}!`);
@@ -13630,10 +13650,10 @@ async function friendFight(q) {
       if (e.s) V.text = String(e.s).slice(0, 110); let told = null; for (const h of e.hp || []) if (W_[h[0]] && +h[1] <= 0) W_[h[0]].falling = 1;
       if (isMove(e.m) && spot_(e.a) && spot_(e.v) && now_(e.a) && now_(e.v)) {
         const a = who_(e.a), pow = MOVES[e.m][1], d = who_(e.a === e.v ? keys().find(k => k !== e.a && !W_[k]?.off) ?? e.v : e.v), n = num(e.n, 0, 99999), land = () => { if (told) return; told = bars(e.hp); if (!e.n) return; Sound.fx(e.big > 0 ? 'crit' : e.big < 0 ? 'weak' : 'hit'); const [x, y] = LIVE.at(d, 'top'); ACTS.fx({ x: x - textW(n), y: Math.max(28, y - 8), vy: -.5, life: 46, keep: 1, d: (g, p) => text(g, n, p.x, p.y, e.big > 0 ? '#ffe04a' : e.big < 0 ? '#d8d0e4' : PAPER, INK, 2) }); };
-        LIVE.pace = duel_ ? 1.15 : 1.6; await ACTS.perform(e.m, a, d, { S: V, miss: !!e.miss, pow, k: clamp(.55 + pow / 120, .6, 1.5) * (e.big > 0 ? 1.15 : e.big < 0 ? .7 : 1), hit: land }); LIVE.pace = 1; if (!e.miss) land(); await told; await wait(e.s ? 260 : 0);
+        LIVE.pace = duel_ ? 1 : 1.2; await ACTS.perform(e.m, a, d, { S: V, miss: !!e.miss, pow, k: clamp(.55 + pow / 120, .6, 1.5) * (e.big > 0 ? 1.15 : e.big < 0 ? .7 : 1), hit: land }); LIVE.pace = 1; if (!e.miss) land(); await told; await wait(e.s ? 260 : 0);
       } else if (e.hp && !e.heal) { for (const [k, v] of e.hp) { const b = now_(k), w = b && who_(k); if (w && +v < b.hp) { ACTS.on(V); void ACTS.flinch(b.st === 'burn' ? 'burn' : 'bump', .45, w); } } }
       if (e.heal !== undefined) { Sound.fx('heal'); glow_(e.heal, ['#ffffff', '#7af0a0']); } if (e.st && now_(e.st[0])) { now_(e.st[0]).st = e.st[1]; const w = who_(e.st[0]); if (w && !w.off && e.st[1] && e.st[1] !== 'sleep') { ACTS.on(V); void ACTS.flinch(e.st[1] === 'burn' ? 'burn' : 'zap', .5, w); } } if (e.hp && !told) await bars(e.hp);
-      if (e.out !== undefined && now_(e.out)) { Sound.fx('faint'); const w = W_[e.out]; if (w && !w.off) { w.falling = 1; LIVE.pace = 1.4; await ACTS.fall(w, V); LIVE.pace = 1; } }
+      if (e.out !== undefined && now_(e.out)) { Sound.fx('faint'); const w = W_[e.out]; if (w && !w.off) { w.falling = 1; LIVE.pace = 1.1; await ACTS.fall(w, V); LIVE.pace = 1; } }
       if (e.swap && V.seats[e.swap[0]]) { V.seats[e.swap[0]].i = num(e.swap[1], 0, 5); if (now_(e.swap[0])) { const w = make_(e.swap[0]); w.off = 1; Sound.fx('ok'); await ACTS.enter(w, V); if (now_(e.swap[0]).shiny) await ACTS.shine(w, V); } }
       if (e.foe && isBeast(e.foe.id)) { V.boss = { ...e.foe, shiny: e.foe.sh ? 1 : 0, sh: +e.foe.hp, st: null }; S_.seen[e.foe.id] ||= 1; const w = make_(9); w.off = 1; Sound.fx('ok'); await ACTS.enter(w, V); }
       if (e.s && !isMove(e.m)) await wait(520);
@@ -13953,7 +13973,7 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '3.0'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '3.2'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
   g.drawImage(logoC, Math.round((W - logoC.width) / 2), 22 + Math.round(Math.sin(tick / 50) * 1.5)); ['kindlit', 'axopip', 'fawnfern'].forEach((id, i) => { const x = 14 + i * 70, y = [98, 101, 97][i]; g.fillStyle = 'rgba(16,40,40,.4)'; g.beginPath(); g.ellipse(x + 36, y + 66, 25, 5, 0, 0, 7); g.fill(); breathe(g, sprite(id), x, y, i * 21); }); for (let x = -112; x < W + 112; x += 16) g.drawImage(tallArt(THEME.meadow), x + 8, 168); textR(g, 'v' + VERSION, W - 4, 4, '#c0b0e8');
