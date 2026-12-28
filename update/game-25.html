@@ -3462,14 +3462,15 @@ const LEGS = {
 function person(l) {
   if (l.sheet) return l.sheet;
   const P = { o: css(ramp(l.hair)[0]), h: l.hair, H: css(ramp(l.hair)[4]), s: l.skin, S: css(ramp(l.skin)[2]), e: '#2c1a38', c: l.coat, C: css(ramp(l.coat)[2]), a: l.acc, p: l.pants, P: css(ramp(l.pants)[2]), b: '#5a3a34' };
+  if (l.custom) Object.assign(P, myInks(l));
   const make = (top, legs, side, face) => {
     const c = mk(16, 20); let rows = [...top, ...legs]; const small = l.kid || l.tall < .9;
-    if (l.style === 'cap') rows = rows.map((r, i) => i > 0 && i < 5 ? r.replace(/[hH]/g, m => m === 'H' ? 'V' : 'v') : i === 5 ? side ? '..oUUUUvvvvvo...' : r.replace(/h/g, face ? 'U' : 'v') : r);
+    if (l.custom) rows = myRows(rows, l, side ? 'side' : face ? 'down' : 'up'); else if (l.style === 'cap') rows = rows.map((r, i) => i > 0 && i < 5 ? r.replace(/[hH]/g, m => m === 'H' ? 'V' : 'v') : i === 5 ? side ? '..oUUUUvvvvvo...' : r.replace(/h/g, face ? 'U' : 'v') : r);
     if (l.style === 'long' && !side) rows = rows.map((r, i) => i > 8 && i < (face ? 13 : 12) ? (face ? '...h' + r.slice(4, 12) + 'h...' : '...o' + 'h'.repeat(8) + 'o...') : r);
     if (l.style === 'long' && side) rows = rows.map((r, i) => i > 8 && i < 13 ? r.slice(0, 9) + 'hho' + r.slice(12) : r);
     if (l.style === 'bun') rows[0] = side ? '.......ohhho....' : '......ohho......';
     if (l.style === 'spiky') { rows[0] = '.....o.oo.o.....'; rows[1] = '....ohohhoho....'; }
-    const hat = l.hat || l.acc, Q = { ...P, v: hat, V: css(ramp(hat)[4]), U: css(ramp(hat)[1]), w: css(ramp(l.acc)[4]), A: css(ramp(l.acc)[1]) };
+    const hat = l.hat || l.acc, Q = { ...P, v: hat, V: css(ramp(hat)[4]), U: css(ramp(hat)[1]), w: l.custom ? P.w : css(ramp(l.acc)[4]), A: css(ramp(l.acc)[1]) };
     if (small) rows = ['................', '................', '................', ...rows.filter((_, i) => i !== 11 && i !== 14 && i !== 17)]; // children, and Gran, are three pixels shorter
     rows.forEach((r, y) => [...r].forEach((ch, x) => { if (Q[ch]) rect(c.g, x, y, 1, 1, Q[ch]); }));
     return c;
@@ -3492,7 +3493,7 @@ function tamerParts(l) {
   const arm = p => { const q = W_(p), m = [(q[1][0] + q[2][0]) / 2, (q[1][1] + q[2][1]) / 2]; return fit === 'shorts' || fit === 'vest' ? [T([q[0], q[1], q[2]], 2.1, 1.6, l.skin), T([q[0], [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2]], 2.9, 2.6, l.shirt || l.coat)] : [T(q, 2.9 * Math.sqrt(wide), 2.2, sleeve), T([m, q[2]].map((v, i) => i ? [lerp(m[0], v[0], .85), lerp(m[1], v[1], .85)] : [lerp(m[0], q[2][0], .55), lerp(m[1], q[2][1], .55)]), 2.4, 2.4, l.trim || dk(l.coat))]; };
   const foot = (x, y, d) => [T([[x, y - 8], [x, y - 2]], 2.7, 2.6, boot), S([[x - 2.6, y - 4], [x + 2.4, y - 4], [x + 2.8, y + 1], [x + d * 4 - 1, y + 1.2], [x + d * 5, y - 1]], boot)];
   const L = [];
-  if (l.style === 'long') L.push(S([[25, 3], [32, -2], [39, 3], [42, 12], [43, 22], [40, 29], [36, 24], [32, 27], [27, 24], [22, 28], [21, 19], [23, 11]], l.hair, { o: [T([[24, 14], [24, 25]], .6, .4, dk(l.hair)), T([[40, 14], [40, 25]], .6, .4, dk(l.hair))] }));
+  if (l.custom) L.push(...hairBehind(l)); else if (l.style === 'long') L.push(S([[25, 3], [32, -2], [39, 3], [42, 12], [43, 22], [40, 29], [36, 24], [32, 27], [27, 24], [22, 28], [21, 19], [23, 11]], l.hair, { o: [T([[24, 14], [24, 25]], .6, .4, dk(l.hair)), T([[40, 14], [40, 25]], .6, .4, dk(l.hair))] }));
   if (l.style === 'bun') L.push(E(36, -2.5, 4.2, 4, l.hair));
   if (l.cape) L.push(P([[25, 19], [39, 19], [46, 34], [50, 54], [43, 51], [37, 56], [30, 52], [22, 55], [15, 50], [20, 34]], l.cape));
   if (l.scarf) L.push(S([[37, 18], [44, 22], [51, 21], [55, 27], [49, 28], [43, 27], [37, 22]], l.scarf));
@@ -3515,18 +3516,20 @@ function tamerParts(l) {
   L.push(l.scarf ? S([[26.5, 17], [32, 15.4], [38, 17], [38.6, 20.6], [32, 22.4], [26, 20.6]], l.scarf, { o: [T([[27, 20], [32, 20.6], [38, 19.6]], .5, .5, dk(l.scarf))] }) : P([[27.4, 16.6], [32, 19.4], [36.6, 16.6], [38, 20], [34, 22.6], [32, 20.4], [30, 22.6], [26, 20]], l.acc));
   // head
   const eyeOf = (x, d) => [E(x, 9.4, 1.8, 1.9, '#ffffff', { flat: 1, f: 1 }), E(x + d * .3, 9.6, 1.15, 1.9, l.eyes || '#3a2440', { flat: 1, f: 1 }), T([[x - 2, 7.7], [x + 2, 7.6]], .6, .6, '#2c1a38', { flat: 1, f: 1 }), T([[x - 1.9, l.stern ? 5.2 + d * -.7 : 5.4], [x + 1.9, l.stern ? 5.2 + d * .7 : 5.2]], .5, .5, dk(l.hair), { flat: 1, f: 1 })];
-  L.push(E(24.8, 9.6, 1.5, 2, l.skin), E(39.2, 9.6, 1.5, 2, l.skin), S([[25, 4], [25.4, 10.4], [28.2, 14.8], [31.4, 17], [34.8, 15.2], [38.4, 10.6], [39, 4], [35, -1], [29, -1]], l.skin, { o: [...eyeOf(28.4, 1), ...eyeOf(35.2, -1), T([[31.4, 11.6], [31.2, 12.2]], .5, .5, dk(l.skin), { flat: 1, f: 1 }), T([[30, 14.2], [31.8, 14.7], [33.6, 13.9]], .5, .5, '#7a3a44', { flat: 1, f: 1 }), ...(l.beard ? [S([[25, 11], [28, 13], [31.6, 12.6], [36, 13], [39, 11], [36, 17], [31.6, 19], [28, 17]], l.hair, { f: 1 }), T([[30.4, 15], [33, 15]], .5, .5, '#7a3a44', { flat: 1, f: 1 })] : []), ...(l.glasses ? [halo(28.4, 9.6, 2.6, .5, '#e8dcc0'), halo(35.2, 9.6, 2.6, .5, '#e8dcc0')] : [])] }));
-  const cap = l.style === 'cap', H = l.hair, sh = { o: [S([[27, -1], [32, -3], [34, 0], [29, 3]], lt(H)), T([[37, 0], [39, 6]], .6, .4, dk(H))] };
-  if (cap) L.push(P([[24, 3], [27, 4], [26, 9], [24.8, 12.5], [23, 9]], H, { f: 1 }), P([[37, 4], [40.4, 3], [41.5, 10], [39.4, 13], [38.4, 8]], H, { f: 1 }), P([[27, 3], [33, 3.4], [30.6, 7.4], [29.4, 5]], H, { f: 1 }), S([[23.6, 4], [24, 11], [27, 16.6], [32, 15.4], [37, 16.8], [40, 11], [40.4, 4], [32, 0]], H, { b: 1 }),
+  L.push(E(24.8, 9.6, 1.5, 2, l.skin), E(39.2, 9.6, 1.5, 2, l.skin), S([[25, 4], [25.4, 10.4], [28.2, 14.8], [31.4, 17], [34.8, 15.2], [38.4, 10.6], [39, 4], [35, -1], [29, -1]], l.skin, { o: [...eyeOf(28.4, 1), ...eyeOf(35.2, -1), T([[31.4, 11.6], [31.2, 12.2]], .5, .5, dk(l.skin), { flat: 1, f: 1 }), T([[30, 14.2], [31.8, 14.7], [33.6, 13.9]], .5, .5, '#7a3a44', { flat: 1, f: 1 }), ...(l.beard ? [S([[25, 11], [28, 13], [31.6, 12.6], [36, 13], [39, 11], [36, 17], [31.6, 19], [28, 17]], l.hair, { f: 1 }), T([[30.4, 15], [33, 15]], .5, .5, '#7a3a44', { flat: 1, f: 1 })] : []), ...(l.glasses ? [halo(28.4, 9.6, 2.6, .5, '#e8dcc0'), halo(35.2, 9.6, 2.6, .5, '#e8dcc0')] : []), ...(l.custom ? faceBits(l) : [])] }));
+  const H = l.hair, sh = { o: [S([[27, -1], [32, -3], [34, 0], [29, 3]], lt(H)), T([[37, 0], [39, 6]], .6, .4, dk(H))] };
+  const hair = w => { const L = []; if (w === 'cap') L.push(P([[24, 3], [27, 4], [26, 9], [24.8, 12.5], [23, 9]], H, { f: 1 }), P([[37, 4], [40.4, 3], [41.5, 10], [39.4, 13], [38.4, 8]], H, { f: 1 }), P([[27, 3], [33, 3.4], [30.6, 7.4], [29.4, 5]], H, { f: 1 }), S([[23.6, 4], [24, 11], [27, 16.6], [32, 15.4], [37, 16.8], [40, 11], [40.4, 4], [32, 0]], H, { b: 1 }),
     S([[23.4, 4.4], [24, -2], [28, -5.6], [35, -6], [40, -2.4], [41, 4], [32, 3]], l.hat || l.acc, { o: [S([[28, -6], [32, -3], [32.6, 4], [26.6, 4.6], [26, -2]], '#fff6e4', { f: 1 }), E(29.6, 0, 1.5, 1.5, l.hat || l.acc, { f: 1 })] }), S([[24.4, 3.4], [33, 2], [36, 4.2], [28, 5.6], [19, 7.4], [18.4, 5.6]], dk(l.hat || l.acc), { f: 1 }));
-  else if (l.style === 'spiky') L.push(P([[23, 10], [20.5, 4], [23.5, 3.4], [21.4, -2.6], [26.4, -1.4], [27.4, -7], [32, -3.6], [37, -7.4], [37.8, -2], [43.4, -2.6], [40.6, 2.6], [43.4, 6], [40.4, 10.6], [39, 5], [36.4, 7], [35, 3.4], [31.6, 6.8], [29.6, 3], [26.6, 6.4], [25.2, 5]], H, { f: 1, ...sh }), P([[23, 12], [20.5, 4], [21.4, -2.6], [27.4, -7], [32, -3.6], [37, -7.4], [43.4, -2.6], [43, 7], [40, 13], [36, 17], [32, 14], [28, 17]], H, { b: 1 }));
-  else if (l.style === 'long') L.push(S([[23, 14], [22.4, 4], [26, -3], [33, -5], [39.6, -2], [41.8, 5], [41.4, 14], [39.2, 10], [38, 3.4], [33, .6], [30, 5.6], [25.6, 5.6], [24.8, 10]], H, { f: 1, ...sh }), S([[23, 14], [22.4, 4], [26, -3], [33, -5], [39.6, -2], [41.8, 5], [42, 18], [40, 30], [32, 28], [24, 30], [22, 18]], H, { b: 1 }));
-  else if (l.style === 'bun') L.push(S([[24, 10], [23, 3], [26, -3], [33, -4.6], [39.6, -2], [41, 4], [40, 10], [38.6, 4.6], [34, 1], [28, 3], [25.6, 6]], H, { f: 1, ...sh }), S([[23.4, 4], [27, -4], [37, -4], [41, 4], [38.6, 13], [32, 15.4], [25.6, 13]], H, { b: 1 }));
-  else L.push(P([[23.6, 9], [22.8, 2], [26, -3.4], [33, -5.4], [39.6, -2.8], [41.4, 3], [40.4, 9], [39, 4.4], [36, 2.2], [33.6, 5], [30.4, 2.6], [27.4, 5.2], [25.2, 5]], H, { f: 1, ...sh }), S([[23.4, 5], [25, -3], [33, -5], [40, -2], [41, 5], [38.6, 13], [32, 15], [25.6, 13]], H, { b: 1 }));
+  else if (w === 'spiky') L.push(P([[23, 10], [20.5, 4], [23.5, 3.4], [21.4, -2.6], [26.4, -1.4], [27.4, -7], [32, -3.6], [37, -7.4], [37.8, -2], [43.4, -2.6], [40.6, 2.6], [43.4, 6], [40.4, 10.6], [39, 5], [36.4, 7], [35, 3.4], [31.6, 6.8], [29.6, 3], [26.6, 6.4], [25.2, 5]], H, { f: 1, ...sh }), P([[23, 12], [20.5, 4], [21.4, -2.6], [27.4, -7], [32, -3.6], [37, -7.4], [43.4, -2.6], [43, 7], [40, 13], [36, 17], [32, 14], [28, 17]], H, { b: 1 }));
+  else if (w === 'long') L.push(S([[23, 14], [22.4, 4], [26, -3], [33, -5], [39.6, -2], [41.8, 5], [41.4, 14], [39.2, 10], [38, 3.4], [33, .6], [30, 5.6], [25.6, 5.6], [24.8, 10]], H, { f: 1, ...sh }), S([[23, 14], [22.4, 4], [26, -3], [33, -5], [39.6, -2], [41.8, 5], [42, 18], [40, 30], [32, 28], [24, 30], [22, 18]], H, { b: 1 }));
+  else if (w === 'bun') L.push(S([[24, 10], [23, 3], [26, -3], [33, -4.6], [39.6, -2], [41, 4], [40, 10], [38.6, 4.6], [34, 1], [28, 3], [25.6, 6]], H, { f: 1, ...sh }), S([[23.4, 4], [27, -4], [37, -4], [41, 4], [38.6, 13], [32, 15.4], [25.6, 13]], H, { b: 1 }));
+  else L.push(P([[23.6, 9], [22.8, 2], [26, -3.4], [33, -5.4], [39.6, -2.8], [41.4, 3], [40.4, 9], [39, 4.4], [36, 2.2], [33.6, 5], [30.4, 2.6], [27.4, 5.2], [25.2, 5]], H, { f: 1, ...sh }), S([[23.4, 5], [25, -3], [33, -5], [40, -2], [41, 5], [38.6, 13], [32, 15], [25.6, 13]], H, { b: 1 })); return L; };
+  if (l.custom) L.push(...headFront(l, hair)); else L.push(...hair(l.style));
   const k = l.tall || 1; return k === 1 ? L : L.map(function f(p) { const o = { ...p }; const hx = x => 32 + (x - 32) * k, hy = y => 62 + (y - 62) * k; if (o.t === 'e') { o.x = hx(o.x); o.y = hy(o.y); o.rx *= k; o.ry *= k; } else { o.pts = o.pts.map(([x, y]) => [hx(x), hy(y)]); if (o.t === 't') { o.w0 *= k; o.w1 *= k; } } if (o.o) o.o = o.o.map(f); return o; });
 }
 // From behind, ready to throw: only the player is ever seen this way.
 function backParts(l) {
+  if (l.custom) return myBack(l);
   const dk = c => css2hex(ramp(c)[1]), hat = l.hat || l.acc;
   return [
     T([[29, 37], [27, 47], [25, 60]], 3.6, 2.6, l.pants), T([[35, 37], [38, 47], [40, 60]], 3.6, 2.6, l.pants),
@@ -5286,7 +5289,7 @@ const ACTS = (() => {
 // Beast instances, damage maths, battle flow and battle visuals.
 const KEYS = ['hp', 'atk', 'def', 'spd'];
 const expAt = l => Math.floor(.8 * l ** 3);
-const stat = (b, k) => { const i = KEYS.indexOf(k), v = Math.floor((2 * DEX[b.id].base[i] + b.iv[i]) * b.lv / 100); return k === 'hp' ? v + b.lv + 10 : v + 5; };
+const stat = (b, k) => { const i = KEYS.indexOf(k), v = Math.floor((2 * DEX[b.id].base[i] + b.iv[i]) * b.lv / 100), n = k === 'hp' ? v + b.lv + 10 : v + 5; return b.raid ? Math.floor(n * (k === 'hp' ? 3.5 : k === 'atk' ? b.raid : k === 'def' ? 1.15 : 1)) : n; }; // b.raid: this week's raid beast
 function makeBeast(id, lv, iv) {
   const b = { id, lv, exp: expAt(lv), iv: iv || [0, 0, 0, 0].map(() => rnd(0, 14)), moves: [], st: null, stT: 0 }, L = DEX[id].learn;
   const known = Object.keys(L).map(Number).sort((a, z) => a - z).filter(l => l <= lv).flatMap(l => L[l]); b.moves = [...new Set(known)].slice(-4).map(n => ({ n, u: MOVES[n][3] }));
@@ -5359,7 +5362,7 @@ async function shift(f, k, n) {
 }
 async function afflict(f, st, loud) {
   if (f.b.hp <= 0 || !f.foe && cheat('guard')) return; if (f.b.st) { if (loud) await note('Nothing happened!'); return; } if (st === 'burn' && DEX[f.b.id].type.includes('Ember') || st === 'stun' && DEX[f.b.id].type.includes('Volt')) { if (loud) await note('Nothing happened!'); return; }
-  f.b.st = st; f.b.stT = st === 'sleep' ? rnd(2, 4) : 0; if (f.act && st !== 'sleep') { ACTS.on(B); void ACTS.flinch(st === 'burn' ? 'burn' : 'zap', .5, f.act); } await note(`${nm(f)} ${{ burn: 'caught fire', stun: 'is stunned and may freeze up', sleep: 'fell asleep' }[st]}!`);
+  if (f.b.raid && st === 'sleep') { await note(`${nm(f)} is far too proud to fall asleep.`); return; } f.b.st = st; f.b.stT = st === 'sleep' ? rnd(2, 4) : 0; if (f.act && st !== 'sleep') { ACTS.on(B); void ACTS.flinch(st === 'burn' ? 'burn' : 'zap', .5, f.act); } await note(`${nm(f)} ${{ burn: 'caught fire', stun: 'is stunned and may freeze up', sleep: 'fell asleep' }[st]}!`);
 }
 // One beast does one thing. The attack itself is acted out in moves.js; it says when it lands.
 async function act(a, d, m) {
@@ -5448,13 +5451,13 @@ async function evolve(b) {
 }
 
 // ---- taming ----
-async function throwCharm(k) {
+async function throwCharm(k, odds) { // odds: a raid has its own
   S_.bag[k]--; const f = B.foe, b = f.b, hintd = S_.flags.ringHint; const box = !hintd ? await say('Throw it when the closing ring meets the green one!', { keep: true }) : null; S_.flags.ringHint = 1; if (box) drop(box);
   const q = await new Promise(res => { const st = tick; B.ring = { r: 34 }; const l = push({ ring: true, update() { const t = (tick - st) * SPEED; B.ring.r = 6 + Math.abs(28 - (t * .62) % 56); if (t > 420) done(99); }, key(x) { if (x === 'a') done(Math.abs(B.ring.r - 14.5)); }, draw(g) { text(g, 'Wait for it... wait for it...', 13, 137); text(g, 'Tap anywhere to throw!', 13, 150, '#8a6a78'); } }); const done = d => { drop(l); res(d); }; });
   await wait(120); B.ring = null; const time = q < 2.4 ? 1.7 : q < 5 ? 1.25 : .9, word = q < 2.4 ? 'Perfect throw!' : q < 5 ? 'Nice throw!' : 'A bit wobbly...'; const [x, y] = mid(f); spark(x - textW(word) / 2, y - 40, { vy: -.08, life: 70, d: (g, p) => text(g, word, p.x, p.y, q < 5 ? '#ffe04a' : PAPER, INK) });
   Sound.fx('throw'); B.orb = { k, x: 30, y: 100, spin: 0 }; await tween(420, t => { B.orb.x = lerp(30, x, t); B.orb.y = lerp(104, y, t) - Math.sin(t * Math.PI) * 46; B.orb.spin = t * 16; });
   const w = f.act; w.tint = '#ffffff'; Sound.fx('ok'); await tween(320, t => { w.big = Math.max(.05, 1 - t); w.z = 26 * t; w.now = 1; }); w.off = 1; w.big = 1; w.z = 0; w.tint = null; const gy = SPOT.foe[1] - 7; const y0 = B.orb.y; B.orb.spin = 0; await tween(300, t => B.orb.y = lerp(y0, gy, t) - Math.abs(Math.sin(t * 6.3)) * 9 * (1 - t));
-  const chance = clamp((1 - .67 * b.hp / stat(b, 'hp')) * DEX[b.id].rate / 255 * ({ gcharm: 2, lcharm: 3 }[k] || 1) * (b.st ? 1.45 : 1) * (B.calm ? 1.5 : 1) * time, cheat('trust') ? 1 : .02, 1), p = Math.cbrt(chance); let ok = 0;
+  const chance = odds ? cheat('trust') ? 1 : Math.min(1, odds * time) : clamp((1 - .67 * b.hp / stat(b, 'hp')) * DEX[b.id].rate / 255 * ({ gcharm: 2, lcharm: 3 }[k] || 1) * (b.st ? 1.45 : 1) * (B.calm ? 1.5 : 1) * time, cheat('trust') ? 1 : .02, 1), p = Math.cbrt(chance); let ok = 0;
   for (let i = 0; i < 3; i++) { await wait(300); if (Math.random() > p) break; ok++; Sound.fx('shake'); await tween(300, t => B.orb.tilt = Math.sin(t * 6.3) * .55); B.orb.tilt = 0; }
   if (ok === 3) {
     await wait(200); Sound.fx('tame'); for (let i = 0; i < 14; i++) spark(B.orb.x, B.orb.y, { vx: (Math.random() - .5) * 4, vy: -Math.random() * 3.4, g: .12, life: 34, max: 34, d: dot(['#ffffff', GOLD, '#74e0c0'], 2) }); f.box = 0; Sound.play('win'); await say(`${DEX[b.id].name} sniffs your hand, and stays! You've made a friend!`);
@@ -5499,7 +5502,9 @@ async function playerTurn() {
 async function offerSwap(n) { const b = await say(`${B.tamer.name} is about to send out ${DEX[n.id].name}. Swap beasts?`, { keep: true }), r = await choose(['Stay in', 'Swap'], { y: 94 }); drop(b); return r === 1; }
 
 // ---- the battle itself. Returns 'win', 'lose', 'tamed' or 'ran'. ----
-async function battle(o) { return GROUP && !o.solo ? groupBattle(o) : battle_(o); }
+async function battle(o) {
+  const easy = ['guard', 'boop'].some(cheat), r = await (GROUP && !o.solo ? groupBattle(o) : battle_(o)); if ((r === 'win' || r === 'lose') && !easy) BOARD.count(r === 'win', o.tamer || o.boss ? 'big' : ''); return r; // for the leaderboard; battles that can't be lost don't count
+}
 async function battle_({ foes, tamer, boss, bg = 'meadow', song, keep, rise, grow, sky }) {
   if (!tamer) shone = foes.some(f => f.shiny) ? DEX[foes[0].id].root || foes[0].id : ''; Sound.play(song || (boss || tamer?.warden ? 'warden' : 'battle')); Sound.fx('start'); if (!CALM) for (let i = 0; i < 2; i++) { fadeStyle = 'white'; await tween(90, t => fade = t); await tween(90, t => fade = 1 - t); } await fadeOut('battle', 480);
   B = { bg, tamer, boss, keep, sky, team: foes, fx: [], shake: 0, dark: 0, flash: 0, last: 0, calm: false, tries: 0, wit: tamer?.warden || boss ? .92 : tamer ? .7 : .25, met: new Set(), grow: new Set(), foe: fighter(null, true), me: fighter(null, false), salves: tamer?.warden ? 2 : 0 };
@@ -5885,7 +5890,7 @@ function stranger(name, book, tags = '') { // the same person every time, made u
   const style = one('bun long cap short spiky', of(kid ? 'spiky long short cap' : old ? 'bun short long' : 'short long bun cap spiky', 6)), l = look([old ? of('white silver grey', 1) : of('black brown dark red ginger blond grey', 1), of('a b c d e f', 2), of(A, 3), of(B_, 4), of(C, 5), style, one('coat jacket vest skirt uniform shorts', kid ? of('shorts skirt jacket', 7) : of('jacket coat vest skirt uniform', 7)), one('hip calm fist point cross throw', of('hip calm fist point cross', 8)), ...(kid ? ['kid:' + (.8 + r(9) * .08).toFixed(2)] : []), ...(old ? ['old'] : []), ...(has('glasses') || old && r(10) > .5 ? ['glasses'] : []), ...(has('beard') || !kid && style !== 'bun' && r(11) > .9 ? ['beard'] : []), ...(has('apron') ? ['apron:' + of('cream coral teal', 12)] : []), ...(has('wide') ? ['wide:1.18'] : []), ...(has('cape') ? ['cape:' + of(C, 13)] : []), ...(has('scarf') ? ['scarf:' + of(B_, 14)] : []), ...(has('stern') ? ['stern'] : [])].join(' '));
   for (const q of T_) { const [k, v] = q.split(':'); if (v) l[{ trousers: 'pants', trim: 'acc' }[k] || k] = k === 'skin' ? SKIN[v] : HUE[v] || v; } return l;
 }
-const CAST = { Mother: LOOK.maren, Marlo: LOOK.keeper, Vesper: LOOK.vesper, Juno: LOOK.juno, Cass: LOOK.cass, Gran: LOOK.elder, Isolde: LOOK.isolde, Bryn: LOOK.bryn, Sorrel: LOOK.sorrel, Thane: LOOK.thane, Odell: LOOK.scholar, You: LOOK.you };
+const CAST = { Mother: LOOK.maren, Marlo: LOOK.keeper, Vesper: LOOK.vesper, Juno: LOOK.juno, Cass: LOOK.cass, Gran: LOOK.elder, Isolde: LOOK.isolde, Bryn: LOOK.bryn, Sorrel: LOOK.sorrel, Thane: LOOK.thane, Odell: LOOK.scholar, get You() { return LOOK.you; } };
 const cast = (name, spec) => { const l = CAST[name] = typeof spec === 'string' ? look(spec) : spec, short = name.replace(/^(Warden|General|Colonel|Mayor|Clerk|Bosun|Mr\.|Mrs\.|Ms\.|Madam|Brigadier|Duchess|Admiral|Night Nurse|Old|Captain|Doctor|Ranger|Teacher|Aunt|Uncle|Chef|Professor|Little|Granny|Keeper|Lady|Sir|Miss|Mister|Nurse|Inspector|Conductor|Judge|Sister|Brother) (?=[A-Z])/, ''); if (short !== name) CAST[short] = l; else if (name.includes(' ')) for (const w of [name.split(' ')[0], name.split(' ').pop()]) CAST[w] ||= l; return l; };
 cast('Mattie', 'white c night mint coal short coat calm kid:.86 eyes:#2a8a80 cape:ink big'); cast('Nib', 'ginger b stone mint coal spiky uniform fist'); cast('Dell', 'black d stone mint coal short uniform cross stern'); cast('Meridian', 'silver d white gold sand bun coat calm tall:1.04 trim:gold cape:gold badge');
 cast('Prime', 'blond b white gold gold short uniform fist cape:yellow badge glove:gold'); cast('Terce', 'dark e white gold sand spiky coat hip glasses apron:cream'); cast('None', 'black a white gold white long uniform cross stern tall:1.05'); cast('Lauds', 'ginger a yellow white white long jacket throw badge'); cast('Compline', 'ink g night lilac night long coat calm cape:ink eyes:#ffe9a0'); cast('Hob', 'white b rust cream dark short jacket calm old beard apron:bone');
@@ -14466,7 +14471,7 @@ const NET = (() => {
     };
     const again = () => { if (!dead) setTimeout(open, Math.min(15000, 800 * 2 ** tries++)); };
     timer = setInterval(() => { if (!up) return; if (Date.now() - alive > 45000) return ws.close(); try { ws.send(packet(0xC0, [])); } catch {} }, 15000); open();
-    return { get up() { return up; }, send(b) { if (up && ws.readyState === 1) ws.send(packet(0x30, cat(str(topic), b))); }, stop() { dead = true; clearInterval(timer); try { ws.send(packet(0xE0, [])); ws.close(); } catch {} } };
+    return { get up() { return up; }, send(b) { if (up && ws.readyState === 1) ws.send(packet(0x30, cat(str(topic), b))); }, put(t, b) { if (up && ws.readyState === 1) ws.send(packet(0x31, cat(str(t), b))); }, stop() { dead = true; clearInterval(timer); try { ws.send(packet(0xE0, [])); ws.close(); } catch {} } };
   }
   const PUBT = 'beastlight/1/public/', N = { max: 4, PUBMAX: 8, on: false, code: '', id: '', peers: new Map(), hear: Object.create(null) }; const early = new Set(); let links = [], key = null, seq = 0, seen = new Set(), wait_ = new Map(), turn = 0, since = 0, settled = false;
   // Public servers: anybody may listen, so they share one key, and each has a channel with a plain number.
@@ -14493,6 +14498,8 @@ const NET = (() => {
   N.up = () => links.some(l => l.up);
   N.join = async code => { N.leave(); if (!globalThis.crypto?.subtle || !globalThis.WebSocket) return 'none'; N.id = rid(12); const topic = await lock(code); N.on = true; early.clear(); settled = false; N.code = code; N.why = ''; since = Date.now(); links = (N.relays || RELAYS).map(u => link(u, topic, heard, () => N.at())); const end = Date.now() + 15000; while (N.on && Date.now() < end && !N.up()) await new Promise(r => setTimeout(r, 100)); if (!N.on) return N.why || 'offline';
     if (!N.up()) { N.leave(); return 'offline'; } N.at(); await new Promise(r => setTimeout(r, 2600)); if (!N.on) return N.why || 'offline'; if (N.barred?.()) { N.leave(); return 'ban'; } if (early.size >= N.max) { N.leave(); return 'full'; } settled = true; N.at(); return 'ok'; };
+  // A line of its own to every relay, for things that should stay there (the leaderboard).
+  N.line = (topic, heard_, changed) => (N.relays || RELAYS).map((u, i) => link(u, topic, (b, t) => heard_(b, t, i), () => changed(i)));
   // Looks in from outside: how many are playing on each public server, without joining any.
   N.peek = () => {
     const seen_ = new Map(); let k = null, L = [], dead = false; const at = Date.now();
@@ -14520,9 +14527,9 @@ const toast = []; const tell = s => { toast.push({ s, t: 200 }); if (toast.lengt
 
 const DIRS_ = ['up', 'down', 'left', 'right'];
 NET.barred = () => ADMIN.banned(ADMIN.dev);
-NET.hear.where = () => ({ dev: ADMIN.dev, b: ADMIN.banned(ADMIN.dev) ? 1 : 0, name: me_().name, coat: me_().coat, m: S_.map, o: M?.room ? S_.out?.map || '' : '', x: YOU.x, y: YOU.y, d: YOU.dir, run: YOU.run ? 1 : 0, lead: S_.party[0]?.id || '', t: M?.noFollow ? [] : S_.party.flatMap((b, i) => TEAM[i] && !TEAM[i].hide ? [[skin(b), TEAM[i].x, TEAM[i].y, TEAM[i].dir]] : []), lv: Math.max(1, ...S_.party.map(b => b.lv)), busy: busyNow() ? 1 : 0, st: rankOf(F_(), S_.bk, S_.bt) });
+NET.hear.where = () => ({ dev: ADMIN.dev, b: ADMIN.banned(ADMIN.dev) ? 1 : 0, name: me_().name, coat: me_().coat, look: me_().look, m: S_.map, o: M?.room ? S_.out?.map || '' : '', x: YOU.x, y: YOU.y, d: YOU.dir, run: YOU.run ? 1 : 0, lead: S_.party[0]?.id || '', t: M?.noFollow ? [] : S_.party.flatMap((b, i) => TEAM[i] && !TEAM[i].hide ? [[skin(b), TEAM[i].x, TEAM[i].y, TEAM[i].dir]] : []), lv: Math.max(1, ...S_.party.map(b => b.lv)), busy: busyNow() ? 1 : 0, st: rankOf(F_(), S_.bk, S_.bt) });
 NET.hear.at = (p, d, fresh_) => {
-  const was = p.m; Object.assign(p, { dev: /^[a-z0-9]{16}$/.test(d.dev) ? d.dev : p.dev || p.id, name: cleanName(d.name), coat: num(d.coat, 0, COATS.length - 1), m: String(d.m || '').slice(0, 40), o: String(d.o || '').slice(0, 40), x: num(d.x, 0, 200), y: num(d.y, 0, 200), dir: DIRS_.includes(d.d) ? d.d : 'down', run: !!d.run, lead: isBeast(d.lead) ? d.lead : '', lv: num(d.lv, 1, 100), busy: !!d.busy, st: num(d.st, 0, 99999) });
+  const was = p.m; Object.assign(p, { dev: /^[a-z0-9]{16}$/.test(d.dev) ? d.dev : p.dev || p.id, name: cleanName(d.name), coat: num(d.coat, 0, COATS.length - 1), look: goodLook(d.look) ? d.look : '', m: String(d.m || '').slice(0, 40), o: String(d.o || '').slice(0, 40), x: num(d.x, 0, 200), y: num(d.y, 0, 200), dir: DIRS_.includes(d.d) ? d.d : 'down', run: !!d.run, lead: isBeast(d.lead) ? d.lead : '', lv: num(d.lv, 1, 100), busy: !!d.busy, st: num(d.st, 0, 99999) });
   if (was !== p.m || p.px === undefined || Math.abs(p.px - p.x * 16) + Math.abs(p.py - p.y * 16) > 80) { p.px = p.x * 16; p.py = p.y * 16; p.team = []; }
   p.team = (Array.isArray(d.t) ? d.t : []).slice(0, 6).filter(q => Array.isArray(q) && /^[a-z0-9]+\*?$/.test(q[0]) && isBeast(plainId(q[0]))).map(([k, x, y, dir], i) => { const o = p.team?.[i], q = { k, x: num(x, 0, 200), y: num(y, 0, 200), dir: DIRS_.includes(dir) ? dir : 'down' }, near = o && o.k === k && Math.abs(o.px - q.x * 16) + Math.abs(o.py - q.y * 16) < 81; q.px = near ? o.px : q.x * 16; q.py = near ? o.py : q.y * 16; return q; }); if (fresh_) { Sound.fx('item'); tell(`${p.name} is here!`); if (S_?.room && !S_.joining && !isPublic()) NET.sure(p.id, 'tale', taleNow()); } if (S_?.room && !isPublic()) (S_.pals ||= {})[p.dev] = p.name;
 };
@@ -14532,7 +14539,7 @@ NET.hear.say = (p, d) => { const s = PHRASES[num(d.i, 0, PHRASES.length - 1)]; p
 // Once a tick, from the main loop.
 let sentK = '';
 function togetherTick() {
-  for (const t of toast) t.t--; while (toast[0]?.t <= 0) toast.shift(); if (bubble && --bubble.t <= 0) bubble = null; YOU.look = NET.on && S_ && scene !== 'title' ? friendLook[me_().coat] : LOOK.you; if (outWhy && S_ && scene === 'world' && !busy && !UI.length && !fade) { const w = outWhy; outWhy = ''; calls = []; script(async () => { await say(OUT[w]); await toTitle(); }); } if (!NET.on) return; if (!S_) { NET.leave(); calls = []; return; } if (scene === 'title') return;
+  for (const t of toast) t.t--; while (toast[0]?.t <= 0) toast.shift(); if (bubble && --bubble.t <= 0) bubble = null; YOU.look = LOOK.you; if (outWhy && S_ && scene === 'world' && !busy && !UI.length && !fade) { const w = outWhy; outWhy = ''; calls = []; script(async () => { await say(OUT[w]); await toTitle(); }); } if (!NET.on) return; if (!S_) { NET.leave(); calls = []; return; } if (scene === 'title') return;
   const k = `${S_.map}.${YOU.x}.${YOU.y}.${YOU.dir}.${busyNow()}.${S_.party.map((b, i) => skin(b) + (TEAM[i]?.hide ? '-' : '')).join()}`; if (k !== sentK && scene !== 'title') { sentK = k; NET.at(); }
   const glide = (q, run) => { const dx = q.x * 16 - q.px, dy = q.y * 16 - q.py, far = Math.abs(dx) + Math.abs(dy), v = far > 34 ? 4 : run ? 2.2 : 1.35; q.go = far > 0; if (dx) q.px += Math.sign(dx) * Math.min(v, Math.abs(dx)); else if (dy) q.py += Math.sign(dy) * Math.min(v, Math.abs(dy)); return v; };
   for (const p of friends()) { if (p.sayT) p.sayT--; const v = glide(p, p.run); for (const q of p.team || []) glide(q, p.run); p.step = p.go ? (p.step || 0) + v : 0; }
@@ -14543,16 +14550,16 @@ const later = fn => calls.push(fn);
 function friendLayers(g, L, person_, walker) {
   if (!NET.on) return; const tag = (s, x, y, c = PAPER) => { const w = textW(s) + 7; pill(g, x - (w >> 1), y, w, 11, 'rgba(42,24,48,.78)'); textC(g, s, x, y + 2, c); }, talk = (s, x, y) => { const w = textW(s) + 10; pill(g, x - (w >> 1) - 1, y - 1, w + 2, 15, INK); pill(g, x - (w >> 1), y, w, 13, '#ffffff'); textC(g, s, x, y + 3, INK); };
   for (const p of friends()) if (hereWith(p)) for (const q of p.team || []) L.push(walker(q.k, q.px, q.py, q.dir, q.go, 11.9));
-  for (const p of friends()) if (hereWith(p)) L.push([p.py + 13.2, () => { const x = Math.round(p.px / 16), y = Math.round(p.py / 16); person_({ look: friendLook[p.coat], x, y, ox: p.px - x * 16, oy: p.py - y * 16 }, p.dir, p.go ? p.step % 16 : 0, p.step >> 4); LIGHTS.push([p.px + 8, p.py + 4, 34]); }], [9e4, () => { const X = Math.round(p.px) + 8, Y = Math.round(p.py); const up = friends().slice(0, friends().indexOf(p)).filter(q => hereWith(q) && Math.abs(q.px - p.px) < 44 && Math.abs(q.py - p.py) < 11).length * 12; tag(p.name + (p.busy ? ' ...' : ''), X, Y - 19 - up); if (p.sayT) talk(p.says, X, Y - 36 - up); }]);
+  for (const p of friends()) if (hereWith(p)) L.push([p.py + 13.2, () => { const x = Math.round(p.px / 16), y = Math.round(p.py / 16); person_({ look: lookFor(p), x, y, ox: p.px - x * 16, oy: p.py - y * 16 }, p.dir, p.go ? p.step % 16 : 0, p.step >> 4); LIGHTS.push([p.px + 8, p.py + 4, 34]); }], [9e4, () => { const X = Math.round(p.px) + 8, Y = Math.round(p.py); const up = friends().slice(0, friends().indexOf(p)).filter(q => hereWith(q) && Math.abs(q.px - p.px) < 44 && Math.abs(q.py - p.py) < 11).length * 12; tag(p.name + (p.busy ? ' ...' : ''), X, Y - 19 - up); if (p.sayT) talk(p.says, X, Y - 36 - up); }]);
   if (bubble) L.push([9e4, () => talk(bubble.s, YOU.x * 16 + YOU.ox + 8, YOU.y * 16 + YOU.oy - 24)]);
 }
 function drawToasts(g) { toast.forEach((t, i) => { const w = textW(t.s) + 16; panel(g, W + VX - w - 5, 5 + i * 19, w, 17); text(g, t.s, W + VX - w + 3, 10 + i * 19); }); }
 
 // ---- typing a name or a code ----
 const typeWord = (title, hint_, foot, max, start = '', small) => typeKeys({ title, hint_, foot: () => [foot], max, start, small });
-async function whoAmI() {
+async function whoAmI(only) {
   const n = await typeWord('Your name', 'Type a name...', 'Friends in your room will see this. Use a nickname, not your real name.', 10, me_().name, 1); if (n === null) return false; me_().name = cleanName(n);
-  const l = push({ draw(g) { panel(g, 4, 22, 92, 112, '#cfeadf'); g.drawImage(tamerArt(friendLook[sel_]), 14, 34); } }); let sel_ = me_().coat; const i = await choose(COATS.map(c => c[0]), { x: 104, y: 22, w: 100, rows: 8, at: sel_, title: 'Your coat', onMove: s => sel_ = s }); drop(l); if (i >= 0) me_().coat = i; saveMe(); if (NET.on) NET.at(); return true;
+  if (!only) await characterPage(); saveMe(); if (NET.on) NET.at(); return true;
 }
 
 // ---- the menu ----
@@ -14562,9 +14569,9 @@ const shut = v => { if (v) closeMenu = 1; return v; };
 async function togetherMenu() {
   for (;;) {
     if (!NET.on) { if (!await ask('You are not connected to your friends right now.', 'Reconnect', 'Go back')) return; const r = await connecting(roomCode()); if (r !== 'ok') { outWhy = ''; await say(joinSay(r) || JOINSAY.offline); if (r === 'ban') { closeMenu = 1; await toTitle(); } return; } continue; }
-    const P_ = friends(), back = push({ full: true, draw(g) { page(g, isPublic() ? `Public ${NET.code.toLowerCase()}` : `Room ${NET.code}`, NET.up() ? 'Back' : 'Reconnecting...'); panel(g, 128, 22, 108, 128); [{ name: me_().name + ' (you)', coat: me_().coat, m: S_.map, lv: Math.max(1, ...S_.party.map(b => b.lv)) }, ...friends()].forEach((p, i, a) => { if (a.length > 4) { if (i < 8) { text(g, clip_(p.name, 66), 135, 28 + i * 12); textR(g, `Lv ${p.lv}`, 230, 28 + i * 12, TEAL); } return; } const y = 27 + i * 30; g.drawImage(person(friendLook[p.coat]).down[0], 133, y + 1); text(g, p.name, 153, y); text(g, `Lv ${p.lv}`, 153, y + 9, TEAL); text(g, clip_(MAPS[p.m]?.name || 'On the road', 78), 153, y + 18, '#8a6a78'); }); } });
-    const L = [...P_.map(p => p.name), 'Say something', 'My name and coat', ADMIN.on ? 'Admin tools' : 'Admin code', ...(isPublic() ? [] : ['Room code'])], i = await choose(L, { x: 4, y: 22, w: 120, rows: 8, lh: 15 }); drop(back); if (i < 0) return; if (i < P_.length) { if (shut(await friendMenu(P_[i]))) return; continue; } const c = L[i];
-    if (c === 'Say something') { if (shut(await sayMenu())) return; } if (c === 'My name and coat') await whoAmI(); if (c === 'Admin tools') { await adminTools(); if (turned) { closeMenu = 1; return; } } if (c === 'Admin code') await adminCode(); if (c === 'Room code') await say(`Your room code is ${S_.room}. Friends type it in from the main menu, under Multiplayer.`);
+    const P_ = friends(), back = push({ full: true, draw(g) { page(g, isPublic() ? `Public ${NET.code.toLowerCase()}` : `Room ${NET.code}`, NET.up() ? 'Back' : 'Reconnecting...'); panel(g, 128, 22, 108, 128); [{ name: me_().name + ' (you)', look: me_().look, m: S_.map, lv: Math.max(1, ...S_.party.map(b => b.lv)) }, ...friends()].forEach((p, i, a) => { if (a.length > 4) { if (i < 8) { text(g, clip_(p.name, 66), 135, 28 + i * 12); textR(g, `Lv ${p.lv}`, 230, 28 + i * 12, TEAL); } return; } const y = 27 + i * 30; g.drawImage(person(lookFor(p)).down[0], 133, y + 1); text(g, p.name, 153, y); text(g, `Lv ${p.lv}`, 153, y + 9, TEAL); text(g, clip_(MAPS[p.m]?.name || 'On the road', 78), 153, y + 18, '#8a6a78'); }); } });
+    const L = [...P_.map(p => p.name), 'Say something', 'My name and look', ADMIN.on ? 'Admin tools' : 'Admin code', ...(isPublic() ? [] : ['Room code'])], i = await choose(L, { x: 4, y: 22, w: 120, rows: 8, lh: 15 }); drop(back); if (i < 0) return; if (i < P_.length) { if (shut(await friendMenu(P_[i]))) return; continue; } const c = L[i];
+    if (c === 'Say something') { if (shut(await sayMenu())) return; } if (c === 'My name and look') await whoAmI(); if (c === 'Admin tools') { await adminTools(); if (turned) { closeMenu = 1; return; } } if (c === 'Admin code') await adminCode(); if (c === 'Room code') await say(`Your room code is ${S_.room}. Friends type it in from the main menu, under Multiplayer.`);
   }
 }
 async function goTo(p) { if (!Object.hasOwn(MAPS, p.m) || !NET.peers.has(p.id)) { await say(`You can't get to ${p.name} right now.`); return true; } await travel(p.m, p.x, p.y, p.o && Object.hasOwn(MAPS, p.o) ? { map: p.o, x: 6, y: 8 } : null); return true; }
@@ -14595,7 +14602,7 @@ async function toTitle() { if (F_().starter) saveGame(); if (NET.on) NET.leave()
 async function multiTitle() { // true once a game is under way
   let at = 0; for (;;) {
     const R = roomSaves().filter(s => s.room !== PUBLIC).slice(0, 20), back = push({ full: true, draw(g) { page(g, 'Multiplayer', 'Back'); panel(g, 4, 130, 232, 42); wrap('Your solo beasts come with you! Whatever happens to them here counts in your solo game too.', 214).forEach((r, i) => text(g, r, 13, 139 + i * 12)); } });
-    const L = [{ t: 'Public servers' }, { t: 'New adventure' }, { t: 'Join with a code' }, ...R.map(s => ({ t: `Room ${s.room}`, r: clip_(Object.values(s.pals || {}).join(', ') || DEX[s.party[0].id].name, 100) })), { t: 'My name and coat' }, { t: ADMIN.on ? 'Admin: signed in' : 'Admin code' }], i = await choose(L, { x: 20, y: 22, w: 200, rows: 6, lh: 16, at }); drop(back); if (i < 0) return false; at = i;
+    const L = [{ t: 'Public servers' }, { t: 'New adventure' }, { t: 'Join with a code' }, ...R.map(s => ({ t: `Room ${s.room}`, r: clip_(Object.values(s.pals || {}).join(', ') || DEX[s.party[0].id].name, 100) })), { t: 'My name and look' }, { t: ADMIN.on ? 'Admin: signed in' : 'Admin code' }], i = await choose(L, { x: 20, y: 22, w: 200, rows: 6, lh: 16, at }); drop(back); if (i < 0) return false; at = i;
     if (i === L.length - 2) { await whoAmI(); continue; } if (i === L.length - 1) { if (!ADMIN.on) await adminCode(); else await say('Start a game, then open Menu and Admin tools.'); continue; } if (!me_().name && !await whoAmI()) continue;
     if (i === 0) { if (await publicPage()) return true; continue; }
     if (i === 1) { const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'BCDFGHJKLMNPRSTVWXYZ'[b % 20]).join(''); if (await openRoom(code, null, true)) return true; continue; }
@@ -14686,7 +14693,7 @@ NET.hear.pick = (p, d) => { const F = refs[d.id]; if (!F?.on) return; if (d.n < 
 function referee(F, L) {
   const ev = [], duel_ = F.kind === 'duel', act = s => s.team[s.i], key_ = f => f === F.boss ? 9 : F.seats.findIndex(s => s.team?.includes(f)), name = f => f === F.boss ? (F.foeName ? F.foeName + "'s " : '') + DEX[f.b.id].name : `${F.seats[key_(f)].name}'s ${DEX[f.b.id].name}`, max = f => f === F.boss ? F.bossMax : stat(f.b, 'hp');
   const say_ = (s, o = {}) => ev.push({ s, ...o }), hp = (f, v) => { f.b.hp = clamp(Math.round(v), 0, max(f)); return [key_(f), f.b.hp]; }, R = Math.random;
-  const afflict_ = (d, st) => { if (d.b.st || d.b.hp <= 0) return; if (d === F.boss && st === 'sleep' && R() < .5) return say_(`${name(d)} shrugs it off.`); d.b.st = st; d.b.stT = st === 'sleep' ? 2 : 0; say_(`${name(d)} ${{ burn: 'is burned!', stun: 'is stunned!', sleep: 'falls asleep!' }[st]}`, { st: [key_(d), st] }); };
+  const afflict_ = (d, st) => { if (d.b.st || d.b.hp <= 0) return; if (d === F.boss && st === 'sleep' && (d.b.raid || R() < .5)) return say_(`${name(d)} shrugs it off.`); d.b.st = st; d.b.stT = st === 'sleep' ? 2 : 0; say_(`${name(d)} ${{ burn: 'is burned!', stun: 'is stunned!', sleep: 'falls asleep!' }[st]}`, { st: [key_(d), st] }); };
   const shift_2 = (d, k, n) => { d.mod[k] = clamp(d.mod[k] + n, -3, 3); say_(`${name(d)}'s ${{ atk: 'attack', def: 'defense', spd: 'speed' }[k]} ${n > 0 ? 'rises!' : 'falls!'}`); };
   const go = (a, d, m) => {
     if (a.b.hp <= 0 || d.b.hp <= 0) return; if (a.b.st === 'sleep') { if (--a.b.stT > 0) return say_(`${name(a)} is fast asleep.`); a.b.st = null; say_(`${name(a)} woke up!`, { st: [key_(a), null] }); } if (a.b.st === 'stun' && R() < .25) return say_(`${name(a)} is stunned and can't move!`);
@@ -14750,6 +14757,7 @@ async function friendFight(q) {
   for (;;) { const r = await next(n); if (n === 0) { await t0; if (q.foe) S_.seen[q.foe] ||= 1; } if (!r) { lost = true; break; } if (n) await show(r.ev); read(r); if (r.over) { over = r.over; break; }
     const s = V.seats[mine], can = s.t.some(b => b.hp > 0) && !s.g; V.clock = Date.now() + 45000; if (can) { const base = UI.length; let got = null; void choosing().then(a => { if (box.rounds[n + 1]) return; got = a; NET.sure(box.host, 'pick', { id: q.id, n, a }); V.text = 'Waiting for your friends...'; }); let re = Date.now(); while (!box.rounds[n + 1]) { if (!NET.on || box.host !== NET.id && !NET.peers.has(box.host)) break; if (got && Date.now() - re > 4000) { re = Date.now(); NET.sure(box.host, 'pick', { id: q.id, n, a: got }); } if (Date.now() - V.clock > 30000) break; await new Promise(r => setTimeout(r, 40)); } UI.length = Math.min(UI.length, base); } else V.text = 'Your team\'s down. Cheer as loud as you can!'; n++; }
   V.text = ''; const won = over === 'win' || over === NET.id; if (lost) await say('The connection was lost, so the battle ended.'); else if (over === 'off' && duel_) await say('Nobody else made it to the battle.'); else if (over === 'draw') await say('Everybody fell over at once! It\'s a draw!'); else { if (duel_) Sound.play(won ? 'win' : 'soft'); if (duel_) await say(won ? `You beat ${V.seats[1 - mine].name}! Good game!` : `${V.seats[1 - mine].name} wins! Good game!`); }
+  if (duel_ && !lost && over !== 'off' && over !== 'draw' && !(cheat('guard') || cheat('boop'))) BOARD.count(won, 'duel');
   if (duel_ && won && !lost) { me_().wins = (me_().wins || 0) + 1; saveMe(); } await fadeOut(); drop(l); delete fights[q.id]; if (duel_) { Sound.play(songNow()); await fadeIn(); return; }
   return { r: lost || over === 'off' ? 'lost' : over, team: V.seats[mine].t, used };
 }
@@ -14824,15 +14832,15 @@ async function spoils(o, r, used) {
 </script>
 <script>
 // ---- things that make life easier: options, buying and using in bulk, healing in one go, remembering moves ----
-const OPT = { text: 0, fast: 0, run: 0 }, TEXT_RATE = [1.4, 3.2, 1e6];
+const OPT = { text: 0, fast: 0, run: 0, hide: 0 }, TEXT_RATE = [1.4, 3.2, 1e6];
 try { const o = JSON.parse(localStorage.getItem('tamewild.options') || '{}'); for (const k in OPT) if (Number.isInteger(o?.[k]) && o[k] >= 0 && o[k] <= (k === 'text' ? 2 : 1)) OPT[k] = o[k]; } catch {}
 const keepOptions = () => { try { localStorage.setItem('tamewild.options', JSON.stringify(OPT)); } catch {} };
 const quick = () => OPT.fast && scene === 'battle' && B && !B.ring; // throwing a Charm always goes at its own speed
 async function optionsPage() {
-  let at = 0; const why = ['Turns all music and sounds on or off.', 'How fast people talk.', 'Fast plays battles at double speed. Throwing a Charm stays the same.', 'Always runs without holding a button. Hold Run to walk instead.'];
+  let at = 0; const why = ['Turns all music and sounds on or off.', 'How fast people talk.', 'Fast plays battles at double speed. Throwing a Charm stays the same.', 'Always runs without holding a button. Hold Run to walk instead.', 'Shows your name, your team and your battles to everybody.'];
   for (;;) {
-    const back = push({ full: true, draw(g) { page(g, 'Options', 'Back'); } }), i = await choose([{ t: 'Sound', r: Sound.on ? 'On' : 'Off' }, { t: 'Text speed', r: ['Normal', 'Fast', 'Instant'][OPT.text] }, { t: 'Battle speed', r: OPT.fast ? 'Fast' : 'Normal' }, { t: 'Always run', r: OPT.run ? 'On' : 'Off' }, { t: 'Done' }], { x: 20, y: 28, w: 200, rows: 5, lh: 17, at, frame: (g, s) => { panel(g, 3, 130, 234, 44); wrap(why[s] || 'Back to the menu.', 214).forEach((r, j) => text(g, r, 13, 137 + j * 11)); } }); drop(back);
-    if (i < 0 || i === 4) return; at = i; if (i === 0) { Sound.toggle(); soundLabel(); } if (i === 1) OPT.text = (OPT.text + 1) % 3; if (i === 2) OPT.fast ^= 1; if (i === 3) OPT.run ^= 1; keepOptions();
+    const back = push({ full: true, draw(g) { page(g, 'Options', 'Back'); } }), i = await choose([{ t: 'Sound', r: Sound.on ? 'On' : 'Off' }, { t: 'Text speed', r: ['Normal', 'Fast', 'Instant'][OPT.text] }, { t: 'Battle speed', r: OPT.fast ? 'Fast' : 'Normal' }, { t: 'Always run', r: OPT.run ? 'On' : 'Off' }, { t: 'On the leaderboard', r: OPT.hide ? 'No' : 'Yes' }, { t: 'Done' }], { x: 20, y: 22, w: 200, rows: 6, lh: 16, at, frame: (g, s) => { panel(g, 3, 130, 234, 44); wrap(why[s] || 'Back to the menu.', 214).forEach((r, j) => text(g, r, 13, 137 + j * 11)); } }); drop(back);
+    if (i < 0 || i === 5) return; at = i; if (i === 0) { Sound.toggle(); soundLabel(); } if (i === 1) OPT.text = (OPT.text + 1) % 3; if (i === 2) OPT.fast ^= 1; if (i === 3) OPT.run ^= 1; if (i === 4) OPT.hide ^= 1; keepOptions(); if (i === 4) BOARD.post();
   }
 }
 const many = (n, name) => n === 1 ? name : `${n} ${name.replace(/y$/, 'ie').replace(/ch$/, 'che')}s`;
@@ -14933,6 +14941,272 @@ async function adminTools() {
     if (i === n + 3) { await allCheats(); continue; } if (await ask('Stop being admin on this device? The cheat switches turn off.', 'Stop', 'Stay admin')) { ADMIN.quit(); S_.cheat = {}; saveGame(); await say('You are a normal player again.'); return; }
   }
 }
+</script><script>
+// ---- make your own character: every part can be picked, and it is the same person on the map, in battle, in the story and online ----
+const DYES = [['Red', '#e2503f'], ['Gold', '#f4b41a'], ['Navy', '#3a5a8c'], ['Ink', '#33324e'], ['Moss', '#3f8f7a'], ['Cream', '#fff0d0'], ['Blue', '#3a7ac8'], ['Sky', '#5ab0e0'], ['Mint', '#74e0c0'], ['Green', '#4a9a5a'], ['Lime', '#a8d85a'], ['Yellow', '#f4d35a'], ['Orange', '#e8803a'], ['Brown', '#8a5a3a'], ['Tan', '#c8a070'], ['Wine', '#a02a4a'], ['Pink', '#e87aa8'], ['Rose', '#f8b8c8'], ['Purple', '#7a5ac0'], ['Lilac', '#b8a0e8'], ['White', '#f0eef4'], ['Silver', '#a8a8b8'], ['Grey', '#6a6a7a'], ['Black', '#3a3648'], ['Snow', '#f4f0e0']];
+const SKINS = [['Peach', '#f2bf94'], ['Pale', '#fbe0cc'], ['Fair', '#f6cfa8'], ['Honey', '#e0a47c'], ['Amber', '#d08a5c'], ['Bronze', '#b0704a'], ['Umber', '#8f5a40'], ['Cocoa', '#6e4230'], ['Moonlit', '#b8c4e8'], ['Leafy', '#a8cc90']];
+const HAIRC = [['Nut', '#5a3428'], ['Black', '#3a3040'], ['Cocoa', '#4a3428'], ['Auburn', '#a04a3a'], ['Ginger', '#c86a30'], ['Honey', '#e0a040'], ['Blond', '#f0d078'], ['Silver', '#d8d4e0'], ['White', '#f0eef6'], ['Teal', '#2f8a90'], ['Blue', '#3a6ac8'], ['Purple', '#7a4ab0'], ['Pink', '#f080b0'], ['Red', '#d83a4a'], ['Green', '#4a9a5a'], ['Lilac', '#b8a0e8']];
+const EYEC = [['Dark', null], ['Brown', '#7a4a2a'], ['Blue', '#2a6ac0'], ['Green', '#2a8a4a'], ['Teal', '#2a8a80'], ['Violet', '#7a3ac0'], ['Red', '#c02a3a'], ['Gold', '#b8860a']];
+const one = (...L) => L.map(n => [n, n.toLowerCase()]), HIDES = ['cap', 'beanie', 'sunhat'];
+// key, what it is called, what there is, the usual one, and when it matters. New ones go at the end: a look travels as one letter for each.
+const STYLE = [
+  ['skin', 'Skin', SKINS, 0], ['cut', 'Hair', one('Short', 'Spiky', 'Long', 'Bun', 'Ponytail', 'Bob', 'Curly', 'Twintails', 'Mohawk', 'Bald'), 0], ['hair', 'Hair color', HAIRC, 0, l => l.cut !== 'bald' || l.face === 'beard'], ['eyes', 'Eyes', EYEC, 0],
+  ['face', 'Face', one('Plain', 'Glasses', 'Shades', 'Freckles', 'Blush', 'Beard', 'Eyepatch', 'Bandage'), 0], ['top', 'Hat', one('None', 'Cap', 'Beanie', 'Sunhat', 'Headband', 'Crown', 'Ears', 'Flower'), 1], ['hat', 'Hat color', DYES, 0, l => l.top !== 'none'],
+  ['fit', 'Outfit', one('Jacket', 'Coat', 'Vest', 'Shorts', 'Skirt', 'Uniform'), 0], ['coat', 'Top color', DYES, 0], ['shirt', 'Shirt', DYES, 3, l => l.fit !== 'uniform'], ['pants', 'Bottoms', DYES, 2],
+  ['neck', 'Scarf', one('None', 'Scarf', 'Cape', 'Both'), 1], ['scarfc', 'Scarf color', DYES, 1, l => l.neck !== 'none'], ['bag', 'Bag', [['None', null], ...DYES], 5], ['glove', 'Gloves', [['None', null], ...DYES], 4], ['boot', 'Boots', [['Leather', null], ...DYES], 0],
+  ['build', 'Build', [['Normal', 1], ['Slim', .92], ['Broad', 1.12]], 0], ['height', 'Height', [['Normal', 1], ['Short', .88]], 0], ['pose', 'Pose', one('Throw', 'Hip', 'Cross', 'Fist', 'Calm', 'Point'), 0],
+];
+const USUAL = STYLE.map(s => s[3].toString(36)).join(''), pickOf = (code, k) => { const i = STYLE.findIndex(s => s[0] === k); return parseInt(code[i], 36); }, withPick = (code, k, v) => { const i = STYLE.findIndex(s => s[0] === k); return code.slice(0, i) + v.toString(36) + code.slice(i + 1); };
+const goodLook = c => typeof c === 'string' && c.length === STYLE.length && STYLE.every((s, i) => /[0-9a-z]/.test(c[i]) && parseInt(c[i], 36) < s[2].length);
+const looks_ = new Map();
+function lookOf(code) {
+  let l = looks_.get(code); if (l) return l; if (!goodLook(code)) code = USUAL; const o = {}; STYLE.forEach((s, i) => o[s[0]] = s[2][parseInt(code[i], 36)][1]); const wrap_ = o.neck === 'scarf' || o.neck === 'both';
+  l = { custom: 1, cut: o.cut, top: o.top, face: o.face, neck: o.neck, hair: o.hair, skin: o.skin, coat: o.coat, shirt: o.shirt, pants: o.pants, hat: o.hat, acc: o.neck === 'none' ? o.shirt : o.scarfc, style: o.top === 'cap' ? 'cap' : 'short', fit: o.fit, pose: o.pose, trim: '#fff0d0', wide: o.build, ...(o.eyes ? { eyes: o.eyes } : {}), ...(wrap_ ? { scarf: o.scarfc } : {}), ...(o.neck === 'cape' || o.neck === 'both' ? { cape: o.scarfc } : {}), ...(o.bag ? { pack: o.bag } : {}), ...(o.glove ? { glove: o.glove } : {}), ...(o.boot ? { boot: o.boot } : {}), ...(o.height < 1 ? { tall: o.height } : {}), ...(o.face === 'beard' ? { beard: 1 } : {}), ...(o.face === 'glasses' ? { glasses: 1 } : {}) };
+  if (looks_.size > 90) looks_.delete(looks_.keys().next().value); looks_.set(code, l); return l;
+}
+if (!goodLook(ME_.look)) { ME_.look = USUAL; const c = COATS[ME_.coat]; if (ME_.coat && c) { const at = h => Math.max(0, DYES.findIndex(p => p[1] === h)); for (const [k, h] of [['coat', c[1]], ['hat', c[1]], ['scarfc', c[2]]]) ME_.look = withPick(ME_.look, k, at(h)); } } // the coat picked for multiplayer before there was more to pick
+let trying = ''; const myLook = () => lookOf(trying || me_().look), lookFor = p => p.look && goodLook(p.look) ? lookOf(p.look) : friendLook[p.coat];
+Object.defineProperty(LOOK, 'you', { get: myLook, enumerable: true, configurable: true });
+
+// ---- the head, large: hair that hangs behind, hair in front, and what is worn on it ----
+const dk_ = c => css2hex(ramp(c)[1]), lt_ = c => css2hex(ramp(c)[4]);
+const TAILS = { ponytail: h => [S([[38, 1], [45, -1], [50, 6], [49.4, 18], [45, 27], [44.6, 15], [40.6, 8]], h, { o: [T([[44, 4], [47, 18]], .5, .4, dk_(h))] })], twintails: h => [S([[25, 3], [18, 1], [13, 9], [13.6, 20], [17, 27], [18.6, 16], [23, 9]], h, { o: [T([[18, 6], [16, 20]], .5, .4, dk_(h))] }), S([[39, 3], [46, 1], [51, 9], [50.4, 20], [47, 27], [45.4, 16], [41, 9]], h, { o: [T([[46, 6], [48, 20]], .5, .4, dk_(h))] })] };
+function hairBehind(l) {
+  const h = l.hair, c = l.cut, hid = HIDES.includes(l.top); if (c === 'long') return [S([[25, 3], [32, -2], [39, 3], [42, 12], [43, 22], [40, 29], [36, 24], [32, 27], [27, 24], [22, 28], [21, 19], [23, 11]], h, { o: [T([[24, 14], [24, 25]], .6, .4, dk_(h)), T([[40, 14], [40, 25]], .6, .4, dk_(h))] })]; if (c === 'bun' && !hid) return [E(36, -2, 4.2, 3.8, h)];
+  if (TAILS[c]) return TAILS[c](h); if (c === 'bob') return [S([[24, 2], [32, -3], [40, 2], [43, 12], [42, 19.6], [36, 19], [28, 19], [21.6, 19.6], [21, 12]], h)]; if (c === 'curly') return hid ? [E(22.4, 8.6, 5, 6.4, h), E(41.8, 8.6, 5, 6.4, h)] : [E(32, 4.6, 12.6, 10, h), E(21.6, 5, 4, 5, h), E(42.6, 5, 4, 5, h), E(24.6, 13, 4, 4, h), E(40, 13, 4, 4, h)]; return [];
+}
+const dome = l => S([[24, 7], [24.4, 0], [28, -4.2], [33, -5], [38, -3.6], [40.2, 1], [40.2, 7], [32, 11]], l.skin, { b: 1 });
+function headFront(l, hair) {
+  const c = l.cut, hid = HIDES.includes(l.top), out = [];
+  if (c === 'bald') out.push(dome(l), ...(hid ? [] : [E(29.4, -1.4, 2, 1, lt_(l.skin), { f: 1, flat: 1 })])); else if (c === 'mohawk') out.push(dome(l), ...(hid ? [] : [P([[29.4, 5], [28.6, -1], [29.4, -6], [32, -4.8], [34.4, -6.4], [36.4, -1.4], [34.4, 4.4], [32, 6.4]], l.hair, { f: 1 })])); else if (hid) out.push(...hair('cap').slice(0, 4)); else out.push(...hair(c === 'curly' || TAILS[c] ? 'short' : c === 'bob' ? 'long' : c)); // the bob's fringe is the long one's
+  if (c === 'bob' && !hid) out.pop(); return [...out, ...hatFront(l, hair)];
+}
+function hatFront(l, hair) {
+  const h = l.hat, F = { f: 1 }; switch (l.top) {
+    case 'cap': return hair('cap').slice(4);
+    case 'beanie': return [S([[23, 3.6], [23.6, -2.4], [28, -5.8], [36, -5.8], [40.4, -2.4], [41.2, 3.6], [32, 2]], h, { ...F, o: [T([[29, -5], [28, 1]], .5, .5, dk_(h)), T([[35, -5], [36, 1]], .5, .5, dk_(h))] }), T([[23.6, 3.8], [32, 2], [40.8, 3.8]], 1.9, 1.9, lt_(h), F)];
+    case 'sunhat': return [S([[13, 5], [22, .6], [32, -.6], [42, .6], [51, 5], [42, 6.4], [32, 4.6], [22, 6.4]], h, { ...F, o: [T([[16, 4.8], [32, 2.6], [48, 4.8]], .5, .5, dk_(h))] }), S([[24.6, 1.8], [25.4, -3.6], [29, -5.8], [35.4, -5.8], [39, -3.6], [39.8, 1.8], [32, 1]], h, F), T([[25, 1.2], [32, .2], [39.6, 1.2]], 1.1, 1.1, l.acc === h ? dk_(h) : l.acc, F)];
+    case 'headband': return [T([[23.6, 2.8], [28, .8], [36, .6], [40.8, 2.6]], 1.3, 1.3, h, F), T([[40.6, 3], [45, 6]], 1.2, .5, h), T([[40.6, 3], [44, 9]], 1.2, .5, h)];
+    case 'crown': return [P([[24.4, 1], [23, -5.4], [27.6, -2], [32, -6.2], [36.4, -2], [41, -5.4], [39.8, 1], [32, -.4]], h, F), E(32, -1.6, 1, 1, '#e2503f', F), E(27, -.8, .7, .7, '#74e0c0', F), E(37, -.8, .7, .7, '#74e0c0', F)];
+    case 'ears': return [P([[22.8, 2], [21.6, -5.8], [29.4, -3]], h, F), P([[34.8, -3], [42.4, -5.8], [41.4, 2]], h, F), P([[24, -.6], [23.4, -3.8], [27, -2.4]], '#f8b8c8', F), P([[37.2, -2.4], [40.8, -3.8], [40.2, -.6]], '#f8b8c8', F)];
+    case 'flower': return [...[0, 1, 2, 3, 4].map(i => E(38.6 + Math.cos(i * 1.257 - 1.57) * 2.3, .6 + Math.sin(i * 1.257 - 1.57) * 2.3, 1.6, 1.6, h, F)), E(38.6, .6, 1.2, 1.2, h === '#f4b41a' || h === '#f4d35a' ? '#fff6e4' : '#f4b41a', F)];
+  } return [];
+}
+const faceBits = l => { const Q = { flat: 1, f: 1 }; switch (l.face) {
+  case 'shades': return [E(28.3, 9.4, 3, 2.3, '#241c34', Q), E(35.3, 9.4, 3, 2.3, '#241c34', Q), T([[25, 8.4], [39, 8.2]], .6, .6, '#241c34', Q), T([[27.2, 8.6], [28.4, 8.4]], .4, .4, '#a8b8e8', Q), T([[34.2, 8.6], [35.4, 8.4]], .4, .4, '#a8b8e8', Q)];
+  case 'freckles': return [[27, 12.4], [28.8, 12.9], [34.6, 12.9], [36.4, 12.4]].map(([x, y]) => E(x, y, .55, .55, dk_(l.skin), Q));
+  case 'blush': return [E(27.2, 12.6, 1.7, .9, '#f08a90', Q), E(36.4, 12.6, 1.7, .9, '#f08a90', Q)];
+  case 'eyepatch': return [E(35.3, 9.4, 2.9, 2.6, '#33283e', Q), T([[25, 4.4], [33, 7.6]], .5, .5, '#33283e', Q), T([[37, 8], [40, 6]], .5, .5, '#33283e', Q)];
+  case 'bandage': return [T([[29.4, 11.8], [33.6, 11.4]], 1, 1, '#fff0d0', Q), T([[31, 11.7], [32, 11.6]], .8, .8, '#e8c8a0', Q)];
+} return []; };
+// From behind.
+function headBack(l) {
+  const h = l.hair, c = l.cut, hid = HIDES.includes(l.top), hat = l.hat, skull = col => S([[23.2, 8], [23.2, 1], [26.6, -4], [32, -5.8], [38, -4], [41.4, 1.4], [41.2, 9], [38, 14.6], [32, 16.8], [26, 14.6]], col), out = [E(40.2, 9.6, 1.6, 2.1, l.skin)], bareHead = c === 'bald' || c === 'mohawk';
+  if (bareHead) { out.push(skull(l.skin)); if (c === 'mohawk') out.push(T([[32, hid ? 5 : -3.6], [32, 4], [32, 14.4]], 2.4, 1.6, h)); } else {
+    if (c === 'curly') out.push(...(hid ? [E(23, 9, 5, 6.6, h), E(41, 9, 5, 6.6, h), E(32, 12, 9, 6, h)] : [E(32, 5, 12.8, 10.4, h), E(22, 6, 4.4, 6, h), E(42.4, 6, 4.4, 6, h)])); if (c === 'bun' && !hid) out.push(E(32, -2.4, 4.2, 3.6, h)); if (!hid) out.push(skull(h));
+    out.push(P([[24.4, 3], [23, 10], [25, 9.6], [24.8, 14.6], [28, 13.4], [29.6, 17.4], [32.4, 14.6], [35.4, 17], [36.6, 13], [39.4, 13.4], [40, 9], [40.8, 3]], h, { o: [T([[28, 6], [28.6, 13]], .5, .4, dk_(h)), T([[34, 6], [34.6, 13]], .5, .4, dk_(h))] }));
+    if (c === 'spiky' && !hid) out.push(P([[23, 8], [20, 2], [23.4, 1.6], [21.6, -3.6], [26.6, -2.4], [28, -6], [32, -4], [36.6, -6], [37.8, -2.6], [43, -3.4], [41, 1.6], [44, 5], [41, 9], [32, 6]], h));
+  } return out;
+}
+const hairFall = l => { const h = l.hair, c = l.cut; return c === 'long' ? [S([[23, 5], [32, 2], [41.4, 5], [43, 16], [42, 29], [37, 27], [32, 31], [27, 27], [22, 29], [21.4, 16]], h, { o: [T([[27, 10], [26, 26]], .5, .4, dk_(h)), T([[32, 10], [32, 28]], .5, .4, dk_(h)), T([[37, 10], [38, 26]], .5, .4, dk_(h))] })] : c === 'bob' ? [S([[23, 4], [32, 2], [41.4, 4], [43, 13], [42, 20], [32, 20.6], [22, 20], [21.4, 13]], h, { o: [T([[28, 8], [27, 18]], .5, .4, dk_(h)), T([[36, 8], [37, 18]], .5, .4, dk_(h))] })] : c === 'ponytail' ? [T([[32, 3], [32.6, 9]], 1.8, 2.4, h), S([[30, 7], [35, 7], [37, 16], [35, 26], [32, 30], [29.6, 24], [28.8, 15]], h, { o: [T([[32.4, 10], [32.4, 26]], .5, .4, dk_(h))] }), T([[30.6, 7], [34.4, 7]], 1.1, 1.1, l.acc)] : TAILS[c] ? TAILS[c](h) : []; };
+function hatBack(l) {
+  const h = l.hat, dkh = dk_(h); switch (l.top) {
+    case 'cap': return [S([[39, 1.6], [45, 3], [47, 5.4], [40, 6]], dkh), S([[23.2, 5.4], [23.8, -2], [28, -5.8], [35.4, -6], [40.6, -2.2], [41.6, 4.8], [36, 6.8], [28, 7]], h, { o: [T([[32, -6], [31, 0], [31, 8]], .5, .5, dkh), S([[28.4, 3.4], [34, 3.4], [33.6, 7], [28.8, 7]], l.cut === 'bald' || l.cut === 'mohawk' ? l.skin : l.hair), E(32, -5.6, 1.2, .9, '#fff6e4')] })];
+    case 'beanie': return [S([[22.8, 6], [23.4, -2], [28, -5.8], [36, -5.8], [40.8, -2], [41.6, 6], [32, 7.4]], h, { o: [T([[28.6, -5], [28, 4]], .5, .5, dkh), T([[35.6, -5], [36.4, 4]], .5, .5, dkh)] }), T([[23, 6], [32, 7.6], [41.4, 6]], 2, 2, lt_(h))];
+    case 'sunhat': return [E(32, 5, 18.5, 4.4, h, { o: [T([[16, 6], [32, 8], [48, 6]], .5, .5, dkh)] }), S([[24, 4], [25, -3.4], [29, -5.8], [35.4, -5.8], [39.4, -3.4], [40.4, 4], [32, 5.4]], h), T([[24.4, 3.4], [32, 4.8], [40, 3.4]], 1.2, 1.2, l.acc === h ? dkh : l.acc)];
+    case 'headband': return [T([[23.2, 3], [32, 4.6], [41.2, 3]], 1.4, 1.4, h), T([[31.6, 4.6], [27, 12]], 1.4, .6, h), T([[32.4, 4.6], [36, 13]], 1.4, .6, h), E(32, 4.6, 1.8, 1.6, h)];
+    case 'crown': return [P([[24.2, 2], [23, -4.8], [27.6, -1.4], [32, -6], [36.4, -1.4], [41, -4.8], [40.2, 2], [32, 3.6]], h, { o: [E(32, 1, 1, 1, '#e2503f')] })];
+    case 'ears': return [P([[22.8, 3], [21.6, -5.6], [30, -2.8]], h), P([[34.4, -2.8], [42.6, -5.6], [41.6, 3]], h)];
+    case 'flower': return [...[0, 1, 2, 3, 4].map(i => E(40 + Math.cos(i * 1.257 - 1.57) * 2.2, 2 + Math.sin(i * 1.257 - 1.57) * 2.2, 1.5, 1.5, h)), E(40, 2, 1.1, 1.1, '#f4b41a')];
+  } return [];
+}
+function myBack(l) {
+  const w = l.wide || 1, X = v => 32 + (v - 32) * w, W_ = L => L.map(([x, y]) => [X(x), y]), bareArm = l.fit === 'vest' || l.fit === 'shorts', leg = l.fit === 'shorts' || l.fit === 'skirt' ? l.skin : l.pants, hand = l.glove || l.skin, cuff = bareArm ? null : l.trim, boot = l.boot || '#4a3140';
+  const arm = (p, a, b) => bareArm ? [T(p, 2.4, 1.9, l.skin), T([p[0], [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2]], 3.1, 2.8, l.shirt)] : [T(p, a, b, l.coat)];
+  return [T([[29, 37], [27, 47], [25, 60]], 3.6, 2.6, leg), T([[35, 37], [38, 47], [40, 60]], 3.6, 2.6, leg), ...(l.fit === 'shorts' ? [T([[29, 37], [27.6, 45]], 4.1, 4.1, l.pants), T([[35, 37], [37.2, 45]], 4.1, 4.1, l.pants)] : l.fit === 'skirt' ? [P([[26, 34], [38, 34], [44, 47], [32, 48.4], [20, 47]], l.pants, { o: [28, 32, 36].map((x, i) => T([[x, 37], [x + (i - 1) * 3, 47]], .5, .5, dk_(l.pants))) })] : []), ...(l.boot ? [T([[26, 53], [25, 61]], 2.9, 2.9, boot), T([[39, 53], [40, 61]], 2.9, 2.9, boot)] : []),
+    ...(l.scarf ? [S([[27, 18], [20, 17], [14, 21], [7, 19], [9, 25], [16, 26], [22, 24], [28, 22]], l.scarf, { o: [T([[10, 22], [24, 20]], .5, .5, dk_(l.scarf))] })] : []),
+    ...arm(W_([[25.5, 21.5], [20.5, 28], [23, 35]]), 3, 2.3), E(X(23.5), 36.5, 2, 2, hand), ...(cuff ? [T(W_([[21.8, 32], [22.8, 34.4]]), 2.5, 2.5, cuff)] : []),
+    ...(l.fit === 'coat' ? [P(W_([[26, 32], [38, 32], [42, 46], [43, 56], [33, 54], [32, 44], [31, 54], [21, 56], [22, 46]]), l.coat, { o: [T(W_([[21, 54.6], [31, 53]]), .9, .9, l.acc), T(W_([[33, 53], [43, 54.6]]), .9, .9, l.acc)] })] : []),
+    S(W_([[24.8, 20], [29, 18], [35, 18], [39.2, 20], [38.8, 28], [37, 33], [38, 39], [32, 40], [26, 39], [27, 33], [25.2, 28]]), l.coat, { o: [T([[25, 37], [32, 38], [39, 37]], 1.1, 1.1, '#4a3140'), ...(l.fit === 'uniform' ? [T(W_([[25, 25], [39, 25]]), .7, .7, l.acc)] : [])] }),
+    ...(l.pack && !l.cape ? [S([[27.6, 21], [32, 20], [36.6, 21], [37.6, 27], [36.8, 34], [32, 35], [27.4, 34], [26.6, 27]], l.pack, { o: [T([[26, 26.4], [38, 26.4]], .6, .6, dk_(l.pack)), S([[29, 28.6], [35, 28.6], [35, 33], [29, 33]], lt_(l.pack)), E(32, 26.6, 1.2, 1.2, '#f4d35a')] })] : []),
+    ...(l.cape ? [P([[25, 19], [39, 19], [43, 32], [46, 52], [38, 49], [32, 54], [26, 49], [18, 52], [21, 32]], l.cape, { o: [T([[28, 24], [25, 48]], .5, .5, dk_(l.cape)), T([[36, 24], [39, 48]], .5, .5, dk_(l.cape))] })] : []),
+    ...arm(W_([[38.6, 21.5], [46, 23], [49, 13]]), 3, 2.2), ...(cuff ? [T([[X(47.8), 17], [X(48.6), 14.8]], 2.5, 2.5, cuff)] : []), halo(X(51), 6.6, 4.4, 1.3, '#2fb0a4'), E(X(51), 6.6, 2, 2, '#ffd86a'), T([[X(47), 9], [X(44.6), 13]], .8, .5, '#e2503f'), E(X(49.4), 11.4, 2, 2, hand),
+    T([[32, 13], [32, 19]], 2.6, 3, dk_(l.skin)), ...headBack(l), ...(l.scarf ? [S([[26, 17.4], [32, 16.6], [38, 17.4], [38.8, 21], [32, 22.6], [25.4, 21]], l.scarf, { o: [T([[26, 20.2], [32, 21], [38.6, 20]], .5, .5, dk_(l.scarf))] })] : l.cape ? [T([[26, 19.6], [32, 20.6], [38.4, 19.6]], 1.4, 1.4, lt_(l.cape))] : []), ...hairFall(l), ...hatBack(l)];
+}
+
+// ---- the same person, sixteen pixels wide ----
+// rows: the plain person as text. view: 'down' | 'up' | 'side' (looking left).
+function myRows(rows, l, view) {
+  const G = rows.map(r => [...r]), side = view === 'side', up = view === 'up', hid = HIDES.includes(l.top), c = l.cut, put = (x, y, s) => { [...s].forEach((ch, i) => { if (ch !== ' ' && G[y]?.[x + i] !== undefined) G[y][x + i] = ch; }); }, swap = (y0, y1, a, b) => { for (let y = y0; y <= y1; y++) G[y] = G[y].map(ch => a.includes(ch) ? b : ch); };
+  if (c === 'bald' || c === 'mohawk') { swap(0, 9, 'hH', 's'); if (c === 'mohawk' && !hid) { if (side) { put(4, 0, 'ooooooo'); put(4, 1, 'ohHhhhho'); put(5, 2, 'hhhhhhh'); } else { put(6, 0, 'ohho'); for (let y = 1; y < (up ? 9 : 5); y++) put(7, y, 'Hh'); } } }
+  if (c === 'spiky' && !hid) { put(0, 0, '.....o.oo.o.....'); put(0, 1, '....ohohhoho....'); } if (c === 'bun' && !hid) put(0, 0, side ? '.......ohhho....' : '......ohho......');
+  if (c === 'long' || c === 'bob') { const end = c === 'bob' ? 10 : up ? 12 : 13; for (let y = 9; y < end; y++) if (side) put(9, y, 'hho'); else if (up) put(3, y, 'ohhhhhhhho'); else { put(3, y, 'h'); put(12, y, 'h'); } if (c === 'bob' && !side) { put(3, 9, up ? 'ohhhhhhhho' : 'o'); if (!up) put(12, 9, 'o'); } }
+  if (c === 'curly') { if (!hid) { put(4, 0, 'oooooooo'); put(3, 1, 'ohHHhhhhho'); put(2, 2, 'ohHHhhhhhhho'); put(2, 3, 'ohHhhhhhhhho'); put(2, 4, 'ohhhhhhhhhho'); put(2, 5, 'ohhhhhhhhhho'); } for (let y = hid ? 5 : 6; y < 9; y++) { if (!side) put(2, y, y === 8 ? ' o' : 'oh'); put(12, y, y === 8 ? 'o ' : 'ho'); } }
+  if (c === 'ponytail') { if (side) for (let y = 4; y < 12; y++) put(12, y, y === 4 ? 'oo ' : y === 11 ? 'oo ' : 'hho'); else if (up) for (let y = 6; y < 13; y++) put(6, y, y === 12 ? ' oo ' : 'ohho'); else for (let y = 4; y < 10; y++) put(12, y, y === 4 || y === 9 ? 'oo' : 'ho'); }
+  if (c === 'twintails') for (let y = 4; y < 12; y++) { const end = y === 4 || y === 11; if (side) put(11, y, end ? 'ooo ' : 'ohho'); else { put(1, y, end ? ' oo' : 'ohh'); put(12, y, end ? 'oo ' : 'hho'); } }
+  const covers = (y0, y1) => { for (let y = y0; y <= y1; y++) G[y] = G[y].map((ch, x) => (ch === 'h' || ch === 's') && x > 2 && x < 13 ? 'v' : ch === 'H' ? 'V' : ch); };
+  if (l.top === 'cap') { covers(1, 4); if (side) put(0, 5, '..oUUUUvvvvvo...'); else G[5] = G[5].map((ch, x) => 'hs'.includes(ch) && x > 3 && x < 12 ? up ? 'v' : 'U' : ch); }
+  if (l.top === 'beanie') { covers(1, 4); put(6, 0, 'ovVo'); G[5] = G[5].map((ch, x) => 'hs'.includes(ch) && x > 3 && x < 12 ? 'V' : ch); }
+  if (l.top === 'sunhat') { covers(1, 3); put(1, 4, 'oUUUUUUUUUUUUo'); put(1, 5, side ? ' oooo' : ' ooo'); put(11, 5, 'ooo'); put(4, 3, 'aaaaaaaa'); }
+  if (l.top === 'headband') { G[4] = G[4].map(ch => 'hsH'.includes(ch) ? 'v' : ch); if (side) put(12, 5, 'vv'); if (up) { put(7, 5, 'vv'); put(6, 6, 'v  v'); } }
+  if (l.top === 'crown') { put(4, 0, side ? 'v..vv..v' : 'v..vv..v'); put(4, 1, 'vvvvvvvv'); put(4, 2, 'UvUvvUvU'); } if (l.top === 'ears') { put(4, 0, 'ovo..ovo'); put(4, 1, side ? 'vv' : 'vvhhhhvv'); put(side ? 9 : 10, 1, 'vv'); }
+  if (l.top === 'flower') { const x = side ? 8 : up ? 4 : 9; put(x, 2, ' v '); put(x, 3, 'vyv'); put(x, 4, ' v '); }
+  if (l.face === 'shades' && !up) { if (side) put(5, 7, 'nnn'); else put(5, 7, 'nnnnnn'); } if (l.face === 'glasses' && !up) { if (side) put(6, 7, 'g'); else { put(5, 7, 'g'); put(7, 7, 'gg'); put(10, 7, 'g'); } } if (l.face === 'eyepatch' && !up) { if (side) put(5, 7, 'nn'); else { put(9, 7, 'nn'); put(9, 6, 'n'); } } if (l.face === 'beard' && !up) { if (side) put(5, 9, 'hhhhh'); else put(5, 9, 'hhhhhh'); } if (l.face === 'blush' && !up) { if (side) put(6, 8, 'r'); else { put(5, 8, 'r'); put(10, 8, 'r'); } } if (l.face === 'bandage' && !up) put(side ? 5 : 7, 8, side ? 'w' : 'ww');
+  const f = l.fit; if (f === 'vest' || f === 'shorts') { if (side) { put(7, 12, 's'); put(7, 13, 's'); } else for (const x of [4, 11]) { put(x, 12, 's'); put(x, 13, 's'); } } if (f === 'shorts' || f === 'skirt') swap(16, 17, 'pP', 's'); if (f === 'skirt' && !side) put(3, 15, 'oppppppppo'); if (f === 'coat') { swap(15, 16, 'p', 'c'); swap(15, 16, 'P', 'C'); } if (f === 'uniform' && !up && !side) for (const y of [11, 12, 13]) put(7, y, 'aa'); if (f === 'jacket' && !up && !side && l.shirt !== DYES[3][1]) for (const y of [11, 12, 13]) put(7, y, 'zz');
+  if (l.cape) { if (up) for (let y = 11; y < 16; y++) put(4, y, 'kkkkkkkk'); else if (side) for (let y = 11; y < 16; y++) put(10, y, y > 13 ? 'kko' : 'ko'); else for (let y = 12; y < 16; y++) { put(3, y, 'k'); put(12, y, 'k'); } } if (up && c === 'long') for (const y of [10, 11, 12]) put(4, y, 'hhhhhhhh'); if (up && c === 'ponytail') for (let y = 10; y < 13; y++) put(6, y, y === 12 ? ' oo ' : 'ohho');
+  return G.map(g => g.join(''));
+}
+const myInks = l => ({ n: '#241c34', g: '#8a7a9a', r: '#f08a90', w: '#fff0d0', y: l.hat === '#f4b41a' || l.hat === '#f4d35a' ? '#fff6e4' : '#f4b41a', z: l.shirt, k: l.cape || l.coat, ...(l.eyes ? { e: l.eyes } : {}), ...(l.boot ? { b: l.boot } : {}) });
+
+// ---- the page where you pick it all ----
+async function characterPage() {
+  const was = me_().look; trying = was; let row = 0, turn = 0, hist = []; const ROWS = 8, acts = [['Surprise me!', () => { hist.push(trying); let c = STYLE.map(s => rnd(0, s[2].length - 1).toString(36)).join(''); if (Math.random() < .5) c = withPick(c, 'skin', rnd(0, 7)); trying = c; Sound.fx('star'); }], ['Undo', () => { if (hist.length) { trying = hist.pop(); Sound.fx('back'); } else Sound.fx('bump'); }], ['Classic look', () => { hist.push(trying); trying = USUAL; Sound.fx('ok'); }]];
+  const list = () => [...STYLE.filter(s => !s[4] || s[4](Object.fromEntries(STYLE.map((q, i) => [q[0], q[2][parseInt(trying[i], 36)][1]])))), ...acts], stay = s => { const i = list().findIndex(q => q[0] === s[0]); if (i >= 0) row = i; }, change = d => { const s = list()[row]; if (typeof s[1] === 'function') { s[1](); return stay(s); } hist.push(trying); if (hist.length > 60) hist.shift(); const n = s[2].length; trying = withPick(trying, s[0], (pickOf(trying, s[0]) + d + n) % n); Sound.fx('move'); stay(s); };
+  try { await new Promise(res => {
+    const done = () => { me_().look = trying; saveMe(); if (NET.on) NET.at(); if (trying !== was) BOARD.touch(); Sound.fx('ok'); drop(l); res(); }, l = push({ full: true,
+      key(k) { const n = list().length; if (k === 'b') return done(); if (k === 'up') row = (row + n - 1) % n; if (k === 'down') row = (row + 1) % n; if (k === 'up' || k === 'down') Sound.fx('move'); if (k === 'left') change(-1); if (k === 'right' || k === 'a') change(1); if (k === 'start') { turn ^= 1; Sound.fx('move'); } },
+      draw(g) {
+        const L = list(), me = myLook(); row = Math.min(row, L.length - 1); page(g, 'My character', 'Done'); taps.push([190, 0, 50, 18, () => key('b')]);
+        panel(g, 3, 21, 90, 98, '#cfeadf'); g.fillStyle = '#9fcfbc'; g.beginPath(); g.ellipse(48, 102, 32, 7, 0, 0, 7); g.fill(); const big = tamerArt(me, !!turn); g.save(); g.beginPath(); g.rect(6, 24, 84, 91); g.clip(); g.drawImage(big, turn ? -6 : 12, turn ? 26 : 30); g.restore(); taps.push([3, 21, 90, 98, () => key('start')]); textC(g, 'Tap to turn', 48, 108, '#4a8a84');
+        panel(g, 3, 122, 90, 34, '#b8dc9a'); const st = [0, 1, 0, 2][(tick >> 3) % 4], s = person(me); ['down', 'left', 'up', 'right'].forEach((d, i) => g.drawImage(s[d][st], 9 + i * 20, 130)); 
+        const top = clamp(row - 3, 0, Math.max(0, L.length - ROWS)); panel(g, 96, 21, 135, ROWS * 16 + 9); L.slice(top, top + ROWS).forEach((q, r) => { const i = top + r, y = 26 + r * 16, on = i === row; if (on) rect(g, 100, y - 1, 127, 15, '#ffe2a0'); const pick_ = typeof q[1] !== 'function'; text(g, pick_ ? q[1] : q[0], 104, y + 3, pick_ ? '#8a6a78' : CORAL); if (pick_) { const o = q[2][pickOf(trying, q[0])], sw = /^#/.test(o[1] || ''); if (on) { text(g, '<', 160, y + 3, CORAL); textR(g, '>', 225, y + 3, CORAL); } if (sw) { rect(g, 168, y + 2, 9, 9, INK); rect(g, 169, y + 3, 7, 7, o[1]); } text(g, clip_(o[0], sw ? 38 : 50), sw ? 180 : 168, y + 3, INK); taps.push([96, y - 1, 62, 16, () => { row = i; Sound.fx('move'); }], [158, y - 1, 33, 16, () => { row = i; change(-1); }], [191, y - 1, 40, 16, () => { row = i; change(1); }]); } else taps.push([96, y - 1, 135, 16, () => { row = i; change(1); }]); });
+        rect(g, 233, 22, 4, 134, '#176f69'); rect(g, 233, Math.round(22 + top / L.length * 134), 4, Math.max(8, Math.round(134 * ROWS / L.length)), GOLD); text(g, 'Up and down choose, left and right change', 5, 163, PAPER, '#0f5450');
+      } });
+  }); } finally { trying = ''; }
+}
+</script><script>
+// ---- the leaderboard: everybody's team, and how well they battle ----
+// Every player keeps one card on the relays. It is signed with a key only their own device has, so nobody else can change it.
+// A relay may forget now and then, so every game remembers the cards it has seen and puts back the ones that are missing.
+const BOARD = (() => {
+  const TOP = 'beastlight/1/board/', EC = { name: 'ECDSA', namedCurve: 'P-256' }, HOW = { name: 'ECDSA', hash: 'SHA-256' }, enc = new TextEncoder(), dec = new TextDecoder(), MAX = 5000, KEEP = 250;
+  const to = b => btoa(String.fromCharCode(...new Uint8Array(b))), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+  const N0 = ['w', 'l', 't', 'd', 'dl'], REC = { w: 0, l: 0, t: 0, d: 0, dl: 0, old: 0, ...(load('tamewild.record') || {}) }; for (const k of N0) REC[k] = num(REC[k], 0, 999999); // won, lost, won against people and legends, duels won, duels lost
+  const cards = new Map(); let mine = null, dirty = 0, last = 0, busy_ = false, open_ = 0;
+  const A = { REC, cards, get id() { return mine?.id; } };
+  const best = () => S_ && !S_.room && S_.party?.length && S_.flags?.starter ? S_ : bestSave();
+  // Battles won before there was a board: the save still knows which people were beaten, though not the wild beasts or the losses.
+  const recall = () => { if (REC.old) return; const s = best(); REC.old = 1; if (s && !s.cheated && !s.admin) { const n = Object.keys(s.flags || {}).filter(k => k.startsWith('won_') && s.flags[k] && k !== 'won_all').length; REC.w += n; REC.t += n; } const d = num(me_().wins, 0, 99999); REC.w += d; REC.d += d; store('tamewild.record', REC); };
+  A.count = (won, kind) => { recall(); REC[won ? 'w' : 'l']++; if (kind === 'duel') REC[won ? 'd' : 'dl']++; else if (kind && won) REC.t++; store('tamewild.record', REC); dirty = 1; };
+  A.points = s => s[0] - s[2] - s[3] + s[2] * 5 + s[3] * 10; // wild 1, people and legends 5, a friend 10
+  A.touch = () => { dirty = 1; last = 0; };
+  A.rate = s => s[0] + s[1] ? Math.round(s[0] / (s[0] + s[1]) * 100) : 0;
+  async function myKey() {
+    if (mine) return mine; const k = load('tamewild.card'); let pair = null; if (k?.d) try { pair = { priv: await crypto.subtle.importKey('jwk', k, EC, false, ['sign']), jwk: k }; } catch {}
+    if (!pair) { const g = await crypto.subtle.generateKey(EC, true, ['sign', 'verify']), jwk = await crypto.subtle.exportKey('jwk', g.privateKey); if (!store('tamewild.card', jwk)) return null; pair = { priv: g.privateKey, jwk }; }
+    const b64 = s => un(s.replace(/-/g, '+').replace(/_/g, '/')), raw = new Uint8Array([4, ...b64(pair.jwk.x), ...b64(pair.jwk.y)]); return mine = { priv: pair.priv, k: to(raw), id: await idOf(raw) };
+  }
+  const idOf = async raw => [...new Uint8Array(await crypto.subtle.digest('SHA-256', raw)).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
+  const clean = o => ({ t: +o.t, h: o.h ? 1 : 0, n: o.n ? cleanName(o.n) : 'Tamer', c: num(o.c, 0, COATS.length - 1), a: goodLook(o.a) ? o.a : '', k: num(o.k, 0, 16), x: o.x ? 1 : 0, s: N0.map((_, i) => num(o.s?.[i], 0, 999999)), p: (Array.isArray(o.p) ? o.p : []).slice(0, 6).filter(q => Array.isArray(q) && typeof q[0] === 'string' && /^[a-z0-9]+\*?$/.test(q[0]) && isBeast(plainId(q[0]))).map(q => [q[0], num(q[1], 1, 100)]) });
+  // A card counts only when its signature is right and it lies in its owner's own place.
+  async function read(raw, id) {
+    try { if (raw.length > 3000) return null; const d = JSON.parse(raw); if (typeof d?.o !== 'string' || typeof d.k !== 'string' || typeof d.s !== 'string') return null; const o = JSON.parse(d.o); if (!Number.isFinite(o?.t) || o.t > Date.now() + 864e5) return null; const old = cards.get(id); if (old && old.t >= o.t) return old; if (!old && cards.size >= MAX) return null;
+      const k = un(d.k); if (await idOf(k) !== id || !await crypto.subtle.verify(HOW, await crypto.subtle.importKey('raw', k, EC, false, ['verify']), un(d.s), enc.encode(d.o))) return null; const c = clean(o), now = cards.get(id); if (now && now.t >= c.t) return now; Object.assign(c, { id, raw }); cards.set(id, c); return c; } catch { return null; }
+  }
+  async function myCard() {
+    const s = best(); if (!s?.party?.length || !globalThis.crypto?.subtle) return null; recall(); const k = await myKey(); if (!k) return null;
+    const o = JSON.stringify(OPT.hide ? { t: Date.now(), h: 1 } : { t: Date.now(), n: me_().name, c: me_().coat, a: me_().look, s: N0.map(q => REC[q]), k: Array.from({ length: 16 }, (_, i) => 'crest' + (i + 1)).filter(c => s.flags[c]).length, x: s.cheated || s.admin ? 1 : 0, p: s.party.filter(b => !b.lent).slice(0, 6).map(b => [skin(b), b.lv]) });
+    return read(JSON.stringify({ o, k: k.k, s: to(await crypto.subtle.sign(HOW, k.priv, enc.encode(o))) }), k.id);
+  }
+  // Leaves my card on the relays, and hangs up as soon as they have said it back.
+  A.post = async () => {
+    if (busy_ || open_ || !globalThis.WebSocket) return; busy_ = true; last = Date.now(); try { const c = await myCard(); if (!c) return; dirty = 0; const b = enc.encode(c.raw), L = NET.line(TOP + c.id, (d, t, i) => { if (dec.decode(d) === c.raw) L[i].stop(); }, i => { if (L[i]?.up) L[i].put(TOP + c.id, b); }); await new Promise(r => setTimeout(r, 12000)); L.forEach(l => l.stop()); } catch {} finally { busy_ = false; }
+  };
+  setInterval(() => { if (dirty && !busy_ && !open_ && Date.now() - last > 90000 && scene !== 'battle') A.post(); }, 5000);
+  const old_ = (async () => { if (globalThis.crypto?.subtle) for (const e of (load('tamewild.board') || []).slice(0, KEEP)) if (Array.isArray(e) && typeof e[1] === 'string') await read(e[1], String(e[0])); })();
+  A.watch = () => {
+    const got = [new Map(), new Map()], at = Date.now(); let L = [], dead = false, saved = 0; open_++; const see = async (d, topic, i) => { const id = topic.slice(TOP.length); if (!/^[0-9a-f]{24}$/.test(id) || !d.length) return; const c = await read(dec.decode(d), id); if (c) (got[i] ||= new Map()).set(id, JSON.parse(JSON.parse(dec.decode(d)).o).t); };
+    const mend = setInterval(() => { if (Date.now() - at < 5000) return; L.forEach((l, i) => { if (!l.up) return; let n = 0; for (const c of cards.values()) { if ((got[i]?.get(c.id) || 0) >= c.t) continue; l.put(TOP + c.id, enc.encode(c.raw)); if (++n > 9) break; } }); }, 1200);
+    (async () => { await old_; await myCard(); if (!dead && globalThis.WebSocket) L = NET.line(TOP + '+', see, () => {}); })();
+    return { get up() { return L.some(l => l.up); }, get ready() { return Date.now() - at > 3000; }, again: myCard, stop() { dead = true; open_--; clearInterval(mend); setTimeout(() => L.forEach(l => l.stop()), 600); if (!saved++) store('tamewild.board', [...cards.values()].sort((a, b) => A.points(b.s) - A.points(a.s)).slice(0, KEEP).map(c => [c.id, c.raw])); dirty = 0; } };
+  };
+  return A;
+})();
+setTimeout(() => BOARD.post(), 6000);
+
+const RANKS = [['Points', c => BOARD.points(c.s), v => `${v}`], ['Wins', c => c.s[0], v => `${v}`], ['Win rate', c => c.s[0] + c.s[1] < 10 ? -1 : BOARD.rate(c.s), v => v < 0 ? '-' : `${v}%`], ['Friend duels', c => c.s[3], v => `${v}`]]; // a rate needs ten battles behind it
+async function boardPage() {
+  if (!me_().name && S_?.party?.length + (bestSave()?.party?.length || 0) > 0) { await say('Pick a name for the leaderboard. Everybody can see it, so use a nickname!'); await whoAmI(1); }
+  const look = BOARD.watch(); let by = 0, sel = 0, L = [], at = -99, n0 = -1; const ROWS = 5;
+  const sort_ = () => { const f = RANKS[by][1], id = L[sel]?.id; L = [...BOARD.cards.values()].filter(c => !c.h && c.p.length).sort((a, b) => f(b) - f(a) || BOARD.points(b.s) - BOARD.points(a.s) || BOARD.rate(b.s) - BOARD.rate(a.s) || (a.id < b.id ? -1 : 1)); if (sel && id) sel = Math.max(0, L.findIndex(c => c.id === id)); at = tick; n0 = BOARD.cards.size; }, turn = d => { by = (by + d + RANKS.length) % RANKS.length; sel = 0; Sound.fx('ok'); sort_(); };
+  try { await new Promise(res => {
+    const go = n => { const o = sel; sel = clamp(n, 0, Math.max(0, L.length - 1)); if (o !== sel) Sound.fx('move'); }, l = push({ full: true,
+      key(k) { if (k === 'b') { Sound.fx('back'); drop(l); return res(); } if (k === 'left') turn(-1); if (k === 'right') turn(1); if (k === 'up') go(sel - 1); if (k === 'down') go(sel + 1); if (k === 'start') { const m = L.findIndex(c => c.id === BOARD.id); if (m >= 0) go(m); } if (k === 'a' && L[sel]) { Sound.fx('ok'); void playerCard(L[sel], sel + 1, () => { sort_(); }, look); } },
+      draw(g) {
+        if (tick - at > 60 || tick - at > 15 && n0 !== BOARD.cards.size) sort_(); page(g, 'Leaderboard', 'Back'); taps.push([196, 0, 44, 17, () => key('b')]); const s = RANKS[by][0]; pill(g, 84, 2, 104, 13, PAPER); textC(g, s, 136, 5, INK); text(g, '<', 90, 5, CORAL); textR(g, '>', 183, 5, CORAL); taps.push([80, 0, 56, 20, () => key('left')], [136, 0, 56, 20, () => key('right')]);
+        const top = clamp(sel - 2, 0, Math.max(0, L.length - ROWS)); L.slice(top, top + ROWS).forEach((c, r) => { const i = top + r, y = 21 + r * 25, me = c.id === BOARD.id, on = i === sel; panel(g, 3, y, 228, 24, on ? '#ffe2a0' : me ? '#d8f4de' : PAPER, on ? CORAL : INK); const col = ['#c88a1a', '#7a86a0', '#a8623a'][i] || INK; textC(g, `${i + 1}`, 17, y + 8, i < 3 ? col : INK); text(g, clip_(c.n, 66), 32, y + 4, me ? TEAL : INK); text(g, me ? 'You' : `${c.k} Crest${c.k === 1 ? '' : 's'}`, 32, y + 13, me ? TEAL : '#8a6a78'); g.imageSmoothingEnabled = false; c.p.forEach(([k], j) => { const m = sprite(k, 'mini'), w = m.width * .625, h = m.height * .625; g.drawImage(m, 100 + j * 16, y + 21 - h, w, h); }); const f = RANKS[by]; textR(g, f[2](f[1](c)), 224, y + 8, TEAL); taps.push([3, y, 228, 25, () => { if (sel === i) return key('a'); sel = i; Sound.fx('move'); }]); });
+        if (L.length > ROWS) { rect(g, 234, 22, 4, 123, '#176f69'); rect(g, 234, Math.round(22 + top / L.length * 123), 4, Math.max(8, Math.round(123 * ROWS / L.length)), GOLD); }
+        if (!L.length) { panel(g, 20, 60, 200, 40); textC(g, look.up && look.ready ? 'Nobody is on the board yet.' : 'Looking for players...', 120, 76); } const m = L.findIndex(c => c.id === BOARD.id); panel(g, 3, 148, 234, 25); text(g, m >= 0 ? `You are number ${m + 1} of ${L.length}` : OPT.hide ? 'You are hidden. See Options.' : S_?.party?.length || bestSave() ? `${L.length} players` : 'Start a game to get on the board!', 11, 152, m >= 0 ? TEAL : INK); text(g, !look.up && look.ready ? 'Can\'t reach the leaderboard. Trying again...' : ['Wild 1, tamers and legends 5, friends 10', 'Every battle won', 'Battles won, out of 100', 'Friends beaten in multiplayer duels'][by], 11, 162, '#8a6a78'); if (m >= 0) taps.push([3, 148, 234, 25, () => key('start')]);
+      } }); sort_();
+  }); } finally { look.stop(); }
+}
+async function playerCard(c, rank, done, look) {
+  const me = c.id === BOARD.id; await new Promise(res => { const l = push({ full: true, key(k) { if (k === 'a' || k === 'b') { Sound.fx('back'); drop(l); res(); } if (k === 'start' && me) void whoAmI(1).then(async ok => { if (ok) c = await look.again() || c; }); }, draw(g) {
+    page(g, `${rank}. ${c.n}`, me ? '' : 'Back'); taps.push([196, 0, 44, 17, () => key('b')]); if (me) { textR(g, 'Back', 232, 5, GOLD); pill(g, 116, 2, 74, 13, PAPER); textC(g, 'My name', 153, 5, INK); taps.push([112, 0, 80, 20, () => key('start')]); }
+    panel(g, 3, 21, 234, 49); g.drawImage(tamerFace(c), 9, 25); const s = c.s, T = [['Points', BOARD.points(s)], ['Won', s[0]], ['Lost', s[1]], ['Win rate', s[0] + s[1] ? BOARD.rate(s) + '%' : '-'], ['Friends beaten', s[3]], ['Crests', c.k]]; T.forEach(([n, v], i) => { const x = i % 2 ? 140 : 40, y = 27 + (i >> 1) * 13; text(g, n, x, y, '#8a6a78'); textR(g, v, i % 2 ? 230 : 128, y, TEAL); });
+    c.p.forEach(([k, lv], i) => { const x = 3 + i % 3 * 79, y = 73 + (i / 3 | 0) * 46, id = plainId(k); panel(g, x, y, 76, 44); const m = sprite(k, 'mini'); g.drawImage(m, x + 38 - (m.width >> 1), y + 32 - m.height); if (k !== id) shinyStar(g, x + 6, y + 5); textR(g, lv, x + 71, y + 5, TEAL); textC(g, clip_(DEX[id].name, 70), x + 38, y + 33); }); if (c.x) textC(g, 'Used cheat codes on this save', 120, 166, PAPER, '#0f5450');
+  } }); }); done();
+}
+const tamerFace = c => person(lookFor({ look: c.a, coat: c.c })).down[0];
+</script><script>
+// ---- the weekly raid: one mighty legend for everybody, a new one each Monday, and a single throw to win it over ----
+const RAID = (() => {
+  const WEEK = 6048e5, now = () => Math.floor((Date.now() - 3456e5) / WEEK); // weeks begin on Monday, midnight UTC
+  // Everybody works out the same order: every third week an ultimate, and nobody twice before all have had their turn.
+  const deal = (L, seed) => { const a = [...L]; let s = seed * 7919 + 13; for (let i = a.length - 1; i > 0; i--) { s = (s * 1103515245 + 12345) % 2147483648; const j = Math.floor(s / 2147483648 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const tops = f => Object.keys(DEX).filter(k => DEX[k][f] && !DEX[k].evo && (f === 'ultimate' || !DEX[k].ultimate)), nth = (f, n) => { const L = tops(f); return deal(L, Math.floor(n / L.length) + (f === 'legend' ? 0 : 500))[n % L.length]; };
+  const A = { now, of: w => w % 3 === 2 ? nth('ultimate', Math.floor(w / 3)) : nth('legend', w - Math.floor(w / 3)), left: () => (now() + 1) * WEEK + 3456e5 - Date.now() };
+  // What has been done this week belongs to this device, so a second save is not a second chance.
+  let mem = null; A.mine = () => { if (!mem) try { mem = JSON.parse(localStorage.getItem('tamewild.raid')); } catch {} return mem?.w === now() ? mem : mem = { w: now(), falls: 0, end: '' }; };
+  A.keep = o => { Object.assign(A.mine(), o); try { localStorage.setItem('tamewild.raid', JSON.stringify(mem)); } catch {} };
+  A.best = () => Math.max(1, ...S_.party.map(b => b.lv)); A.level = () => clamp(A.best() + 12, 30, 100);
+  A.boss = (id, lv) => { const b = makeBeast(id, lv, [15, 15, 15, 15]); b.raid = 1.2 * (1 + Math.max(0, A.best() + 12 - lv) * .02); b.hp = stat(b, 'hp'); return b; }; // stat() makes a raid beast stronger: see battle.js
+  A.odds = id => DEX[id].ultimate ? .12 : .2;
+  return A;
+})();
+const raidOver = () => RAID.mine().end, raidClock = () => { const m = Math.max(0, Math.floor(RAID.left() / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24; return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`; };
+
+async function raidPage() {
+  let at = 0; for (;;) {
+    const id = RAID.of(RAID.now()), d = DEX[id], over = raidOver(), weak = Object.keys(TYPES).filter(t => matchup(t, d.type) > 1), pals = NET.on ? friends().filter(p => p.lead && !p.busy && (!isPublic() || hereWith(p))).slice(0, 3) : [];
+    const back = push({ full: true, draw(g) {
+      page(g, 'Weekly raid', 'Back'); taps.push([190, 0, 50, 17, () => key('b')]); panel(g, 3, 21, 104, 100, '#2c1a48'); for (let i = 0; i < 26; i++) if ((tick + i * 23) % 100 < 80) rect(g, 8 + hash(i, 1, 9) * 94, 26 + hash(i, 2, 9) * 88, 1, 1, i % 3 ? '#8a94d8' : '#ffe27a'); g.fillStyle = 'rgba(160,128,240,.35)'; g.beginPath(); g.ellipse(55, 106, 38, 9, 0, 0, 7); g.fill(); breathe(g, sprite(id), 19, 36);
+text(g, d.ultimate ? 'Ultimate' : 'Legendary', 10, 27, d.ultimate ? '#f0a0e0' : GOLD); text(g, d.name, 113, 23, GOLD, '#0f5450'); textR(g, `Lv ${RAID.level()}`, 235, 23, PAPER, '#0f5450'); typeChips(g, id, 113, 33); text(g, weak.length ? 'Weak to' : 'No weak spots', 113, 48, PAPER, '#0f5450'); let x = 156, y = 46; for (const t of weak.slice(0, 5)) { const w = textW(t) + 9; if (x + w > 239) { x = 113; y += 12; } x += chip(g, t, x, y, TYPES[t]); }
+      panel(g, 3, 124, 234, 49); wrap(over === 'got' ? `${d.name} is yours! You did it. Come back for the next one.` : over ? `You had your one throw at ${d.name}. Somebody new is on the way.` : 'Very strong! Beat it, and you get one throw to win it over. Only one, all week.', 214).slice(0, 2).forEach((r, i) => text(g, r, 13, 131 + i * 11)); text(g, `Next raid in ${raidClock()}`, 13, 157, TEAL); if (!over && RAID.mine().falls) textR(g, `Tries so far: ${RAID.mine().falls}`, 228, 157, '#8a6a78');
+    } });
+    const L = [...(over ? [] : ['Fight alone']), ...(pals.length ? [`Fight with ${pals.length === 1 ? clip_(pals[0].name, 50) : pals.length + ' friends'}`] : []), 'My team', 'Back'], i = await choose(L, { x: 110, y: 113 - L.length * (L.length > 3 ? 11 : 13), w: 127, lh: L.length > 3 ? 11 : 13, at: Math.min(at, L.length - 1) }); drop(back); if (i < 0 || L[i] === 'Back') return; at = i;
+    if (L[i] === 'My team') { await teamMenu(); continue; } if (L[i] === 'Fight alone') { if (!await ask(`${d.name} is much stronger than anything out there. Is your team ready?`, 'Fight!', 'Not yet')) continue; await raidFight(id, RAID.level()); return; }
+    await raidTogether(id, pals); return;
+  }
+}
+// Your team is fresh for the raid, and afterwards it is just as it was: nothing is lost by trying.
+async function raidFight(id, lv, o = {}) {
+  raidLeft = 1; const w = RAID.now(), was = S_.party.map(b => [b, b.hp, b.st, b.stT, b.moves.map(m => [m, m.u])]); S_.party.forEach(mend); const own = !raidOver(); let r = 'lose';
+  try { r = await battle({ foes: [RAID.boss(id, lv)], boss: true, bg: DEX[id].bg || 'summit', rise: DEX[id].rise || 'steps down out of the sky, and the ground shakes!', keep: 'It\'s far too strong for that! Beat it first.', ...o }); } finally { for (const [b, hp, st, stT, ms] of was) { b.hp = clamp(hp, 0, stat(b, 'hp')); b.st = st; b.stT = stT; ms.forEach(([m, u]) => m.u = u); } }
+  if (r === 'win' && own) { S_.coins += 1500; await raidThrow(id, w); } else if (r === 'win') { S_.coins += 500; }
+  else if (own && r === 'lose' && w === RAID.now()) RAID.keep({ falls: RAID.mine().falls + 1 });
+  await backToWorld(); if (r === 'win' && !own) await say('You helped to win the raid! You earned 500 coins.'); if (r === 'lose') await say(['You all limp home. Nothing\'s broken but your pride.', `${DEX[id].name} is here until the raid ends. You can try again whenever you like.`]); syncPos(); if (F_().starter) saveGame();
+}
+// The one throw. It is written down before the Charm leaves your hand.
+async function raidThrow(id, w) {
+  const lv = clamp(RAID.best(), 5, 100), b = rollShiny(makeBeast(id, lv, [13, 13, 13, 13])); B = { bg: DEX[id].bg || 'summit', boss: true, team: [b], fx: [], shake: 0, dark: 0, flash: 0, last: 0, calm: false, met: new Set(), grow: new Set(), foe: fighter(b, true), me: fighter(null, false) }; B.me.person = { look: LOOK.you, x: 0 }; scene = 'battle'; S_.seen[id] ||= 1; Sound.play('last'); await fadeIn(400);
+  await say([`${DEX[id].name} is worn out. It looks at you, and it waits.`, 'You get one throw. Just one. Make it count!']); const pct = k => Math.round(Math.min(1, RAID.odds(id) * k * 1.7) * 100), L = [['charm', 1, 'Raid Charm'], ...[['gcharm', 1.5], ['lcharm', 2]].filter(([k]) => S_.bag[k] > 0).map(([k, m]) => [k, m, ITEMS[k].n])];
+  const i = await choose(L.map(([k, m, n]) => ({ t: n, r: k === 'charm' ? 'free' : 'x' + S_.bag[k], icon: itemArt(k) })), { x: 90, y: 126 - L.length * 15 - 3, w: 146, lh: 15, cancel: false, at: L.length - 1, frame: (g, s) => { wrap(`Up to ${pct(L[s][1])}% with a perfect throw. The better your timing, the better your chance.`, 212).forEach((r, q) => text(g, r, 13, 137 + q * 11)); } }), [k, m] = L[i];
+  const note_ = end => { if (w === RAID.now()) RAID.keep({ end }); }; note_('missed'); if (k === 'charm') S_.bag.charm = (S_.bag.charm || 0) + 1; const got = await throwCharm(k, RAID.odds(id) * m); if (got) note_('got'); saveGame();
+  if (!got) { void ACTS.cry(B.foe.act); await say([`${DEX[id].name} bows its head to you. Then it's gone.`, 'That was your one chance this week. A new raid starts on Monday.']); } await fadeOut('black'); B = null; scene = 'world';
+}
+
+// ---- side by side ----
+async function raidTogether(id, pals) {
+  if (GROUP) return; const g = { id: NET.id.slice(0, 6) + Date.now().toString(36), k: 'raid', host: NET.id, who: [...pals.map(p => p.id), NET.id], n: {} }, lv = RAID.level(); GROUP = g; for (const p of pals) NET.sure(p.id, 'raid', { id: g.id, who: g.who, w: RAID.now(), lv }); try { await raidFight(id, lv); } finally { endGroup(); }
+}
+NET.hear.raid = (p, d) => {
+  const id = String(d.id).slice(0, 24), no = () => NET.on && NET.sure(p.id, 'through', { id }); if (GROUP || busyNow() || !S_?.party?.length || !F_().starter || d.w !== RAID.now() || !Array.isArray(d.who) || isPublic() && !hereWith(p)) return void no();
+  later(async () => { Sound.fx('alert'); const boss = RAID.of(d.w), at = Date.now(); if (!await ask(`${p.name} is fighting the raid: ${DEX[boss].name}! Join in?`, 'Join!', 'No thanks') || GROUP || !NET.peers.has(p.id) || Date.now() - at > 55000) return void no(); GROUP = { id, k: 'raid', host: p.id, who: d.who.slice(0, 4).map(String), n: {} }; try { await raidFight(boss, num(d.lv, 30, 100)); } finally { endGroup(); } });
+};
+// Once a week, a word about who has come.
+let raidTold = 0, raidLeft = 0; // raidLeft: a raid has just been fought, so the menu folds away
+ function raidNews() { const w = RAID.now(); if (raidTold === w || !F_().starter || scene !== 'world' || busy || UI.length) return; raidTold = w; if (RAID.mine().told) return; RAID.keep({ told: 1 }); tell(`New raid: ${DEX[RAID.of(w)].name}! See Menu.`); }
 </script>
 <script>
 // The walking-about part, title screen, saving, input and the main loop.
@@ -14971,7 +15245,7 @@ async function blackout() { cutS = null; S_.coins = Math.floor(S_.coins * .9); S
 // ---- walking ----
 function worldUpdate() {
   if (scene !== 'world' || !M) return; ambient(); if (banner > 0) banner--;
-  const free = !busy && !UI.length && fade === 0; if (free) { S_.time += 1 / 60; autoSave(); } if (free && turned) { const next = turned; turned = 0; return void script(typeof next === 'function' ? next : taleEnter); }
+  const free = !busy && !UI.length && fade === 0; if (free) { S_.time += 1 / 60; autoSave(); raidNews(); } if (free && turned) { const next = turned; turned = 0; return void script(typeof next === 'function' ? next : taleEnter); }
   if (free && tick % 50 === 0) for (const n of npcs()) if (n.roam && Math.random() < .4) { const d = pick(['up', 'down', 'left', 'right']), [a, b] = DIR[d]; n.dir = d; if (at(M, n.x + a, n.y + b) === '.' && !solid(n.x + a, n.y + b) && !(YOU.x === n.x + a && YOU.y === n.y + b) && !beastBehind(n.x + a, n.y + b) && Math.abs(n.x + a - (n.hx ??= n.x)) < 4 && Math.abs(n.y + b - (n.hy ??= n.y)) < 3) step(n, d); }
   if (!free) tapped = null; if (!YOU.moving && free) tryWalk();
   if (YOU.moving) {
@@ -15024,8 +15298,8 @@ async function interact() {
 async function mainMenu() {
   let i = 0; for (;;) {
     const info = push({ draw(g) { panel(g, 4, 4, 136, 122); text(g, `${S_.coins} coins`, 13, 11); textR(g, `${Math.floor(S_.time / 3600)}:${String(Math.floor(S_.time / 60) % 60).padStart(2, '0')}`, 131, 11, '#8a6a78'); const have = Array.from({ length: 16 }, (_, i) => i + 1).filter(n => F_()['crest' + n]); if (crests() < 4) [1, 2, 3].forEach(n => { if (F_()['crest' + n]) crestArt(g, 26 + (n - 1) * 22, 31, n); else { rect(g, 21 + (n - 1) * 22, 29, 10, 3, '#e3c892'); rect(g, 24 + (n - 1) * 22, 26, 3, 9, '#e3c892'); } }); else have.forEach((n, i) => crestArt(g, 17 + i % 8 * 14, 27 + (i >> 3) * 9, n, .5)); const t = F_().aurora && book()?.title, y = crests() > 8 ? 44 : crests() < 4 ? 43 : 36; if (t) text(g, t, 13, y, CORAL); wrap(goal(), 118).slice(0, 7).forEach((r, j) => text(g, r, 13, y + (t ? 12 : 2) + j * 10, TEAL)); } });
-    const L = ['Team', 'Bag', 'Fieldbook', ...(S_.room ? ['Friends'] : []), 'Journal', 'Save', 'Options', ...(ADMIN.on ? ['Admin tools'] : NET.on || S_.room ? [] : ['Cheat codes']), ...(cheat('ends') && !S_.room ? ['Chapters'] : []), 'Main menu', 'Close']; i = await choose(L, { x: 144, y: 4, w: 92, rows: 10, lh: L.length > 9 ? 14 : 15, at: i }); drop(info);
-    if (i < 0 || L[i] === 'Close') return; if (L[i] === 'Chapters') { await chaptersPage(); if (turned) return; continue; } if (L[i] === 'Admin tools') { await adminTools(); if (turned) return; continue; } if (L[i] === 'Cheat codes') { await cheatPage(); if (turned) return; continue; } if (L[i] === 'Main menu') { if (await ask(F_().starter ? 'Save, and go to the main menu?' : 'Go to the main menu? The game only saves once you have a partner.', 'Main menu', 'Stay')) return toTitle(); continue; } if (L[i] === 'Friends') { await togetherMenu(); if (closeMenu) { closeMenu = 0; return; } continue; } if (i === 0) { if (S_.party.length) await teamMenu(); else await say('There\'s nobody walking with you yet. Isolde can fix that. She\'s in the Hall.'); } if (i === 1) await bagMenu(false); if (i === 2) await fieldbook(); if (L[i] === 'Journal') await journal(); if (L[i] === 'Save') await saveAsk(); if (L[i] === 'Options') await optionsPage();
+    const L = ['Team', 'Bag', 'Fieldbook', ...(F_().starter ? ['Weekly raid'] : []), 'My character', 'Leaderboard', ...(S_.room ? ['Friends'] : []), 'Journal', 'Save', 'Options', ...(ADMIN.on ? ['Admin tools'] : NET.on || S_.room ? [] : ['Cheat codes']), ...(cheat('ends') && !S_.room ? ['Chapters'] : []), 'Main menu', 'Close']; i = await choose(L, { x: 144, y: 4, w: 92, rows: 10, lh: L.length > 9 ? 14 : 15, at: i }); drop(info);
+    if (i < 0 || L[i] === 'Close') return; if (L[i] === 'Weekly raid') { raidLeft = 0; await raidPage(); if (raidLeft) { raidLeft = 0; return; } continue; } if (L[i] === 'My character') { await characterPage(); continue; } if (L[i] === 'Leaderboard') { await boardPage(); continue; } if (L[i] === 'Chapters') { await chaptersPage(); if (turned) return; continue; } if (L[i] === 'Admin tools') { await adminTools(); if (turned) return; continue; } if (L[i] === 'Cheat codes') { await cheatPage(); if (turned) return; continue; } if (L[i] === 'Main menu') { if (await ask(F_().starter ? 'Save, and go to the main menu?' : 'Go to the main menu? The game only saves once you have a partner.', 'Main menu', 'Stay')) return toTitle(); continue; } if (L[i] === 'Friends') { await togetherMenu(); if (closeMenu) { closeMenu = 0; return; } continue; } if (i === 0) { if (S_.party.length) await teamMenu(); else await say('There\'s nobody walking with you yet. Isolde can fix that. She\'s in the Hall.'); } if (i === 1) await bagMenu(false); if (i === 2) await fieldbook(); if (L[i] === 'Journal') await journal(); if (L[i] === 'Save') await saveAsk(); if (L[i] === 'Options') await optionsPage();
   }
 }
 async function teamMenu() {
@@ -15129,7 +15403,7 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '3.9'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '4.1'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
   const sub = Math.round(Math.sin(tick / 50) * 1.5), sw = textW(SUBTITLE) + 18; pill(g, 120 - (sw >> 1), 52 + sub, sw, 13, INK); pill(g, 121 - (sw >> 1), 53 + sub, sw - 2, 11, '#5a2f6a'); textC(g, SUBTITLE, 120, 55 + sub, '#ffe27a', INK);
@@ -15138,8 +15412,8 @@ function drawTitle(g) {
 async function title() {
   scene = 'title'; Sound.play('town'); const hint = push({ key(k) { if (k === 'a' || k === 'start') { Sound.fx('ok'); drop(hint); hint.res(); } }, draw(g) { if (tick % 60 < 42) textC(g, 'Tap to start', 120, 78, PAPER, INK); } }); await new Promise(r => hint.res = r);
   for (;;) {
-    const s = bestSave(), L = [...(s ? ['Continue', 'New game'] : ['New game']), 'Multiplayer'], i = await choose(L.map((t, j) => ({ t, r: t === 'Continue' ? `${DEX[s.party[0]?.id]?.name || 'Day one'}${s.party[0] ? ' ' + s.party[0].lv : ''}` : '' })), { x: 50, y: 70, w: 140, lh: 15, cancel: false }); 
-    if (L[i] === 'Multiplayer') { if (await multiTitle()) return; continue; } if (s && i === 0) { S_ = s; await fadeOut(); resume(); await fadeIn(); script(taleEnter); return; }
+    const s = bestSave(), L = [...(s ? ['Continue', 'New game'] : ['New game']), 'Multiplayer', 'My character', 'Leaderboard'], i = await choose(L.map((t, j) => ({ t, r: t === 'Continue' ? `${DEX[s.party[0]?.id]?.name || 'Day one'}${s.party[0] ? ' ' + s.party[0].lv : ''}` : '' })), { x: 50, y: 70, w: 140, lh: L.length > 4 ? 13 : 15, cancel: false }); 
+    if (L[i] === 'My character') { await characterPage(); continue; } if (L[i] === 'Leaderboard') { await boardPage(); continue; } if (L[i] === 'Multiplayer') { if (await multiTitle()) return; continue; } if (s && i === 0) { S_ = s; await fadeOut(); resume(); await fadeIn(); script(taleEnter); return; }
     if (s && !await ask('Start over? Your old adventure and its beasts will be replaced.', 'Start over', 'Go back')) continue; if (cloud.state === 'wait') { const b = push({ draw(g) { panel(g, 40, 74, 160, 22); textC(g, 'Checking for a saved game...', 120, 82); } }); await Promise.race([cloud.done, wait(8000)]); drop(b); if (!s && bestSave()) continue; }
     S_ = newSave(); if (cloud.save) cloud.save = null; await prologue(); return;
   }
