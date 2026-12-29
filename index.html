@@ -2767,12 +2767,87 @@ const GREATLIGHTS = ['wormlit', 'beaconch', 'belluga', 'crescaper', 'notafox', '
   globalThis.MONTHS = M_.map(([n, f]) => [n, f[0].toLowerCase()]);
   let no = home; for (const k of Object.keys(DEX).slice(home)) { const d = DEX[k]; Object.assign(d, { id: k, no: ++no }); } for (const k of Object.keys(DEX).slice(home)) { const d = DEX[k], from = Object.keys(DEX).slice(home).find(q => DEX[q].evo?.[1] === k); d.root = from || k; d.stage = from ? 2 : 1; d.of = from || d.evo ? 2 : 1; }
 }
+</script><script>
+// ---- more beasts from off the map: on Volcano Island, at the four season fairs, and out of the ground, a very long time late ----
+{
+  const K = KIT, { star, line, mix, dk, lt, thing, cracks, spots, bands, WH, F1 } = K, Q = K.PROP, H = K.HATS;
+  const start = Object.keys(DEX).length, only = (where, forms, at, o = {}) => family(8, forms, at, { secret: 1, light: 1, home: where, ...o });
+  const BOSS = { total: [505], xps: [320], rates: [12] }, FAIR = { total: [400], xps: [230], rates: [60] };
+  const hot = (...L) => cracks('#ffb43a', ...L), puff = (x, y, k = 1, c = '#8a8094') => [E(x, y, 4 * k, 3.4 * k, c), E(x + 5 * k, y - 4 * k, 3.4 * k, 3 * k, lt(c, .2)), E(x + 1 * k, y - 8 * k, 2.6 * k, 2.2 * k, lt(c, .35))];
+
+  // ---- Volcano Island ----
+  const V_ = 'Lives on Volcano Island';
+  only(V_, [
+    ['Lavapup', 'Warm-nosed pup', 'E', 'f', 'It loves fetching sticks. It has never once brought back a whole one.', () => K.sit({ c: '#6a4048', d: '#4a2c38', b: '#ffb45a', p: '#3a2430', ears: 'lop', tail: 'flame', tip: '#ffe27a', eyes: 'big', iris: '#e2603a', mouth: 'tongue', bl: 1, bm: hot([[30, 44], [34, 50], [31, 56]]) })],
+    ['Magmutt', 'Hot dog', 'ES', 's', 'It guards the mountain day and night. From what? It has not thought that far.', () => K.quad({ c: '#4a3040', d: '#33202e', b: '#ff8a3a', p: '#241620', head: 'wolf', ears: 'fox', tail: 'flame', tip: '#ffe27a', a: '#ff7a2a', eyes: 'glow', ec: '#ffd86a', mouth: 'fang', neck: 'mane', w: 4.6, bm: hot([[36, 30], [40, 36], [37, 42]], [[46, 30], [49, 37]]) })]], [40]);
+  only(V_, [['Stovetoise', 'Slow cooker', 'ES', 'w', 'Dinner is ready when it gets there. It set off on Thursday.', () => [...K.shell({ c: '#a86a4a', d: '#7a4a38', b: '#e8b88a', p: '#5a3428', eyes: 'sleepy', mouth: 'smile', bl: 1, dome: [P([[15, 50], [27, 22], [47, 22], [60, 50], [38, 55]], '#54404a', { o: [P([[27, 22], [47, 22], [44, 30], [40, 27], [37, 36], [33, 28], [30, 33]], '#ff8a2a'), T([[37, 30], [39, 44]], 1.4, .8, '#ffd86a', { flat: 1 }), T([[22, 44], [28, 48]], .9, .9, '#3a2834'), T([[48, 40], [53, 47]], .9, .9, '#3a2834')] }), E(37, 21, 10.4, 3.2, '#ffb43a', { o: [E(35, 20.4, 5, 1.4, '#fff0a0', { flat: 1 })] })] }), ...puff(40, 12, .9)]]]);
+  only(V_, [
+    ['Sootling', 'Chimney chick', 'EG', 'f', 'It hatched in a chimney, and thinks that everybody is born upside down.', () => K.chick({ c: '#4a4458', d: '#332e42', b: '#8a8098', a: '#ff8a3a', wc: '#5c556c', ears: 'tuft', eyes: 'big', iris: '#ff8a3a', bl: 1, tail: 'flame', tip: '#ffe27a', ts: .6, wing: 'bird' })],
+    ['Ashphoon', 'Smoke with a beak', 'EG', 'g', 'When it flaps, three villages take their washing in.', () => K.hawk({ c: '#3c3648', d: '#28243a', b: '#ff9a4a', a: '#ff7a2a', wc: '#5a4a5a', eyes: 'mad', ec: '#ffd86a', horn: 'crest', tail: 'flame', tip: '#ffe27a' })]], [42]);
+  only(V_, [['Bubblava', 'Always boiling over', 'E', 'h', 'It is not angry. That is just its temperature.', () => K.slime({ c: '#ff7a2a', d: '#c8402a', b: '#ffc04a', eyes: 'round', mouth: 'open', bl: 0, a: '#ffe27a', post: [E(17, 47, 3, 3, '#ffe27a', { flat: 1 }), E(47, 52, 2.4, 2.4, '#ffe27a', { flat: 1 }), P([[20, 30], [31, 19], [45, 25], [49, 34], [40, 28], [33, 33], [27, 27]], '#5a3a44'), E(42, 14, 3, 3, '#ffb43a'), E(20, 17, 2, 2, '#ffb43a')] })]]);
+  only('Sleeps in the crater of Volcano Island', [['Calderox', 'Heart of the mountain', 'ES', 'h', 'The mountain is not on fire. The mountain is asleep, and this is what it is dreaming about.', () => [...puff(52, 14, 1, '#5a4a5a'), ...K.quad({ c: '#3a2a38', d: '#261a28', b: '#ff7a2a', p: '#181018', head: 'long', ears: 'cow', horn: 'bull', hc: '#ffd86a', eyes: 'glow', ec: '#fff0a0', mane: '#ff7a2a', neck: 'mane', a: '#ff8a2a', tail: 'flame', tip: '#ffe27a', ts: 1.2, w: 5.6, rx: 18, ry: 13, bm: hot([[34, 27], [39, 34], [34, 42]], [[46, 26], [44, 34], [50, 41]], [[39, 34], [44, 34]]) }), P([[36, 24], [41, 12], [47, 13], [50, 24]], '#4a3440', { o: [P([[41, 12], [47, 13], [46, 17], [44, 15], [42, 18]], '#ffb43a')] })]]], undefined, BOSS);
+
+  // ---- the four fairs ----
+  const fair = (when, L) => L.forEach(f => only('Comes with the ' + when, [f], undefined, FAIR));
+  fair('Halloween Fair', [
+    ['Ghoulash', 'Soup of the night', 'HE', 'h', 'It haunts kitchens. Everything tastes a bit better afterwards, and nobody asks why.', () => K.ghost({ c: '#e8e0ff', d: '#b8a8e0', b: '#ffffff', eyes: 'big', iris: '#7a55c8', mouth: 'tongue', bl: 1, hat: 'chef', post: [S([[17, 50], [47, 50], [44, 61], [20, 61]], '#3a3448', { o: [T([[18, 53], [46, 53]], .9, .9, '#5a5270', { flat: 1 })] }), E(32, 50, 15, 3.6, '#8ad04a', { o: [E(27, 50, 2, 1.2, '#c8f08a', { flat: 1 }), E(37, 49.6, 1.6, 1, '#c8f08a', { flat: 1 })] })] })],
+    ['Mummink', 'Wrapped up warm', 'HW', 'f', 'It has been unwinding for two thousand years, and it is only down to the elbows.', () => K.weasel({ c: '#efe4c8', d: '#c4b48e', b: '#fff8e4', p: '#a8946c', ears: 'mouse', eyes: 'glow', ec: '#8affc8', mouth: 'none', tail: 'ribbon', bm: [[[22, 34], [42, 38]], [[22, 41], [44, 45]], [[24, 49], [46, 51]]].map(p => T(p, .8, .8, '#b8a678')), hm: undefined, post: [T([[17, 18], [30, 14]], .8, .8, '#b8a678'), T([[16, 27], [31, 28]], .8, .8, '#b8a678')] })],
+    ['Candicorn', 'Sweet and pointy', 'WE', 's', 'It grants one wish. It is always the same wish, and it is always about sweets.', () => K.quad({ c: '#fff4e0', d: '#e8c898', b: '#ffd84a', p: '#f08a2a', head: 'long', ears: 'horse', horn: 'uni', hc: '#f08a2a', eyes: 'big', iris: '#8a4ac0', tail: 'horse', a: '#f08a2a', tip: '#ffd84a', bl: 1, neck: 'mane', mane: '#f08a2a', bm: [T([[34, 28], [34, 44]], 3, 3, '#ffd84a', { flat: 1 }), T([[43, 28], [43, 44]], 3, 3, '#f08a2a', { flat: 1 })] })]]);
+  fair('Winter Fair', [
+    ['Mittenguin', 'Lost one, kept three', 'TG', 'b', 'It knits. It only has flippers, so everything it knits is a flipper.', () => K.peng({ c: '#3a5a9a', d: '#28406e', b: '#ffffff', hat: 'night', a: '#e2403f', hat2: '#e2403f', neck: 'scarf', sc: '#e2403f', eyes: 'big', iris: '#2f6fb0', bl: 1 })],
+    ['Gingerbear', 'Fresh from the oven', 'WE', 't', 'It is a biscuit, and it knows it. It never, ever goes near the tea.', () => K.up({ c: '#c07a3c', d: '#8f5428', b: '#d8985a', p: '#8f5428', ears: 'bear', eyes: 'button', mouth: 'smile', bl: 1, arm: 'up', fat: 3, neck: 'tie', sc: '#e2403f', post: [E(32, 43, 1.8, 1.8, '#e2403f', F1), E(32, 50, 1.8, 1.8, '#4ac06a', F1), line([[17, 57], [21, 55], [25, 57], [28, 55]], .9, '#ffffff'), line([[36, 57], [40, 55], [44, 57], [47, 55]], .9, '#ffffff'), line([[22, 13], [27, 11], [32, 13], [37, 11], [42, 13]], .9, '#ffffff')] })],
+    ['Chillama', 'Coldest shoulder', 'T', 'h', 'It is wearing its own jumper. It would not take it off for anything.', () => K.wool({ c: '#d8ecff', d: '#9cc0e4', b: '#ffffff', p: '#5a7ab0', leg: '#5a7ab0', eyes: 'sleepy', bl: 1, neck: 'scarf', sc: '#4ac0a0', hat: 'muffs', hat2: '#e87aa8', post: [...Q.flake(56, 14, 5, '#8ad8f8'), ...Q.flake(10, 24, 3.6, '#bfe8ff')] })]]);
+  fair('Spring Fair', [
+    ['Hopsicle', 'Hides them, forgets them', 'WB', 'f', 'Every spring it hides four hundred eggs. Every summer it finds nine.', () => K.sit({ c: '#fff2f6', d: '#e8b8cc', b: '#ffffff', p: '#ff9ac0', ears: 'bunny', tail: 'puff', eyes: 'big', iris: '#7a55c8', bl: 1, post: [S([[15, 50], [19, 54], [23, 49], [28, 54], [33, 49], [38, 54], [43, 49], [47, 53], [47, 58], [40, 65], [24, 65], [15, 58]], '#8ad8f0', { o: [T([[16, 58], [46, 58]], 1.4, 1.4, '#ffe28a', { flat: 1 }), E(24, 62, 1.6, 1.4, '#ff9ac0', { flat: 1 }), E(32, 62.4, 1.6, 1.4, '#ff9ac0', { flat: 1 }), E(40, 62, 1.6, 1.4, '#ff9ac0', { flat: 1 })] })] })],
+    ['Blossomoth', 'First flower to fly', 'BG', 'g', 'It lands on trees that have no flowers yet, so that they do not feel left out.', () => K.moth({ c: '#fff0f6', d: '#e8a0c0', b: '#ffffff', wc: '#ffb0d0', a: '#ffe28a', eyes: 'big', iris: '#d8407a', bl: 1, ears: 'bug', bm: [] })],
+    ['Puddlequack', 'Loves a wet Monday', 'TB', 'b', 'It has boots, and it does not need boots. It just really likes the boots.', () => K.chick({ c: '#ffe27a', d: '#e8b84a', b: '#fff6d0', a: '#f08a2a', beak: 'duck', leg: '#e2503f', eyes: 'round', bl: 1, tail: 'puff', hat: 'straw', hat2: '#4a9ae0', wing: 'bird', post: [E(24, 62, 5, 3, '#e2503f'), E(38, 62, 5, 3, '#e2503f'), E(12, 63, 5, 1.6, '#8ad0f4'), E(52, 63, 6, 1.8, '#8ad0f4')] })]]);
+  fair('Summer Fair', [
+    ['Sandcrastle', 'King of the beach', 'TS', 'w', 'It builds all day. The tide comes in all night. It says that they are working together.', () => K.crab({ c: '#f0705a', d: '#c04a44', b: '#ffd0a0', eyes: 'stalk' in K.EYES ? 'stalk' : 'round', bl: 1, mouth: 'grin', post: [P([[19, 34], [19, 18], [23, 18], [23, 22], [27, 22], [27, 12], [31, 12], [31, 16], [35, 16], [35, 12], [39, 12], [39, 22], [43, 22], [43, 18], [47, 18], [47, 34]], '#ecd08a', { o: [P([[30, 34], [30, 27], [33, 24], [36, 27], [36, 34]], '#a88448', { flat: 1 }), T([[19, 28], [27, 28]], .5, .5, '#c8a862', { flat: 1 }), T([[39, 28], [47, 28]], .5, .5, '#c8a862', { flat: 1 })] }), T([[33, 12], [33, 3]], .7, .7, '#8a5a34'), P([[33, 3], [42, 5.5], [33, 8]], '#4ac0f0')] })],
+    ['Popsicolt', 'Eat me quickly', 'T', 'f', 'It gallops everywhere. It has to. It is thirty degrees out there.', () => K.quad({ c: '#ff8ab0', d: '#d85a8a', b: '#fff0b0', p: '#e8c88a', head: 'long', ears: 'horse', eyes: 'big', iris: '#3a7ac8', tail: 'horse', a: '#8ae0f8', tip: '#ffffff', neck: 'mane', mane: '#8ae0f8', bl: 1, bm: [T([[36, 26], [36, 45]], 3.4, 3.4, '#fff0b0', { flat: 1 }), T([[46, 27], [46, 45]], 3.4, 3.4, '#8ae0f8', { flat: 1 })], post: [E(25, 53, 1.4, 2.2, '#ff8ab0'), E(50, 56, 1.3, 2, '#8ae0f8')] })],
+    ['Flamboyo', 'Life of the pool party', 'GW', 'g', 'It stands on one leg because the other one is dancing.', () => K.crane({ c: '#ff8ab8', d: '#e05a94', b: '#ffd0e4', a: '#ffd84a', beak: 'hook', one: 1, eyes: 'shades', leg: '#e05a94', tail: 'bird', wing: 'bird', post: [T([[24, 41], [32, 45], [44, 45], [52, 40]], 3, 3, '#ffffff', { o: [T([[27, 42], [30, 45]], 1.6, 1.6, '#e2403f', { flat: 1 }), T([[37, 45], [41, 45]], 1.6, 1.6, '#e2403f', { flat: 1 }), T([[48, 43], [51, 41]], 1.6, 1.6, '#e2403f', { flat: 1 })] })] })]]);
+
+  // ---- the ancients: they only come out of a fossil ----
+  const A_ = 'Died out long ago. Dig for it!', OLD = { total: [230, 372], xps: [90, 215], rates: [90, 40] }, OLD1 = { total: [352], xps: [190], rates: [70] };
+  only(A_, [
+    ['Trilobop', 'First to the party', 'ST', 't', 'It is five hundred million years old, and it still asks if we are there yet.', () => K.beetle({ c: '#8a7a68', d: '#64564a', sh: '#a89078', b: '#d8c8a8', ears: null, eyes: 'big', iris: '#3a86d8', bl: 1, bm: [30, 37, 44, 51].map(x => T([[x, 26], [x + 1, 46]], .9, .9, '#6a5a4a')) })],
+    ['Trilobrawl', 'Older than fighting fair', 'ST', 's', 'It invented the headbutt. Nothing since then has impressed it.', () => K.beetle({ c: '#4a5a78', d: '#34405a', sh: '#6a86a8', b: '#c0d0e0', ears: null, eyes: 'mad', a: '#ffd84a', horn: 'spikes', hc: '#e8dcc0', bm: [30, 37, 44, 51].map(x => T([[x, 24], [x + 1, 46]], 1.2, 1.2, '#34486a')), pre: [[24, 27], [33, 21], [43, 20], [53, 26]].map(([x, y]) => P([[x - 3, y + 5], [x, y - 6], [x + 4, y + 4]], '#e8dcc0')) })]], [36], OLD);
+  only(A_, [
+    ['Fernosaur', 'Salad with a tail', 'B', 'b', 'It eats ferns, it sleeps in ferns, and it is about one third fern.', () => K.dino({ c: '#7ac06a', d: '#549a50', b: '#e8f4b8', p: '#4a8a48', head: 'round', eyes: 'big', iris: '#8a5a2a', bl: 1, ears: 'leaf', lf: '#4a9a4a', plates: '#3f8a4a' })],
+    ['Jurasprout', 'Walking forest', 'BS', 'h', 'There used to be herds of them. People called them hills, and built villages.', () => K.dino({ c: '#4a8a58', d: '#34684a', b: '#d8e8a0', p: '#2a5440', head: 'dragon', eyes: 'round', iris: '#e8a83a', plates: '#a8d85a', horn: 'antler', hc: '#8a6a44', bm: spots('#6ab86a', 2.4, [28, 38], [40, 34], [36, 48]) })]], [38], OLD);
+  only(A_, [
+    ['Mammuffin', 'Small, woolly, warm', 'SW', 'h', 'It smells of blueberries. Science has no explanation, and has stopped looking for one.', () => K.sit({ c: '#a8704a', d: '#7a4c34', b: '#d8a880', p: '#5a3828', head: 'phant', ears: 'phant', eyes: 'big', iris: '#4a9ae0', bl: 1, tail: 'rat', post: [S([[18, 14], [23, 6], [31, 4], [39, 7], [42, 14], [35, 11], [30, 14], [25, 11]], '#8a5638')] })],
+    ['Mammoor', 'Winter on legs', 'SW', 's', 'It remembers the Ice Age. It says that it was mostly fine, but you wanted a hat.', () => K.quad({ c: '#7a4a34', d: '#573222', b: '#b8805a', p: '#3c2218', head: 'phant', ears: 'phant', horn: null, eyes: 'round', iris: '#4a9ae0', tail: 'rat', w: 5.6, rx: 18, ry: 13, neck: 'mane', sc: '#8a5638', post: [T([[14, 32], [10, 41], [15, 47]], 1.9, .8, '#fff4dc'), T([[27, 33], [25, 43], [31, 47]], 1.9, .8, '#fff4dc'), S([[24, 24], [32, 14], [46, 15], [56, 26], [48, 23], [44, 28], [38, 22], [33, 28]], '#8a5638')] })]], [40], OLD);
+  only(A_, [['Dodough', 'Did not go anywhere', 'GW', 't', 'Everybody said that it had died out. It had only popped out.', () => K.chick({ c: '#a8a0b8', d: '#7c7490', b: '#e8e0ec', a: '#e8b84a', beak: 'hook', wc: '#8c849c', tail: 'puff', eyes: 'sleepy', bl: 1, wing: 'stub', leg: '#e8b84a' })]], undefined, OLD1);
+  only(A_, [
+    ['Sabrekit', 'Teeth first', 'WH', 'f', 'It has not grown into its teeth yet. It bites its own knees by accident.', () => K.sit({ c: '#e8b070', d: '#b87c48', b: '#fff0d4', p: '#8a5a34', ears: 'cat', tail: 'cat', eyes: 'big', iris: '#4a9a5a', bl: 1, bm: [], post: [P([[24, 32], [27, 32], [25, 42]], '#ffffff'), P([[33, 32], [36, 32], [35, 42]], '#ffffff')] })],
+    ['Sabregale', 'The old king of cats', 'WH', 'g', 'It has slept for ten thousand years. For a cat, that is a nap.', () => K.quad({ c: '#c8803c', d: '#94582a', b: '#ffe8c4', p: '#5a3420', head: 'cat', ears: 'cat', eyes: 'slit', ec: '#8ae06a', tail: 'cat', neck: 'mane', mane: '#7a4424', w: 4.6, bm: [T([[36, 25], [38, 33]], 1.5, .7, '#7a4424'), T([[44, 25], [46, 33]], 1.5, .7, '#7a4424'), T([[52, 28], [52, 35]], 1.4, .7, '#7a4424')], post: [P([[14, 29], [18, 30], [15, 43]], '#ffffff'), P([[23, 30], [27, 30], [25, 43]], '#ffffff')] })]], [38], OLD);
+  only('Needs a head, a body and a tail. Dig for it!', [['Rexcavate', 'King of everything, once', 'SH', 's', 'It was king of the whole world. It looks at the world now, and it sighs, and it eats your hat.', () => K.dino({ c: '#6a5a4a', d: '#4a3e36', b: '#f0e4c8', p: '#322a28', head: 'croc', eyes: 'glow', ec: '#ff8a3a', mouth: 'fangs' in K.MOUTHS ? 'fangs' : 'fang', plates: '#f0e4c8', horn: 'nubs', hc: '#f0e4c8', bm: [[[24, 38], [33, 41]], [[23, 44], [34, 47]], [[24, 50], [33, 53]]].map(p => T(p, 1.2, 1.2, '#f0e4c8')), tm: spots('#f0e4c8', 1.6, [52, 38], [59, 35], [64, 28]) })]], undefined, { total: [498], xps: [300], rates: [12] });
+
+  // ---- holiday beasts: each comes out on its own few days of the year ----
+  const DAY_ = { total: [430], xps: [250], rates: [55] }, day_ = (when, f) => only('Comes out for ' + when, [f], undefined, DAY_);
+  day_('New Year', ['Countdowl', 'Always up at midnight', 'GH', 'g', 'It stays up for one night a year, and it counts backwards the whole time.', () => K.hawk({ c: '#3a3a78', d: '#26265a', b: '#e8e4ff', a: '#ffd84a', wc: '#5a5aa8', eyes: 'goggle', ears: 'tuft', hat: 'party', hat2: '#ffd84a', post: [E(29, 44, 7, 7, '#ffffff', { o: [T([[29, 44], [29, 39.6]], .7, .7, '#241c38', F1), T([[29, 44], [32, 42]], .7, .7, '#e2403f', F1)] })] })]);
+  day_('the Lunar New Year', ['Lunyan', 'Dances down the street', 'EW', 's', 'It has six legs when it dances, and four when it sits down. Do not ask it about the other two.', () => K.quad({ c: '#e2403f', d: '#a82a34', b: '#ffd84a', p: '#ffd84a', head: 'lion' in KIT.HEADS ? 'lion' : 'dragon', ears: 'tuft', horn: 'nubs', hc: '#ffd84a', eyes: 'goggle', mouth: 'grin', neck: 'mane', sc: '#ffd84a', a: '#ffd84a', tail: 'swirl', tip: '#ffd84a', bm: spots('#ffd84a', 2, [36, 30], [44, 34], [38, 40], [50, 32]) })]);
+  day_('Valentine\'s Day', ['Cupidove', 'Terrible shot', 'GW', 'f', 'It has shot four thousand arrows. It has hit two people, one postbox and itself.', () => K.chick({ c: '#fff0f6', d: '#e8b8cc', b: '#ffffff', a: '#ff7aa8', eyes: 'heart', ec: '#e2407a', bl: 1, hat: 'halo', wing: 'fairy', tail: 'bird', leg: '#ff7aa8', post: [S([[27, 52], [21, 46], [22, 41], [27, 43], [32, 41], [33, 46]], '#ff5a8a')] })]);
+  day_('St. Patrick\'s Day', ['Shamrockit', 'Lucky four times over', 'BW', 'g', 'There is a pot of gold at the end of every rainbow. It is the one who keeps moving it.', () => K.sit({ c: '#5ac06a', d: '#3a9250', b: '#e8f8c8', p: '#2f7a44', ears: 'bunny', tail: 'leaf', eyes: 'big', iris: '#c8862a', bl: 1, hat: 'top', hat2: '#2f8a44', post: [...[[24, 50], [29, 50], [24, 55], [29, 55]].map(([x, y]) => E(x, y, 2.9, 2.9, '#a8f07a')), T([[27, 54], [31, 61]], .8, .8, '#2f8a44')] })]);
+  day_('April Fools\' Day', ['Whoopsie', 'It was not me', 'WH', 't', 'It put the salt in the sugar. It put the sugar in the salt. It has now forgotten which is which.', () => K.ape({ c: '#f0a03a', d: '#c07424', b: '#ffe8c0', p: '#5a3aa0', ears: 'mouse', eyes: 'goggle', mouth: 'tongue', bl: 1, tail: 'curl', hat: 'bow', hat2: '#e2407a', arm: 'up' })]);
+  day_('Easter', ['Eggsplorer', 'Half out, already lost', 'GB', 'b', 'It hatched this morning, and it is already on its second map.', () => K.chick({ c: '#ffe04a', d: '#e8b030', b: '#fff6b0', a: '#f08a2a', eyes: 'big', iris: '#4a7ad8', bl: 1, wing: 'stub', legs: 0, tail: null, post: [P([[11, 45], [16, 50], [21, 44], [27, 50], [33, 44], [39, 50], [44, 45], [50, 49], [49, 58], [41, 65], [21, 65], [12, 57]], '#c8a0f0', { o: [T([[12, 56], [49, 56]], 1.6, 1.6, '#8ae0c8', F1), E(20, 61, 1.6, 1.6, '#ffe27a', F1), E(30, 62, 1.6, 1.6, '#ffe27a', F1), E(40, 61, 1.6, 1.6, '#ffe27a', F1)] })] })]);
+  day_('the Fourth of July', ['Yankeeagle', 'Loud, and proud of it', 'GE', 's', 'It sings before every flight. All of the verses. Everybody has to stand up.', () => K.hawk({ c: '#2f4a9a', d: '#1f3270', b: '#ffffff', a: '#ffd84a', wc: '#e2403f', eyes: 'mad', ec: '#ffffff', hat: 'top', hat2: '#e2403f', tail: 'fan', tip: '#ffffff', post: [P(star(29, 45, 6, 5, .5), '#ffffff')] })]);
+  day_('the Moon Festival', ['Mooncake', 'Freshly baked satellite', 'WH', 'f', 'It is round, it is golden, and it has a rabbit stamped on the top. The rabbit winks.', () => K.sit({ c: '#f0c060', d: '#c08a34', b: '#fff0c0', p: '#a8702a', ears: 'bunny', tail: 'puff', eyes: 'shut', bl: 1, post: [E(30, 53, 10, 8, '#d89a40', { o: [star(30, 53, 7, 8, .7).length && P(star(30, 53, 7, 8, .72), '#f8d888', F1), E(30, 53, 2.6, 2.6, '#c08a34', F1)] })] })]);
+  day_('the Day of the Dead', ['Calavero', 'Remembers everybody', 'HE', 'g', 'It lights a candle for everyone who is missed, and then it teaches you their favorite song.', () => K.quad({ c: '#2a2448', d: '#1a1632', b: '#ffffff', p: '#ff8a2a', head: 'wolf', ears: 'bat', eyes: 'glow', ec: '#4ae0d0', a: '#ff8a2a', tail: 'flame', tip: '#ffd84a', bm: [E(36, 32, 3, 3, '#ff8a2a'), E(45, 30, 2.6, 2.6, '#ff5aa0'), E(40, 38, 2.4, 2.4, '#4ae0d0'), E(50, 36, 2.2, 2.2, '#ffd84a')], hat: 'flower', pet: '#ff8a2a', hy: 9, hm: undefined })]);
+  day_('Diwali', ['Diyaluna', 'Ten thousand little lamps', 'EG', 'g', 'One of them is a small light. When they all come at once, there is no such thing as night.', () => K.moth({ c: '#7a3aa0', d: '#5a2878', b: '#ffd84a', wc: '#ff9a3a', a: '#ffe27a', eyes: 'big', iris: '#c8502a', bl: 1, ears: 'bug', hat: 'candle', wax: '#ffd84a' })]);
+  day_('Thanksgiving', ['Pumpkinpie', 'Always room for more', 'WB', 't', 'It says thank you to everybody. It says it to the table. It says it to the peas.', () => K.shell({ c: '#d8904a', d: '#a8642e', b: '#ffe0b0', p: '#7a4422', eyes: 'joy', mouth: 'smile', bl: 1, dome: [S([[14, 50], [18, 34], [30, 27], [46, 27], [57, 34], [61, 50], [38, 55]], '#f08a2a', { o: [T([[28, 30], [26, 51]], .9, .9, '#c8602a', F1), T([[38, 28], [38, 53]], .9, .9, '#c8602a', F1), T([[48, 30], [51, 51]], .9, .9, '#c8602a', F1)] }), T([[13, 51], [22, 54], [38, 55], [54, 54], [62, 51]], 2.6, 2.6, '#d8a05a'), E(38, 25, 7, 4.6, '#ffffff'), E(38, 21, 4, 3, '#ffffff')] })]);
+  day_('Christmas', ['Giftle', 'Do not shake', 'WT', 'w', 'It wraps itself up, and it sits under the tree, and it tries ever so hard not to giggle.', () => [...K.shell({ c: '#5ac07a', d: '#3a9258', b: '#e8f8d0', p: '#2f7a44', eyes: 'big', iris: '#c8403a', mouth: 'smile', bl: 1, dome: [P([[19, 27], [57, 27], [60, 53], [17, 53]], '#e2403f', { o: [T([[38, 26], [38, 54]], 2.6, 2.6, '#ffd84a', F1), T([[17, 40], [60, 40]], 2.4, 2.4, '#ffd84a', F1)] }), S([[38, 27], [27, 17], [24, 27]], '#ffd84a'), S([[38, 27], [49, 17], [52, 27]], '#ffd84a'), E(38, 26, 3, 3, '#f0b02a')] })]]);
+
+  globalThis.FOSSILS = { shell: ['Curly shell', 'trilobop', 1], leaf: ['Stone fern', 'fernosaur', 1], tusk: ['Small tusk', 'mammuffin', 1], egg: ['Stone egg', 'dodough', 1], fang: ['Long fang', 'sabrekit', 1], skull: ['Great skull', 'rexcavate', 3], ribs: ['Great ribs', 'rexcavate', 3], tail: ['Great tail', 'rexcavate', 3] };
+  globalThis.FAIRB = { halloween: ['ghoulash', 'mummink', 'candicorn'], winter: ['mittenguin', 'gingerbear', 'chillama'], spring: ['hopsicle', 'blossomoth', 'puddlequack'], summer: ['sandcrastle', 'popsicolt', 'flamboyo'] };
+  let no = start; const NEW = Object.keys(DEX).slice(start); for (const k of NEW) Object.assign(DEX[k], { id: k, no: ++no }); for (const k of NEW) { const d = DEX[k], from = NEW.find(q => DEX[q].evo?.[1] === k); d.root = from || k; d.stage = from ? 2 : 1; d.of = from || d.evo ? 2 : 1; }
+}
 </script>
 <script>
 // Shiny beasts: very rarely, one turns up in colours of its own.
 const SHINY_ODDS = 1 / 200;
 const TWIN = {}; // the same animal in other colours: 'kindlit*' (shiny), 'auroryx:gray', 'auroryx:white'
-const skin = b => b.id + (b.shiny ? '*' : '') + (b.wear && wearOf(b) ? '_' + b.wear : '');
+const skin = b => b.id + (b.shiny ? '*' : '') + (b.dark ? ':dark' : b.wear && wearOf(b) ? '_' + b.wear : '');
 const countOf = o => Object.keys(o).filter(k => !k.includes('0')).length; // the beasts of the Fieldbook, without the fused ones
 const plainId = k => k.replace(/[*:_].*$/, '');
 const rollShiny = (b, odds = SHINY_ODDS) => { if (Math.random() < odds) b.shiny = 1; return b; };
@@ -3606,10 +3681,12 @@ function backParts(l) {
 }
 function tamerArt(l, back = false) {
   const k = back ? 'big_b' : 'big_f'; if (l[k]) return l[k];
-  const up = l.parts || tamerParts(l).map(up4); if (!l.parts) Object.defineProperty(l, 'parts', { value: up, enumerable: false });
-  const c = back ? sculpt(backParts(l).map(up4), { size: 72, scale: 1.5 }) : sculpt(up, { size: 72 }); Object.defineProperty(l, k, { value: c, enumerable: false }); return c;
+  const up = l.parts || tamerParts(l).map(up4).map(hatRoom(l)); if (!l.parts) Object.defineProperty(l, 'parts', { value: up, enumerable: false });
+  const c = back ? sculpt(backParts(l).map(up4).map(hatRoom(l)), { size: 72, scale: 1.5 }) : sculpt(up, { size: 72 }); Object.defineProperty(l, k, { value: c, enumerable: false }); return c;
 }
 const css2hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+// Under a tall hat, everybody is drawn a little smaller, so that the hat fits.
+function hatRoom(l) { if (!['halo', 'horns', 'chef', 'party', 'knight', 'jester'].includes(l.top)) return p => p; const k = .9, f = q => { const o = { ...q }; if (o.t === 'e') { o.x = 36 + (o.x - 36) * k; o.y = 67 + (o.y - 67) * k; o.rx *= k; o.ry *= k; } else o.pts = o.pts.map(([x, y]) => [36 + (x - 36) * k, 67 + (y - 67) * k]); if (o.o) o.o = o.o.map(f); return o; }; return f; }
 function up4(p) { const o = { ...p }; if (o.t === 'e') { o.x += 4; o.y += 6; } else o.pts = o.pts.map(([x, y]) => [x + 4, y + 6]); if (o.o) o.o = o.o.map(up4); return o; }
 const LOOK = {
   you: { hair: '#5a3428', skin: '#f2bf94', coat: '#e2503f', acc: '#f4b41a', pants: '#3a5a8c', style: 'cap', fit: 'jacket', pose: 'throw', shirt: '#33324e', hat: '#e2503f', scarf: '#f4b41a', pack: '#3f8f7a', glove: '#33324e', trim: '#fff0d0' },
@@ -4316,7 +4393,7 @@ function key(k) {
   const l = top_(); if (l) { l.key?.(k); return; }
   worldKey(k);
 }
-function tapAt(x, y) { x -= VX; for (const t of taps) if (x >= t[0] && y >= t[1] && x < t[0] + t[2] && y < t[1] + t[3]) return t[4](); key('a'); }
+function tapAt(x, y) { x -= VX; tapAt.at = [x, y]; for (const t of taps) if (x >= t[0] && y >= t[1] && x < t[0] + t[2] && y < t[1] + t[3]) return t[4](); key('a'); }
 
 // ---- dialogue ----
 const liveEl = () => document.getElementById('live');
@@ -4431,7 +4508,7 @@ const facingNow = () => scene === 'battle' && B?.foe?.b ? B.foe.b.id : null;
 function beastCard(g, b, x, y, on, tag) {
   panel(g, x, y, 114, 38, on ? '#ffe2a0' : PAPER, on ? CORAL : INK); const out = b.hp <= 0;
   if (out) g.globalAlpha = .45; breathe(g, sprite(skin(b), 'mini'), x + 4, y + 10, y, 1, { mood: out ? 'low' : b.st || '', A: on && !out ? { y: Math.abs(Math.sin(tick / 8)) * 7, jaw: .3 } : undefined }); g.globalAlpha = 1;
-  text(g, DEX[b.id].name, x + 7, y + 6, out ? '#a05a5a' : INK); if (b.shiny) shinyStar(g, x + 25, y + 27); textR(g, (textW(DEX[b.id].name) > 72 ? '' : 'Lv') + b.lv, x + 108, y + 6, '#8a6a78');
+  text(g, DEX[b.id].name, x + 7, y + 6, out ? '#a05a5a' : INK); if (b.shiny) shinyStar(g, x + 25, y + 27); if (b.lit) litMark(g, x + 5, y + 27); textR(g, (textW(DEX[b.id].name) > 72 ? '' : 'Lv') + b.lv, x + 108, y + 6, '#8a6a78');
   hpBar(g, x + 36, y + 17, 70, b.hp / stat(b, 'hp')); textR(g, `${b.hp}/${stat(b, 'hp')}`, x + 108, y + 25); if (b.st) chip(g, ...[STATUS[b.st][0], x + 35, y + 23, STATUS[b.st][1]]); else if (out) chip(g, 'Out', x + 35, y + 23, '#a05a5a'); if (tag) textR(g, tag, x + 108, y + 6, CORAL);
   const foe = facingNow(); if (foe && !out && !b.st) { const [hit, hurt] = versus(b, foe); if (hit > 1) upDown(g, x + 38, y + 25, true); if (hurt > 1) upDown(g, x + 48, y + 25, false); }
 }
@@ -4649,7 +4726,7 @@ const LIVE = (() => {
     if (abs(Math.cos(a.th)) > .5) { g.save(); g.translate(px(X + z * .27), px(Y - z * .1)); if (a.flip) g.scale(-1, 1); g.drawImage(a.sh, -a.i0 - a.sh.pad, -a.sh.base + 1); g.restore(); } g.globalAlpha = 1;
   }
   function draw(g, a, amb, clip) {
-    if (a.al <= .02 || a.off) return; let c = paint(a, amb); if (a.tint || a.wash || a.flash > 0 || a.sheen) c = coloured(a, c); const w = abs(Math.cos(a.th)), X = px(spotX(a)), Y = px(spotY(a) - a.z * a.sz), star = a.id.includes('*') && !a.tint && a.big > .5, ring = f => star && shinyHalo(g, X, Y - clamp(a.r.all.h, 24, 62) * .52 * a.sz, clamp(a.r.all.w * .74, 34, 50) * a.sz, clamp(a.r.all.h * .72, 26, 42) * a.sz, a.sz, f); ring(false); g.save(); if (clip !== undefined) { g.beginPath(); g.rect(-VX - 50, -200, VW + 100, clip + 200); g.clip(); } g.globalAlpha = a.al; g.translate(X, Y); g.scale((a.flip ? -1 : 1) * max(.16, w), 1); g.drawImage(c, -a.i0, -a.j0); g.restore(); g.globalAlpha = 1; ring(true); if (a.flash > 0) a.flash--;
+    if (a.al <= .02 || a.off) return; let c = paint(a, amb); if (a.tint || a.wash || a.flash > 0 || a.sheen) c = coloured(a, c); const w = abs(Math.cos(a.th)), X = px(spotX(a)), Y = px(spotY(a) - a.z * a.sz), star = a.id.includes('*') && !a.tint && a.big > .5, ring = f => star && shinyHalo(g, X, Y - clamp(a.r.all.h, 24, 62) * .52 * a.sz, clamp(a.r.all.w * .74, 34, 50) * a.sz, clamp(a.r.all.h * .72, 26, 42) * a.sz, a.sz, f); ring(false); aura_(g, a, X, Y, 0); g.save(); if (clip !== undefined) { g.beginPath(); g.rect(-VX - 50, -200, VW + 100, clip + 200); g.clip(); } g.globalAlpha = a.al; g.translate(X, Y); g.scale((a.flip ? -1 : 1) * max(.16, w), 1); g.drawImage(c, -a.i0, -a.j0); g.restore(); g.globalAlpha = 1; ring(true); aura_(g, a, X, Y, 1); if (a.flash > 0) a.flash--;
   }
   // Where a part of it is on the screen now: 'mouth', 'eye', 'hand', 'tail', 'horn', 'top', 'body', 'chest', 'wing', 'foot', 'feet', 'back'.
   const ALT = { hand: 'mouth', hand2: 'hand', tail: 'back', wing: 'hand', wing2: 'wing', horn: 'top' };
@@ -5352,7 +5429,7 @@ const KEYS = ['hp', 'atk', 'def', 'spd'];
 const expAt = l => Math.floor(.8 * l ** 3);
 const TW = { on: 0, team: [], buff: {}, coins: 0 }; // the Endless Tower: what your team has been given on the way up
 const stat = (b, k) => { const n = k === 'spd' && b.item === 'hboots' ? Math.floor(stat_(b, k) * 1.2) : stat_(b, k); return b.up ? Math.floor(n * b.up) : TW.on && TW.buff[k] && TW.team.includes(b) ? Math.floor(n * TW.buff[k]) : n; }; // b.up: a tower beast above level 100
-const stat_ = (b, k) => { const i = KEYS.indexOf(k), v = Math.floor((2 * DEX[b.id].base[i] + b.iv[i]) * b.lv / 100), n = k === 'hp' ? v + b.lv + 10 : v + 5; return b.raid ? Math.floor(n * (k === 'hp' ? 3.5 : k === 'atk' ? b.raid : k === 'def' ? 1.15 : 1)) : n; }; // b.raid: this week's raid beast
+const stat_ = (b, k) => { const i = KEYS.indexOf(k), v = Math.floor((2 * DEX[b.id].base[i] + b.iv[i]) * b.lv / 100), n = k === 'hp' ? v + b.lv + 10 : v + 5; return b.raid ? Math.floor(n * (k === 'hp' ? 3.5 : k === 'atk' ? b.raid : k === 'def' ? 1.15 : 1)) : b.dark ? Math.floor(n * { hp: 1.3, atk: 1.15, def: 1.12, spd: 1.05 }[k]) : n; }; // b.raid: this week's raid beast
 function makeBeast(id, lv, iv) {
   const b = { id, lv, exp: expAt(lv), iv: iv || [0, 0, 0, 0].map(() => rnd(0, 14)), moves: [], st: null, stT: 0 }, L = DEX[id].learn;
   const known = Object.keys(L).map(Number).sort((a, z) => a - z).filter(l => l <= lv).flatMap(l => L[l]); b.moves = [...new Set(known)].slice(-4).map(n => ({ n, u: MOVES[n][3] }));
@@ -5367,11 +5444,11 @@ const eff = (f, k) => stat(f.b, k) * stage(f.mod[k]) * (k === 'spd' && f.b.st ==
 const matchOf = (b, mv, id) => Math.max(...(MOVES[mv][4]?.two ? DEX[b.id].type : [MOVES[mv][0]]).map(t => matchup(t, DEX[id].type)));
 function hurt(a, d, mv, roll = true) {
   const [type, pow, , , q] = MOVES[mv], m = matchOf(a.b, mv, d.b.id), crit = roll && Math.random() < (q.crit ? .22 : .06) + (heldBy(a.b, 'hlens') ? .16 : 0);
-  const n = (Math.floor((2 * a.b.lv / 5 + 2) * pow * eff(a, 'atk') / eff(d, 'def') / 50) + 2) * (DEX[a.b.id].type.includes(type) ? 1.5 : 1) * m * holdHit(a, d) * SKY.power(type, B?.wx) * (crit ? 1.5 : 1) * (roll ? .85 + Math.random() * .15 : .92);
+  const n = (Math.floor((2 * a.b.lv / 5 + 2) * pow * eff(a, 'atk') / eff(d, 'def') / 50) + 2) * (DEX[a.b.id].type.includes(type) ? 1.5 : 1) * m * holdHit(a, d) * burstK(a, d) * SKY.power(type, B?.wx) * (crit ? 1.5 : 1) * (roll ? .85 + Math.random() * .15 : .92);
   return { n: Math.max(1, Math.floor(n)), m, crit };
 }
 // act: the living beast on the stage (alive.js). It moves; this only keeps count.
-const fighter = (b, foe) => ({ b, foe, mod: { atk: 0, def: 0, spd: 0 }, shown: b ? b.hp : 0, xp: 0, box: 0, act: b ? LIVE.make(skin(b), { x: SPOT[foe ? 'foe' : 'me'][0], y: SPOT[foe ? 'foe' : 'me'][1], s: foe ? 1 : 1.12, s1: foe ? 1.12 : .98, face: foe ? -1 : 1, back: !foe }) : null });
+const fighter = (b, foe) => ({ b, foe, mod: { atk: 0, def: 0, spd: 0 }, shown: b ? b.hp : 0, xp: 0, box: 0, burst: 0, act: b ? LIVE.make(skin(b), { x: SPOT[foe ? 'foe' : 'me'][0], y: SPOT[foe ? 'foe' : 'me'][1], s: foe ? 1 : 1.12, s1: foe ? 1.12 : .98, face: foe ? -1 : 1, back: !foe, lit: b.lit, gloom: b.dark }) : null });
 
 // ---- backgrounds ----
 const bgC = {};
@@ -5542,7 +5619,7 @@ async function bagMenu(inBattle) {
     const ks = Object.keys(ITEMS).filter(k => S_.bag[k] > 0 && (!inBattle || !['charm', 'gcharm', 'lcharm', 'treat'].includes(k) && !ITEMS[k].xp && !ITEMS[k].quiet && !ITEMS[k].hold)); if (!ks.length) { await say(inBattle ? 'There\'s nothing in here that\'d help right now.' : 'Your bag\'s empty. There\'s a button in it.'); return false; }
     const all = !inBattle && ailing() && healPlan().out.length ? 1 : 0, back = push({ full: true, draw(g) { page(g, 'Bag', `${S_.coins} coins`); } }); const i = await choose([...(all ? [{ t: 'Heal the whole team', icon: itemArt('feast') }] : []), ...ks.map(k => ({ t: ITEMS[k].n, r: 'x' + S_.bag[k], icon: itemArt(k) }))], { x: 20, y: 24, w: 200, rows: 7, at, lh: 14, frame: (g, s) => { panel(g, 3, 130, 234, 44); wrap(s < all ? 'Uses just enough from the bag to fix everybody up.' : ITEMS[ks[s - all]].note, 214).forEach((r, j) => text(g, r, 13, 137 + j * 11)); } }); drop(back);
     if (i < 0) return false; at = i; if (i < all) { await healTeam(); continue; } const k = ks[i - all], it = ITEMS[k]; if (it.hold) { const j = await pickBeast('Who holds it?', { note: it.note.slice(9) }); if (j >= 0) { const b = S_.party[j]; if (b.item) S_.bag[b.item] = (S_.bag[b.item] || 0) + 1; b.item = k; S_.bag[k]--; Sound.fx('item'); saveGame(); await say(`${DEX[b.id].name} is holding the ${it.n} now.`); } continue; } if (it.quiet) { if (S_.quiet > 0) { await say(`It's still humming. Steps left: ${S_.quiet}.`); continue; } if (!await ask('Ring the Quiet Bell?')) continue; S_.bag[k]--; S_.quiet = it.quiet; Sound.fx('crest'); await say('A soft, sleepy note rolls out over the grass. Wild beasts will leave you alone for 200 steps.'); continue; } if (!it.heal && !it.cure && !it.revive && !it.xp) { await say(it.note + ' Use it when you meet a wild beast.'); continue; }
-    const j = await pickBeast('Use ' + it.n, { note: 'Who needs it?', allow: b => it.xp ? (b.lv >= 100 ? 'It\'s level 100! It can\'t grow any more.' : b.hp > 0 || 'It\'s fainted. Try a Phoenix Fern.') : it.revive ? b.hp <= 0 || 'It\'s wide awake.' : b.hp <= 0 ? 'It\'s fainted. Try a Phoenix Fern.' : it.cure && it.heal ? b.hp < stat(b, 'hp') || !!b.st || 'It feels great already.' : it.cure ? !!b.st || 'It feels great already.' : b.hp < stat(b, 'hp') || 'It\'s as healthy as it gets.' }); if (j < 0) continue;
+    const j = await pickBeast('Use ' + it.n, { note: 'Who needs it?', allow: b => it.xp ? (b.lv >= 100 ? 'It\'s level 100! It can\'t grow any more.' : b.hp > 0 || 'It\'s fainted. Try a Phoenix Fern.') : it.revive ? b.hp > 0 ? 'It\'s wide awake.' : !MODE.one() || 'Not in One Life. It\'s gone home for good.' : b.hp <= 0 ? 'It\'s fainted. Try a Phoenix Fern.' : it.cure && it.heal ? b.hp < stat(b, 'hp') || !!b.st || 'It feels great already.' : it.cure ? !!b.st || 'It feels great already.' : b.hp < stat(b, 'hp') || 'It\'s as healthy as it gets.' }); if (j < 0) continue;
     const b = S_.party[j]; if (it.xp) { const n = await howMany(Math.min(S_.bag[k], Math.max(1, Math.ceil((expAt(100) - b.exp) / it.xp)))); if (!n) continue; S_.bag[k] -= n; await feed(b, { xp: it.xp * n, n: many(n, it.n) }); continue; } S_.bag[k]--; Sound.fx('heal'); if (it.revive) b.hp = Math.ceil(stat(b, 'hp') / 2); if (it.cure) b.st = null; if (it.heal) b.hp = Math.min(stat(b, 'hp'), b.hp + it.heal);
     if (inBattle) { if (b === B.me.b) await setHp(B.me, b.hp); await note(`${DEX[b.id].name} feels better.`); return true; } await say(`${DEX[b.id].name} feels better.`);
   }
@@ -5550,7 +5627,7 @@ async function bagMenu(inBattle) {
 async function playerTurn() {
   let at = 0; for (;;) {
     const hintBox = push({ draw(g) { wrap(`What should ${DEX[B.me.b.id].name} do?`, 104).forEach((r, i) => text(g, r, 13, 139 + i * 11)); } });
-    const i = await choose(['Fight', 'Tame', 'Bag', 'Team', 'Run'], { x: 124, y: 126, w: 113, cols: 2, rows: 3, cancel: false, at }); drop(hintBox); at = i;
+    const i = await choose(['Fight', 'Tame', 'Bag', 'Team', { t: 'Burst', r: B.burst ? '' : '*' }, 'Run'], { x: 124, y: 126, w: 113, cols: 2, rows: 3, cancel: false, at }); drop(hintBox); at = i;
     if (i === 0) {
       const b = B.me.b; if (b.moves.every(m => m.u <= 0)) return { do: 'move', m: { n: 'Flail', u: 0 } };
       const j = await choose(b.moves.map(m => ({ t: m.n, r: `${m.u}/${MOVES[m.n][3]}`, off: m.u <= 0 })), { x: 3, y: 130, w: 234, cols: 2, rows: 2, lh: 17, at: b.moves[B.last]?.u > 0 ? B.last : b.moves.findIndex(m => m.u > 0), frame: (g, s) => { const m = b.moves[s], v = MOVES[m.n], mu = v[1] ? matchOf(b, m.n, B.foe.b.id) : 1; panel(g, 3, 106, 118, 23); const x = chip(g, v[0], 9, 112, TYPES[v[0]]) + 9; text(g, v[1] ? `Pow ${v[1]}` : 'Support', x + 3, 114); if (mu !== 1) textR(g, 'x' + mu, 114, 114, mu > 1 ? '#2c9456' : CORAL); } });
@@ -5562,25 +5639,27 @@ async function playerTurn() {
     }
     if (i === 2) { if (B.nobag) { await note('No bags in the tower! It\'s on the sign.'); continue; } if (await bagMenu(true)) return { do: 'none' }; continue; }
     if (i === 3) { const j = await swapMenu(); if (j < 0) continue; return { do: 'swap', b: S_.party[j] }; }
-    if (i === 4) { if (B.tamer) { await note('No walking away from this one!'); continue; } if (B.boss) { await note('You turn to run. It\'s already standing there. There\'s no way out!'); continue; } return { do: 'run' }; }
+    if (i === 4) { await tryBurst(); at = 0; continue; }
+    if (i === 5) { if (B.tamer) { await note('No walking away from this one!'); continue; } if (B.boss) { await note('You turn to run. It\'s already standing there. There\'s no way out!'); continue; } return { do: 'run' }; }
   }
 }
 
 async function offerSwap(n) { const b = await say(`${B.tamer.name} is about to send out ${DEX[n.id].name}. Swap beasts?`, { keep: true }), r = await choose(['Stay in', 'Swap'], { y: 94 }); drop(b); return r === 1; }
 
+let lastB = {}; // what the last battle was like, for trophies
 // ---- the battle itself. Returns 'win', 'lose', 'tamed' or 'ran'. ----
 async function battle(o) {
-  const easy = ['guard', 'boop'].some(cheat), r = await (GROUP && !o.solo ? groupBattle(o) : battle_(o)); if ((r === 'win' || r === 'lose') && !easy) BOARD.count(r === 'win', o.tamer || o.boss ? 'big' : ''); if (r === 'win') QUEST.hit('win'); if (r === 'tamed') { QUEST.hit('win'); QUEST.hit('catch'); } return r; // for the leaderboard; battles that can't be lost don't count
+  MIX.team(o); const easy = ['guard', 'boop'].some(cheat), r = await (GROUP && !o.solo ? groupBattle(o) : battle_(o)); if ((r === 'win' || r === 'lose') && !easy) BOARD.count(r === 'win', o.tamer || o.boss ? 'big' : ''); if (r === 'win') QUEST.hit('win'); if (r === 'tamed') { QUEST.hit('win'); QUEST.hit('catch'); } await afterBattle(o, r); return r; // for the leaderboard; battles that can't be lost don't count
 }
 async function battle_({ foes, tamer, boss, bg = 'meadow', song, keep, rise, grow, sky, nobag }) {
   if (!tamer) shone = foes.some(f => f.shiny) ? DEX[foes[0].id].root || foes[0].id : ''; Sound.play(song || (boss || tamer?.warden ? 'warden' : 'battle')); Sound.fx('start'); if (!CALM) for (let i = 0; i < 2; i++) { fadeStyle = 'white'; await tween(90, t => fade = t); await tween(90, t => fade = 1 - t); } await fadeOut('battle', 480);
   B = { wx: nobag || foes[0].raid || TW.on || bg === 'hall' ? '' : SKY.weather(), bg, tamer, boss, keep, sky, nobag, team: foes, fx: [], shake: 0, dark: 0, flash: 0, last: 0, calm: false, tries: 0, wit: tamer?.warden || boss ? .92 : tamer ? .7 : .25, met: new Set(), grow: new Set(), foe: fighter(null, true), me: fighter(null, false), salves: tamer?.warden ? 2 : 0 };
   const prev = scene; scene = 'battle'; const me = B.me, foe = B.foe; const far = 190 + VX; me.person = { look: LOOK.you, x: far }; if (tamer) foe.person = { look: tamer.look, x: far }; else { Object.assign(foe, fighter(foes[0], true)); foe.act.gx = far - 60; foe.act.tint = '#3a2450'; }
   fadeIn(300); const on = tamer ? null : ACTS.arrive(foe.act, B, far - 60); await tween(520, t => { const q = far * (1 - ease(t)); me.person.x = q; if (tamer) foe.person.x = q; }); await on; if (foe.act) { foe.act.tint = null; if (foes[0].shiny) await ACTS.shine(foe.act, B); void ACTS.cry(foe.act); } let out = null;
-  if (tamer) { await say(`${tamer.name} wants to battle!`); await tween(260, t => foe.person.x = far * t); foe.person = null; await sendOut(foe, foes[0]); } else { S_.seen[foes[0].id] = S_.seen[foes[0].id] || 1; tween(220, t => foe.box = t); await say(boss ? `${DEX[foes[0].id].name} ${rise || DEX[foes[0].id].rise || 'comes down in a blaze of light!'}` : pick([`A wild ${DEX[foes[0].id].name} jumps out! It's been practicing that!`, `You scared a wild ${DEX[foes[0].id].name}! It scared you right back!`, `A wild ${DEX[foes[0].id].name} wants a fight, and it wants it NOW!`, `A wild ${DEX[foes[0].id].name} was having the best nap of its life! Now look what you've done!`])); }
+  if (tamer) { await say(`${tamer.name} wants to battle!`); await tween(260, t => foe.person.x = far * t); foe.person = null; await sendOut(foe, foes[0]); } else { S_.seen[foes[0].id] = S_.seen[foes[0].id] || 1; tween(220, t => foe.box = t); await say(boss ? `${DEX[foes[0].id].name} ${rise || DEX[foes[0].id].rise || 'comes down in a blaze of light!'}` : foes[0].dark ? [`A DARK ${DEX[foes[0].id].name}! Somebody's stolen its light!`, ...(S_.relit || F_().tip_dark ? [] : ['It\'s stronger than it should be, and it isn\'t happy. If you beat it, its light will come home.'])] : pick([`A wild ${DEX[foes[0].id].name} jumps out! It's been practicing that!`, `You scared a wild ${DEX[foes[0].id].name}! It scared you right back!`, `A wild ${DEX[foes[0].id].name} wants a fight, and it wants it NOW!`, `A wild ${DEX[foes[0].id].name} was having the best nap of its life! Now look what you've done!`])); }
   await tween(260, t => me.person.x = far * t); me.person = null; await sendOut(me, alive()[0]); if (B.wx) await say(SKY.KINDS[B.wx][4], { auto: 1100 });
-  while (!out) {
-    const a = await playerTurn(), fm = foeMove(); let foeActs = true, first = false;
+  if (foes[0].dark) F_().tip_dark = 1; while (!out) {
+    await wardenBurst(); const a = await playerTurn(), fm = foeMove(); let foeActs = true, first = false;
     if (a.do === 'swap') { await recall(me); await sendOut(me, a.b); }
     if (a.do === 'treat') { S_.bag.treat--; B.calm = true; Sound.fx('heal'); const [x, y] = mid(foe); for (let i = 0; i < 8; i++) spark(x - 20 + i * 6, y, { vy: -1, life: 40, d: (g, p) => { const X = p.x | 0, Y = p.y | 0; rect(g, X - 2, Y - 1, 2, 2, '#f0719a'); rect(g, X + 1, Y - 1, 2, 2, '#f0719a'); rect(g, X - 2, Y + 1, 5, 1, '#f0719a'); rect(g, X - 1, Y + 2, 3, 1, '#f0719a'); rect(g, X, Y + 3, 1, 1, '#f0719a'); } }); await note(`${nm(foe)} stops, and munches, and forgets why it was cross.`); foeActs = Math.random() < .5; }
     if (a.do === 'tame' && await throwCharm(a.k)) { out = 'tamed'; break; }
@@ -5588,14 +5667,14 @@ async function battle_({ foes, tamer, boss, bg = 'meadow', song, keep, rise, gro
     let foeDid = false; const foeGo = async () => { if (!foeActs || foeDid || foe.b.hp <= 0) return; foeDid = true; if (B.salves && foe.b.hp < stat(foe.b, 'hp') * .3 && Math.random() < .6) { B.salves--; Sound.fx('heal'); await note(`${tamer.name} pulls out a Big Salve!`); return setHp(foe, foe.b.hp + Math.max(60, stat(foe.b, 'hp') * .4)); } await act(foe, me, fm); };
     if (a.do === 'move') { const pm = !!MOVES[a.m.n][4].first, pf = !!MOVES[fm.n][4].first; first = pm !== pf ? pm : eff(me, 'spd') === eff(foe, 'spd') ? Math.random() < .5 : eff(me, 'spd') > eff(foe, 'spd'); if (first) { await act(me, foe, a.m); await foeGo(); } else { await foeGo(); await act(me, foe, a.m); } } else await foeGo();
     for (const f of [me, foe]) if (f.b.st === 'burn' && f.b.hp > 0 && me.b.hp > 0 && foe.b.hp > 0) { Sound.fx('Ember'); ACTS.on(B); void ACTS.flinch('burn', .5, f.act); await setHp(f, f.b.hp - Math.max(1, stat(f.b, 'hp') / 14)); await note(`${nm(f)} is stung by its burn.`, 380); }
-    if (me.b.hp > 0 && foe.b.hp > 0) { await turnEnd(me); await turnEnd(foe); }
+    if (me.b.hp > 0 && foe.b.hp > 0) { await turnEnd(me); await turnEnd(foe); } await burstTick(me, foe);
     if (foe.b.hp <= 0) { const b = foe.b, more = grow && foes.find(q => q.hp > 0); await (more ? brighten(foe, more) : faint(foe)); if (me.b.hp > 0) B.met.add(me.b); await gain(B.met, Math.floor(DEX[b.id].xp * b.lv / 5 * (tamer ? 1.4 : 1))); const n = foes.find(q => q.hp > 0); if (!n) out = 'win'; else if (more) { /* it is already standing there */ } else if (me.b.hp > 0 && alive().length > 1 && await offerSwap(n)) { const j = await swapMenu(); if (j >= 0) { await recall(me); await sendOut(foe, n); await sendOut(me, S_.party[j]); } else await sendOut(foe, n); } else await sendOut(foe, n); }
     if (me.b.hp <= 0) { me.act.off || await faint(me); if (!alive().length) out = out === 'win' ? 'win' : 'lose'; else if (!out) await sendOut(me, S_.party[await swapMenu(true)]); }
   }
   if (out === 'win') { for (const b of B.met) if (S_.party.includes(b)) palAdd(b, 1); Sound.play('win'); if (me.b?.hp > 0) void ACTS.cheer(me.act, B); const c = tamer ? tamer.coins : foes[0].lv * 4 + rnd(0, 6); S_.coins += c; if (tamer) { foe.person = { look: tamer.look, x: far }; await tween(300, t => foe.person.x = far * (1 - ease(t))); await say(`You beat ${tamer.name}!`); if (tamer.lose) await say(tamer.lose, { who: tamer.name }); } await say(`You earned ${c} coins.`, { auto: 700 }); }
   if (out === 'lose') { Sound.stop(); await say(['That\'s everybody. Your whole team\'s down...', 'You pick them up, one at a time, and you carry them back to somewhere warm.']); }
   for (const b of B.grow) if (b.hp > 0 && DEX[b.id].evo) await evolve(b);
-  await fadeOut('black'); B = null; scene = prev; return out;
+  await fadeOut('black'); lastB = { burst: B.burst, wild: !tamer && !boss, met: B.met.size, warden: tamer?.warden }; B = null; scene = prev; return out;
 }
 </script>
 <script>
@@ -6095,7 +6174,7 @@ async function lightsHome() {
 }
 // A fight against yourself: the same team, just as strong, led by somebody with your face.
 async function selfDuel() {
-  const foes = S_.party.map(b => Object.assign(makeBeast(b.id, b.lv, [12, 12, 12, 12]), { shiny: b.shiny })).reverse(), r = await battle({ foes, tamer: { name: 'You', look: LOOK.you, coins: 0, lose: 'Oh. So THAT\'S the face I pull.', last: 'You know this one. It sleeps on your feet.', big: 1 }, bg: 'dream', song: 'warden', solo: 1 });
+  const foes = S_.party.map(b => Object.assign(makeBeast(b.id, b.lv, [12, 12, 12, 12]), { shiny: b.shiny })).reverse(), r = await battle({ foes, tamer: { name: 'You', look: LOOK.you, coins: 0, lose: 'Oh. So THAT\'S the face I pull.', last: 'You know this one. It sleeps on your feet.', big: 1 }, bg: 'dream', song: 'warden', solo: 1, mirror: 1 });
   if (r === 'lose') { await blackout(); throw new Halt(); } lastFight = 'won'; await backToWorld();
 }
 // Everybody sings. Each line comes up over the people who sing it: !sing Name, Name | line | backdrop
@@ -14595,9 +14674,9 @@ const toast = []; const tell = s => { toast.push({ s, t: 200 }); if (toast.lengt
 
 const DIRS_ = ['up', 'down', 'left', 'right'];
 NET.barred = () => ADMIN.banned(ADMIN.dev);
-NET.hear.where = () => ({ v: 5, dev: ADMIN.dev, b: ADMIN.banned(ADMIN.dev) ? 1 : 0, name: me_().name, coat: me_().coat, look: me_().look, m: mapTag(), o: M?.room ? S_.out?.map || '' : '', x: YOU.x, y: YOU.y, d: YOU.dir, run: YOU.run ? 1 : 0, rd: M && riding() ? skin(S_.party[0]) : '', lead: S_.party[0]?.id || '', t: M?.noFollow ? [] : S_.party.flatMap((b, i) => TEAM[i] && !TEAM[i].hide ? [[skin(b), TEAM[i].x, TEAM[i].y, TEAM[i].dir]] : []), lv: Math.max(1, ...S_.party.map(b => b.lv)), busy: busyNow() ? 1 : 0, st: rankOf(F_(), S_.bk, S_.bt) });
+NET.hear.where = () => ({ v: 5, dev: ADMIN.dev, b: ADMIN.banned(ADMIN.dev) ? 1 : 0, name: me_().name, coat: me_().coat, look: me_().look, ti: num(me_().title, 0, 99), m: mapTag(), o: M?.room ? S_.out?.map || '' : '', x: YOU.x, y: YOU.y, d: YOU.dir, run: YOU.run ? 1 : 0, rd: M && riding() ? skin(S_.party[0]) : '', lead: S_.party[0]?.id || '', t: M?.noFollow ? [] : S_.party.flatMap((b, i) => TEAM[i] && !TEAM[i].hide ? [[skin(b), TEAM[i].x, TEAM[i].y, TEAM[i].dir]] : []), lv: Math.max(1, ...S_.party.map(b => b.lv)), busy: busyNow() ? 1 : 0, st: rankOf(F_(), S_.bk, S_.bt) });
 NET.hear.at = (p, d, fresh_) => {
-  const was = p.m; Object.assign(p, { dev: /^[a-z0-9]{16}$/.test(d.dev) ? d.dev : p.dev || p.id, name: cleanName(d.name), coat: num(d.coat, 0, COATS.length - 1), look: goodLook(d.look) ? d.look : '', m: String(d.m || '').slice(0, 40), o: String(d.o || '').slice(0, 40), x: num(d.x, 0, 200), y: num(d.y, 0, 200), dir: DIRS_.includes(d.d) ? d.d : 'down', run: !!d.run, rd: goodSkin(d.rd) ? d.rd : '', lead: isBeast(d.lead) ? d.lead : '', lv: num(d.lv, 1, 100), busy: !!d.busy, v: num(d.v, 0, 99, 0), st: num(d.st, 0, 99999) });
+  const was = p.m; Object.assign(p, { dev: /^[a-z0-9]{16}$/.test(d.dev) ? d.dev : p.dev || p.id, name: cleanName(d.name), coat: num(d.coat, 0, COATS.length - 1), look: goodLook(d.look) ? d.look : '', ti: num(d.ti, 0, 99), m: String(d.m || '').slice(0, 40), o: String(d.o || '').slice(0, 40), x: num(d.x, 0, 200), y: num(d.y, 0, 200), dir: DIRS_.includes(d.d) ? d.d : 'down', run: !!d.run, rd: goodSkin(d.rd) ? d.rd : '', lead: isBeast(d.lead) ? d.lead : '', lv: num(d.lv, 1, 100), busy: !!d.busy, v: num(d.v, 0, 99, 0), st: num(d.st, 0, 99999) });
   if (was !== p.m || p.px === undefined || Math.abs(p.px - p.x * 16) + Math.abs(p.py - p.y * 16) > 80) { p.px = p.x * 16; p.py = p.y * 16; p.team = []; }
   p.team = (Array.isArray(d.t) ? d.t : []).slice(0, 6).filter(q => Array.isArray(q) && goodSkin(q[0])).map(([k, x, y, dir], i) => { const o = p.team?.[i], q = { k, x: num(x, 0, 200), y: num(y, 0, 200), dir: DIRS_.includes(dir) ? dir : 'down' }, near = o && o.k === k && Math.abs(o.px - q.x * 16) + Math.abs(o.py - q.y * 16) < 81; q.px = near ? o.px : q.x * 16; q.py = near ? o.py : q.y * 16; return q; }); if (fresh_) { Sound.fx('item'); tell(`${p.name} is here!`); if (S_?.room && !S_.joining && !isPublic()) NET.sure(p.id, 'tale', taleNow()); } if (S_?.room && !isPublic()) (S_.pals ||= {})[p.dev] = p.name;
 };
@@ -14637,7 +14716,7 @@ const shut = v => { if (v) closeMenu = 1; return v; };
 async function togetherMenu() {
   for (;;) {
     if (!NET.on) { if (!await ask('You are not connected to your friends right now.', 'Reconnect', 'Go back')) return; const r = await connecting(roomCode()); if (r !== 'ok') { outWhy = ''; await say(joinSay(r) || JOINSAY.offline); if (r === 'ban') { closeMenu = 1; await toTitle(); } return; } continue; }
-    const P_ = friends(), back = push({ full: true, draw(g) { page(g, isPublic() ? `Public ${NET.code.toLowerCase()}` : `Room ${NET.code}`, NET.up() ? 'Back' : 'Reconnecting...'); panel(g, 128, 22, 108, 128); [{ name: me_().name + ' (you)', look: me_().look, m: S_.map, lv: Math.max(1, ...S_.party.map(b => b.lv)) }, ...friends()].forEach((p, i, a) => { if (a.length > 4) { if (i < 8) { text(g, clip_(p.name, 66), 135, 28 + i * 12); textR(g, `Lv ${p.lv}`, 230, 28 + i * 12, TEAL); } return; } const y = 27 + i * 30; g.drawImage(person(lookFor(p)).down[0], 133, y + 1); text(g, p.name, 153, y); text(g, `Lv ${p.lv}`, 153, y + 9, TEAL); text(g, clip_(MAPS[p.m]?.name || 'On the road', 78), 153, y + 18, '#8a6a78'); }); } });
+    const P_ = friends(), back = push({ full: true, draw(g) { page(g, isPublic() ? `Public ${NET.code.toLowerCase()}` : `Room ${NET.code}`, NET.up() ? 'Back' : 'Reconnecting...'); panel(g, 128, 22, 108, 128); [{ name: me_().name + ' (you)', ti: num(me_().title, 0, 99), look: me_().look, m: S_.map, lv: Math.max(1, ...S_.party.map(b => b.lv)) }, ...friends()].forEach((p, i, a) => { if (a.length > 4) { if (i < 8) { text(g, clip_(p.name, 66), 135, 28 + i * 12); textR(g, `Lv ${p.lv}`, 230, 28 + i * 12, TEAL); } return; } const y = 27 + i * 30; g.drawImage(person(lookFor(p)).down[0], 133, y + 1); text(g, p.name, 153, y); text(g, clip_(`Lv ${p.lv}${TROPHY.title(p.ti) ? '  ' + TROPHY.title(p.ti) : ''}`, 78), 153, y + 9, TEAL); text(g, clip_(MAPS[p.m]?.name || 'On the road', 78), 153, y + 18, '#8a6a78'); }); } });
     const L = [...P_.map(p => p.name), 'Say something', 'My name and look', ADMIN.on ? 'Admin tools' : 'Admin code', ...(isPublic() ? [] : ['Room code'])], i = await choose(L, { x: 4, y: 22, w: 120, rows: 8, lh: 15 }); drop(back); if (i < 0) return; if (i < P_.length) { if (shut(await friendMenu(P_[i]))) return; continue; } const c = L[i];
     if (c === 'Say something') { if (shut(await sayMenu())) return; } if (c === 'My name and look') await whoAmI(); if (c === 'Admin tools') { await adminTools(); if (turned) { closeMenu = 1; return; } } if (c === 'Admin code') await adminCode(); if (c === 'Room code') await say(`Your room code is ${S_.room}. Friends type it in from the main menu, under Multiplayer.`);
   }
@@ -14725,8 +14804,8 @@ NET.hear.ask = (p, d) => {
 };
 
 // ---- trading ----
-const packed = b => ({ id: b.id, lv: b.lv, sh: b.shiny ? 1 : 0, iv: b.iv, mv: b.moves.map(m => m.n), ...(b.item ? { it: b.item } : {}), ...(wearOf(b) ? { wr: b.wear } : {}) });
-function unpacked(q) { if (!q || !isBeast(q.id)) return null; const b = makeBeast(q.id, num(q.lv, 1, 100), KEYS.map((_, i) => num(q.iv?.[i], 0, 15))), L = (Array.isArray(q.mv) ? q.mv : []).filter(isMove).slice(0, 4); if (L.length) b.moves = [...new Set(L)].map(n => ({ n, u: MOVES[n][3] })); if (q.sh) b.shiny = 1; if (typeof q.it === 'string' && Object.hasOwn(HELD, q.it)) b.item = q.it; if (wearOf({ wear: q.wr })) b.wear = q.wr; return b; }
+const packed = b => ({ id: b.id, lv: b.lv, sh: b.shiny ? 1 : 0, iv: b.iv, mv: b.moves.map(m => m.n), ...(b.item ? { it: b.item } : {}), ...(wearOf(b) ? { wr: b.wear } : {}), ...(b.lit ? { li: 1 } : {}) });
+function unpacked(q) { if (!q || !isBeast(q.id)) return null; const b = makeBeast(q.id, num(q.lv, 1, 100), KEYS.map((_, i) => num(q.iv?.[i], 0, 15))), L = (Array.isArray(q.mv) ? q.mv : []).filter(isMove).slice(0, 4); if (L.length) b.moves = [...new Set(L)].map(n => ({ n, u: MOVES[n][3] })); if (q.sh) b.shiny = 1; if (q.li) b.lit = 1; if (typeof q.it === 'string' && Object.hasOwn(HELD, q.it)) b.item = q.it; if (wearOf({ wear: q.wr })) b.wear = q.wr; return b; }
 NET.hear.offer = (p, d) => { const t = trades[d.id] ||= { with: p.id }; if (t.with !== p.id) return; if (d.b === null) t.off = 1; else if (!t.theirs) t.theirs = unpacked(d.b) || (t.off = 1, null); };
 NET.hear.deal = (p, d) => { const t = trades[d.id]; if (t?.with !== p.id) return; if (d.ok) t.ok = 1; else t.off = 1; };
 async function trade(p, id) {
@@ -15027,11 +15106,11 @@ const DYES = [['Red', '#e2503f'], ['Gold', '#f4b41a'], ['Navy', '#3a5a8c'], ['In
 const SKINS = [['Peach', '#f2bf94'], ['Pale', '#fbe0cc'], ['Fair', '#f6cfa8'], ['Honey', '#e0a47c'], ['Amber', '#d08a5c'], ['Bronze', '#b0704a'], ['Umber', '#8f5a40'], ['Cocoa', '#6e4230'], ['Moonlit', '#b8c4e8'], ['Leafy', '#a8cc90']];
 const HAIRC = [['Nut', '#5a3428'], ['Black', '#3a3040'], ['Cocoa', '#4a3428'], ['Auburn', '#a04a3a'], ['Ginger', '#c86a30'], ['Honey', '#e0a040'], ['Blond', '#f0d078'], ['Silver', '#d8d4e0'], ['White', '#f0eef6'], ['Teal', '#2f8a90'], ['Blue', '#3a6ac8'], ['Purple', '#7a4ab0'], ['Pink', '#f080b0'], ['Red', '#d83a4a'], ['Green', '#4a9a5a'], ['Lilac', '#b8a0e8']];
 const EYEC = [['Dark', null], ['Brown', '#7a4a2a'], ['Blue', '#2a6ac0'], ['Green', '#2a8a4a'], ['Teal', '#2a8a80'], ['Violet', '#7a3ac0'], ['Red', '#c02a3a'], ['Gold', '#b8860a']];
-const one = (...L) => L.map(n => [n, n.toLowerCase()]), HIDES = ['cap', 'beanie', 'sunhat'];
+const one = (...L) => L.map(n => [n, n.toLowerCase()]), HIDES = ['cap', 'beanie', 'sunhat', 'knight'];
 // key, what it is called, what there is, the usual one, and when it matters. New ones go at the end: a look travels as one letter for each.
 const STYLE = [
   ['skin', 'Skin', SKINS, 0], ['cut', 'Hair', one('Short', 'Spiky', 'Long', 'Bun', 'Ponytail', 'Bob', 'Curly', 'Twintails', 'Mohawk', 'Bald'), 0], ['hair', 'Hair color', HAIRC, 0, l => l.cut !== 'bald' || l.face === 'beard'], ['eyes', 'Eyes', EYEC, 0],
-  ['face', 'Face', one('Plain', 'Glasses', 'Shades', 'Freckles', 'Blush', 'Beard', 'Eyepatch', 'Bandage'), 0], ['top', 'Hat', one('None', 'Cap', 'Beanie', 'Sunhat', 'Headband', 'Crown', 'Ears', 'Flower'), 1], ['hat', 'Hat color', DYES, 0, l => l.top !== 'none'],
+  ['face', 'Face', one('Plain', 'Glasses', 'Shades', 'Freckles', 'Blush', 'Beard', 'Eyepatch', 'Bandage', 'Starry', 'Moon'), 0], ['top', 'Hat', one('None', 'Cap', 'Beanie', 'Sunhat', 'Headband', 'Crown', 'Ears', 'Flower', 'Halo', 'Horns', 'Chef', 'Miner', 'Party', 'Knight', 'Jester', 'Laurel'), 1], ['hat', 'Hat color', DYES, 0, l => l.top !== 'none'],
   ['fit', 'Outfit', one('Jacket', 'Coat', 'Vest', 'Shorts', 'Skirt', 'Uniform'), 0], ['coat', 'Top color', DYES, 0], ['shirt', 'Shirt', DYES, 3, l => l.fit !== 'uniform'], ['pants', 'Bottoms', DYES, 2],
   ['neck', 'Scarf', one('None', 'Scarf', 'Cape', 'Both'), 1], ['scarfc', 'Scarf color', DYES, 1, l => l.neck !== 'none'], ['bag', 'Bag', [['None', null], ...DYES], 5], ['glove', 'Gloves', [['None', null], ...DYES], 4], ['boot', 'Boots', [['Leather', null], ...DYES], 0],
   ['build', 'Build', [['Normal', 1], ['Slim', .92], ['Broad', 1.12]], 0], ['height', 'Height', [['Normal', 1], ['Short', .88]], 0], ['pose', 'Pose', one('Throw', 'Hip', 'Cross', 'Fist', 'Calm', 'Point'), 0],
@@ -15070,6 +15149,19 @@ function hatFront(l, hair) {
     case 'crown': return [P([[24.4, 1], [23, -5.4], [27.6, -2], [32, -6.2], [36.4, -2], [41, -5.4], [39.8, 1], [32, -.4]], h, F), E(32, -1.6, 1, 1, '#e2503f', F), E(27, -.8, .7, .7, '#74e0c0', F), E(37, -.8, .7, .7, '#74e0c0', F)];
     case 'ears': return [P([[22.8, 2], [21.6, -5.8], [29.4, -3]], h, F), P([[34.8, -3], [42.4, -5.8], [41.4, 2]], h, F), P([[24, -.6], [23.4, -3.8], [27, -2.4]], '#f8b8c8', F), P([[37.2, -2.4], [40.8, -3.8], [40.2, -.6]], '#f8b8c8', F)];
     case 'flower': return [...[0, 1, 2, 3, 4].map(i => E(38.6 + Math.cos(i * 1.257 - 1.57) * 2.3, .6 + Math.sin(i * 1.257 - 1.57) * 2.3, 1.6, 1.6, h, F)), E(38.6, .6, 1.2, 1.2, h === '#f4b41a' || h === '#f4d35a' ? '#fff6e4' : '#f4b41a', F)];
+  } return hatMore(l, F, 0);
+}
+// Hats that have to be won. The same from the front and from behind, or nearly.
+function hatMore(l, F, back) {
+  const h = l.hat, d = dk_(h), w = lt_(h), low = L => L.map(q => { const y = v => v < -2 ? -2 + (v + 2) * .72 : v, o = q.t === 'e' ? { ...q, y: y(q.y) } : { ...q, pts: q.pts.map(([a, b]) => [a, y(b)]) }; if (o.o) o.o = low(o.o); return o; }); switch (l.top) {
+    case 'halo': return low([T([[24, -8], [28, -10.4], [36, -10.4], [40, -8], [36, -5.8], [28, -5.8], [24, -8]], 1, 1, '#ffe27a', F)]);
+    case 'horns': return [S([[25, -.6], [21, -4], [18.4, -11], [24, -7.6], [29, -4]], h, { ...F, o: [T([[20, -8], [23, -6]], .5, .5, d)] }), S([[39, -.6], [43, -4], [45.6, -11], [40, -7.6], [35, -4]], h, { ...F, o: [T([[44, -8], [41, -6]], .5, .5, d)] })];
+    case 'chef': return low([S([[25, -4], [20.4, -9], [24, -15], [32, -17], [40, -15], [43.6, -9], [39, -4]], '#ffffff', { ...F, o: [T([[29, -13], [29.6, -5]], .5, .5, '#c8ccdc'), T([[35, -13], [34.4, -5]], .5, .5, '#c8ccdc')] }), P([[24.4, 2], [24.4, -5], [39.6, -5], [39.6, 2], [32, .6]], h, F)]);
+    case 'miner': return [S([[22.4, 3.4], [23.4, -3], [28, -7], [36, -7], [40.6, -3], [41.6, 3.4], [32, 1.8]], h, { ...F, o: [T([[32, -7], [32, 1]], .8, .8, d)] }), T([[21, 3.6], [32, 1.8], [43, 3.6]], 1.4, 1.4, w, F), ...(back ? [] : [E(32, -2.4, 3, 3, '#fffbe0', { ...F, o: [E(32, -2.4, 1.4, 1.4, '#ffe27a', { flat: 1 })] })])];
+    case 'party': return low([P([[25, .6], [32.6, -17], [39.4, .6], [32, -.8]], h, { ...F, o: [T([[27, -4], [38, -6]], 1, 1, w), T([[29.4, -10], [35.6, -11.4]], .9, .9, w)] }), E(32.6, -17, 2.2, 2.2, '#ffe27a', F)]);
+    case 'knight': return low([S([[21.6, back ? 14 : 8], [22, -1], [27, -6.6], [37, -6.6], [42, -1], [42.4, back ? 14 : 8], ...(back ? [[32, 17]] : [[38, 5.4], [32, 4.6], [26, 5.4]])], h, { ...F, o: [T([[32, -6.6], [32, back ? 14 : 4]], .9, .9, w)] }), S([[31, -6], [35, -15], [44, -15], [41, -9], [34, -5]], '#e2503f', F)]);
+    case 'jester': return low([S([[23, 3], [22, -4], [15, -9], [13, -3], [16.6, -4.6], [20, 1]], h, F), S([[41.4, 3], [42, -4], [49, -9], [51, -3], [47.4, -4.6], [44, 1]], w, F), S([[23, 3.4], [24.6, -4], [32, -12], [40, -4], [41.4, 3.4], [32, 1.4]], h, { ...F, o: [P([[32, -12], [40, -4], [41.4, 3.4], [32, 1.4]], w)] }), E(13, -2.4, 1.6, 1.6, '#ffe27a', F), E(51, -2.4, 1.6, 1.6, '#ffe27a', F), E(32, -12.4, 1.6, 1.6, '#ffe27a', F)]);
+    case 'laurel': return [...[0, 1, 2, 3].flatMap(i => [1, -1].map(m => E(32 + m * (10.4 - i * 2.2), 1.6 - i * 1.9, 2, 1.3, '#f4c02a', F)))];
   } return [];
 }
 const faceBits = l => { const Q = { flat: 1, f: 1 }; switch (l.face) {
@@ -15077,6 +15169,7 @@ const faceBits = l => { const Q = { flat: 1, f: 1 }; switch (l.face) {
   case 'freckles': return [[27, 12.4], [28.8, 12.9], [34.6, 12.9], [36.4, 12.4]].map(([x, y]) => E(x, y, .55, .55, dk_(l.skin), Q));
   case 'blush': return [E(27.2, 12.6, 1.7, .9, '#f08a90', Q), E(36.4, 12.6, 1.7, .9, '#f08a90', Q)];
   case 'eyepatch': return [E(35.3, 9.4, 2.9, 2.6, '#33283e', Q), T([[25, 4.4], [33, 7.6]], .5, .5, '#33283e', Q), T([[37, 8], [40, 6]], .5, .5, '#33283e', Q)];
+  case 'starry': return [P(KIT.star(28.2, 9.4, 4.4, 5, .45), '#ffd84a', Q), E(28.3, 9.4, .9, 1.1, '#241c34', Q)]; case 'moon': return [S([[26, 3.4], [23.8, 8], [25.6, 13.4], [30, 15.4], [28, 12], [27.2, 8]], '#8ab4ff', Q), E(36.6, 12.6, .7, .7, '#8ab4ff', Q), E(38, 10.6, .5, .5, '#8ab4ff', Q)];
   case 'bandage': return [T([[29.4, 11.8], [33.6, 11.4]], 1, 1, '#fff0d0', Q), T([[31, 11.7], [32, 11.6]], .8, .8, '#e8c8a0', Q)];
 } return []; };
 // From behind.
@@ -15098,7 +15191,7 @@ function hatBack(l) {
     case 'crown': return [P([[24.2, 2], [23, -4.8], [27.6, -1.4], [32, -6], [36.4, -1.4], [41, -4.8], [40.2, 2], [32, 3.6]], h, { o: [E(32, 1, 1, 1, '#e2503f')] })];
     case 'ears': return [P([[22.8, 3], [21.6, -5.6], [30, -2.8]], h), P([[34.4, -2.8], [42.6, -5.6], [41.6, 3]], h)];
     case 'flower': return [...[0, 1, 2, 3, 4].map(i => E(40 + Math.cos(i * 1.257 - 1.57) * 2.2, 2 + Math.sin(i * 1.257 - 1.57) * 2.2, 1.5, 1.5, h)), E(40, 2, 1.1, 1.1, '#f4b41a')];
-  } return [];
+  } return hatMore(l, {}, 1);
 }
 function myBack(l) {
   const w = l.wide || 1, X = v => 32 + (v - 32) * w, W_ = L => L.map(([x, y]) => [X(x), y]), bareArm = l.fit === 'vest' || l.fit === 'shorts', leg = l.fit === 'shorts' || l.fit === 'skirt' ? l.skin : l.pants, hand = l.glove || l.skin, cuff = bareArm ? null : l.trim, boot = l.boot || '#4a3140';
@@ -15130,6 +15223,7 @@ function myRows(rows, l, view) {
   if (l.top === 'sunhat') { covers(1, 3); put(1, 4, 'oUUUUUUUUUUUUo'); put(1, 5, side ? ' oooo' : ' ooo'); put(11, 5, 'ooo'); put(4, 3, 'aaaaaaaa'); }
   if (l.top === 'headband') { G[4] = G[4].map(ch => 'hsH'.includes(ch) ? 'v' : ch); if (side) put(12, 5, 'vv'); if (up) { put(7, 5, 'vv'); put(6, 6, 'v  v'); } }
   if (l.top === 'crown') { put(4, 0, side ? 'v..vv..v' : 'v..vv..v'); put(4, 1, 'vvvvvvvv'); put(4, 2, 'UvUvvUvU'); } if (l.top === 'ears') { put(4, 0, 'ovo..ovo'); put(4, 1, side ? 'vv' : 'vvhhhhvv'); put(side ? 9 : 10, 1, 'vv'); }
+  if (l.top === 'halo') { put(4, 0, '.yyyyyy.'); } if (l.top === 'horns') { put(3, 0, 'v'); put(3, 1, 'vv'); put(side ? 11 : 12, 0, 'v'); put(side ? 10 : 11, 1, 'vv'); } if (l.top === 'chef') { put(4, 0, 'wwwwwwww'); put(3, 1, 'wwwwwwwwww'); put(4, 2, 'wwwwwwww'); } if (l.top === 'miner') { covers(1, 3); put(4, 0, '.oooooo.'); put(side ? 4 : 7, 2, up ? 'vv' : 'ww'); } if (l.top === 'party') { put(7, 0, 'vw'); put(6, 1, 'vwvv'); put(5, 2, 'vvwvvv'); } if (l.top === 'knight') { covers(0, 6); for (let y = 7; y < 9; y++) { put(side ? 9 : 3, y, 'v'); if (!side) put(12, y, 'v'); } if (!up) put(side ? 3 : 4, 6, side ? 'nnnnn' : 'nnnnnnnn'); } if (l.top === 'jester') { covers(1, 3); put(2, 1, 'vv'); put(12, 1, 'UU'); put(1, 2, 'y'); put(14, 2, 'y'); } if (l.top === 'laurel') { put(3, 3, 'y'); put(12, 3, 'y'); put(4, 2, 'yy'); put(10, 2, 'yy'); }
   if (l.top === 'flower') { const x = side ? 8 : up ? 4 : 9; put(x, 2, ' v '); put(x, 3, 'vyv'); put(x, 4, ' v '); }
   if (l.face === 'shades' && !up) { if (side) put(5, 7, 'nnn'); else put(5, 7, 'nnnnnn'); } if (l.face === 'glasses' && !up) { if (side) put(6, 7, 'g'); else { put(5, 7, 'g'); put(7, 7, 'gg'); put(10, 7, 'g'); } } if (l.face === 'eyepatch' && !up) { if (side) put(5, 7, 'nn'); else { put(9, 7, 'nn'); put(9, 6, 'n'); } } if (l.face === 'beard' && !up) { if (side) put(5, 9, 'hhhhh'); else put(5, 9, 'hhhhhh'); } if (l.face === 'blush' && !up) { if (side) put(6, 8, 'r'); else { put(5, 8, 'r'); put(10, 8, 'r'); } } if (l.face === 'bandage' && !up) put(side ? 5 : 7, 8, side ? 'w' : 'ww');
   const f = l.fit; if (f === 'vest' || f === 'shorts') { if (side) { put(7, 12, 's'); put(7, 13, 's'); } else for (const x of [4, 11]) { put(x, 12, 's'); put(x, 13, 's'); } } if (f === 'shorts' || f === 'skirt') swap(16, 17, 'pP', 's'); if (f === 'skirt' && !side) put(3, 15, 'oppppppppo'); if (f === 'coat') { swap(15, 16, 'p', 'c'); swap(15, 16, 'P', 'C'); } if (f === 'uniform' && !up && !side) for (const y of [11, 12, 13]) put(7, y, 'aa'); if (f === 'jacket' && !up && !side && l.shirt !== DYES[3][1]) for (const y of [11, 12, 13]) put(7, y, 'zz');
@@ -15140,14 +15234,14 @@ const myInks = l => ({ n: '#241c34', g: '#8a7a9a', r: '#f08a90', w: '#fff0d0', y
 
 // ---- the page where you pick it all ----
 async function characterPage() {
-  const was = me_().look; trying = was; let row = 0, turn = 0, hist = []; const ROWS = 8, acts = [['Surprise me!', () => { hist.push(trying); let c = STYLE.map(s => rnd(0, s[2].length - 1).toString(36)).join(''); if (Math.random() < .5) c = withPick(c, 'skin', rnd(0, 7)); trying = c; Sound.fx('star'); }], ['Undo', () => { if (hist.length) { trying = hist.pop(); Sound.fx('back'); } else Sound.fx('bump'); }], ['Classic look', () => { hist.push(trying); trying = USUAL; Sound.fx('ok'); }]];
-  const list = () => [...STYLE.filter(s => !s[4] || s[4](Object.fromEntries(STYLE.map((q, i) => [q[0], q[2][parseInt(trying[i], 36)][1]])))), ...acts], stay = s => { const i = list().findIndex(q => q[0] === s[0]); if (i >= 0) row = i; }, change = d => { const s = list()[row]; if (typeof s[1] === 'function') { s[1](); return stay(s); } hist.push(trying); if (hist.length > 60) hist.shift(); const n = s[2].length; trying = withPick(trying, s[0], (pickOf(trying, s[0]) + d + n) % n); Sound.fx('move'); stay(s); };
+  const was = me_().look; trying = was; let row = 0, turn = 0, hist = []; const ROWS = 8, acts = [['Surprise me!', () => { hist.push(trying); let c = STYLE.map(s => { let v; do v = rnd(0, s[2].length - 1); while (TROPHY.lock(s[0], s[2][v][1])); return v.toString(36); }).join(''); if (Math.random() < .5) c = withPick(c, 'skin', rnd(0, 7)); trying = c; Sound.fx('star'); }], ['Undo', () => { if (hist.length) { trying = hist.pop(); Sound.fx('back'); } else Sound.fx('bump'); }], ['Classic look', () => { hist.push(trying); trying = USUAL; Sound.fx('ok'); }]];
+  const list = () => [...STYLE.filter(s => !s[4] || s[4](Object.fromEntries(STYLE.map((q, i) => [q[0], q[2][parseInt(trying[i], 36)][1]])))), ...acts], stay = s => { const i = list().findIndex(q => q[0] === s[0]); if (i >= 0) row = i; }, change = d => { const s = list()[row]; if (typeof s[1] === 'function') { s[1](); return stay(s); } hist.push(trying); if (hist.length > 60) hist.shift(); const n = s[2].length; let v = pickOf(trying, s[0]); do v = (v + d + n) % n; while (TROPHY.lock(s[0], s[2][v][1])); trying = withPick(trying, s[0], v); Sound.fx('move'); stay(s); };
   try { await new Promise(res => {
     const done = () => { me_().look = trying; saveMe(); if (NET.on) NET.at(); if (trying !== was) BOARD.touch(); Sound.fx('ok'); drop(l); res(); }, l = push({ full: true,
       key(k) { const n = list().length; if (k === 'b') return done(); if (k === 'up') row = (row + n - 1) % n; if (k === 'down') row = (row + 1) % n; if (k === 'up' || k === 'down') Sound.fx('move'); if (k === 'left') change(-1); if (k === 'right' || k === 'a') change(1); if (k === 'start') { turn ^= 1; Sound.fx('move'); } },
       draw(g) {
-        const L = list(), me = myLook(); row = Math.min(row, L.length - 1); page(g, 'My character', 'Done'); taps.push([190, 0, 50, 18, () => key('b')]);
-        panel(g, 3, 21, 90, 98, '#cfeadf'); g.fillStyle = '#9fcfbc'; g.beginPath(); g.ellipse(48, 102, 32, 7, 0, 0, 7); g.fill(); const big = tamerArt(me, !!turn); g.save(); g.beginPath(); g.rect(6, 24, 84, 91); g.clip(); g.drawImage(big, turn ? -6 : 12, turn ? 26 : 30); g.restore(); taps.push([3, 21, 90, 98, () => key('start')]); textC(g, 'Tap to turn', 48, 108, '#4a8a84');
+        const L = list(), me = myLook(); row = Math.min(row, L.length - 1); page(g, 'My character' + (TROPHY.mine() ? ': ' + TROPHY.mine() : ''), 'Done'); taps.push([190, 0, 50, 18, () => key('b')]);
+        panel(g, 3, 21, 90, 98, '#cfeadf'); g.fillStyle = '#9fcfbc'; g.beginPath(); g.ellipse(48, 102, 32, 7, 0, 0, 7); g.fill(); const big = tamerArt(me, !!turn); g.save(); g.beginPath(); g.rect(6, 24, 84, 91); g.clip(); g.drawImage(big, turn ? -6 : 12, turn ? 26 : 30); g.restore(); taps.push([3, 21, 90, 98, () => key('start')]); textC(g, 'Tap to turn', 48, 108, '#4a8a84'); 
         panel(g, 3, 122, 90, 34, '#b8dc9a'); const st = [0, 1, 0, 2][(tick >> 3) % 4], s = person(me); ['down', 'left', 'up', 'right'].forEach((d, i) => g.drawImage(s[d][st], 9 + i * 20, 130)); 
         const top = clamp(row - 3, 0, Math.max(0, L.length - ROWS)); panel(g, 96, 21, 135, ROWS * 16 + 9); L.slice(top, top + ROWS).forEach((q, r) => { const i = top + r, y = 26 + r * 16, on = i === row; if (on) rect(g, 100, y - 1, 127, 15, '#ffe2a0'); const pick_ = typeof q[1] !== 'function'; text(g, pick_ ? q[1] : q[0], 104, y + 3, pick_ ? '#8a6a78' : CORAL); if (pick_) { const o = q[2][pickOf(trying, q[0])], sw = /^#/.test(o[1] || ''); if (on) { text(g, '<', 160, y + 3, CORAL); textR(g, '>', 225, y + 3, CORAL); } if (sw) { rect(g, 168, y + 2, 9, 9, INK); rect(g, 169, y + 3, 7, 7, o[1]); } text(g, clip_(o[0], sw ? 38 : 50), sw ? 180 : 168, y + 3, INK); taps.push([96, y - 1, 62, 16, () => { row = i; Sound.fx('move'); }], [158, y - 1, 33, 16, () => { row = i; change(-1); }], [191, y - 1, 40, 16, () => { row = i; change(1); }]); } else taps.push([96, y - 1, 135, 16, () => { row = i; change(1); }]); });
         rect(g, 233, 22, 4, 134, '#176f69'); rect(g, 233, Math.round(22 + top / L.length * 134), 4, Math.max(8, Math.round(134 * ROWS / L.length)), GOLD); text(g, 'Up and down choose, left and right change', 5, 163, PAPER, '#0f5450');
@@ -15177,7 +15271,7 @@ const BOARD = (() => {
     const b64 = s => un(s.replace(/-/g, '+').replace(/_/g, '/')), raw = new Uint8Array([4, ...b64(pair.jwk.x), ...b64(pair.jwk.y)]); return mine = { priv: pair.priv, k: to(raw), id: await idOf(raw) };
   }
   const idOf = async raw => [...new Uint8Array(await crypto.subtle.digest('SHA-256', raw)).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
-  const clean = o => ({ t: +o.t, h: o.h ? 1 : 0, n: o.n ? cleanName(o.n) : 'Tamer', c: num(o.c, 0, COATS.length - 1), a: goodLook(o.a) ? o.a : '', k: num(o.k, 0, 16), x: o.x ? 1 : 0, s: N0.map((_, i) => num(o.s?.[i], 0, 999999)), p: (Array.isArray(o.p) ? o.p : []).slice(0, 6).filter(q => Array.isArray(q) && goodSkin(q[0])).map(q => [q[0], num(q[1], 1, 100)]) });
+  const clean = o => ({ t: +o.t, h: o.h ? 1 : 0, n: o.n ? cleanName(o.n) : 'Tamer', c: num(o.c, 0, COATS.length - 1), a: goodLook(o.a) ? o.a : '', k: num(o.k, 0, 16), ti: num(o.ti, 0, 99), x: o.x ? 1 : 0, s: N0.map((_, i) => num(o.s?.[i], 0, 999999)), p: (Array.isArray(o.p) ? o.p : []).slice(0, 6).filter(q => Array.isArray(q) && goodSkin(q[0])).map(q => [q[0], num(q[1], 1, 100)]) });
   // A card counts only when its signature is right and it lies in its owner's own place.
   async function read(raw, id) {
     try { if (raw.length > 3000) return null; const d = JSON.parse(raw); if (typeof d?.o !== 'string' || typeof d.k !== 'string' || typeof d.s !== 'string') return null; const o = JSON.parse(d.o); if (!Number.isFinite(o?.t) || o.t > Date.now() + 864e5) return null; const old = cards.get(id); if (old && old.t >= o.t) return old; if (!old && cards.size >= MAX) return null;
@@ -15185,7 +15279,7 @@ const BOARD = (() => {
   }
   async function myCard() {
     const s = best(); if (!s?.party?.length || !globalThis.crypto?.subtle) return null; recall(); const k = await myKey(); if (!k) return null;
-    const o = JSON.stringify(OPT.hide ? { t: Date.now(), h: 1 } : { t: Date.now(), n: me_().name, c: me_().coat, a: me_().look, s: N0.map(q => REC[q]), k: Array.from({ length: 16 }, (_, i) => 'crest' + (i + 1)).filter(c => s.flags[c]).length, x: s.cheated || s.admin ? 1 : 0, p: s.party.filter(b => !b.lent).slice(0, 6).map(b => [skin(b), b.lv]) });
+    const o = JSON.stringify(OPT.hide ? { t: Date.now(), h: 1 } : { t: Date.now(), n: me_().name, c: me_().coat, a: me_().look, ti: num(me_().title, 0, 99), s: N0.map(q => REC[q]), k: Array.from({ length: 16 }, (_, i) => 'crest' + (i + 1)).filter(c => s.flags[c]).length, x: s.cheated || s.admin ? 1 : 0, p: s.party.filter(b => !b.lent).slice(0, 6).map(b => [skin(b), b.lv]) });
     return read(JSON.stringify({ o, k: k.k, s: to(await crypto.subtle.sign(HOW, k.priv, enc.encode(o))) }), k.id);
   }
   // Leaves my card on the relays, and hangs up as soon as they have said it back.
@@ -15222,7 +15316,7 @@ async function boardPage() {
 }
 async function playerCard(c, rank, done, look) {
   const me = c.id === BOARD.id; await new Promise(res => { const l = push({ full: true, key(k) { if (k === 'a' || k === 'b') { Sound.fx('back'); drop(l); res(); } if (k === 'start' && me) void whoAmI(1).then(async ok => { if (ok) c = await look.again() || c; }); }, draw(g) {
-    page(g, `${rank}. ${c.n}`, me ? '' : 'Back'); taps.push([196, 0, 44, 17, () => key('b')]); if (me) { textR(g, 'Back', 232, 5, GOLD); pill(g, 116, 2, 74, 13, PAPER); textC(g, 'My name', 153, 5, INK); taps.push([112, 0, 80, 20, () => key('start')]); }
+    page(g, `${rank}. ${c.n}${!me && TROPHY.title(c.ti) ? ', ' + TROPHY.title(c.ti) : ''}`, me ? '' : 'Back'); taps.push([196, 0, 44, 17, () => key('b')]); if (me) { textR(g, 'Back', 232, 5, GOLD); pill(g, 116, 2, 74, 13, PAPER); textC(g, 'My name', 153, 5, INK); taps.push([112, 0, 80, 20, () => key('start')]); }
     panel(g, 3, 21, 234, 49); g.drawImage(tamerFace(c), 9, 25); const s = c.s, T = [['Points', BOARD.points(s)], ['Won', s[0]], ['Lost', s[1]], ['Win rate', s[0] + s[1] ? BOARD.rate(s) + '%' : '-'], ['Friends beaten', s[3]], ['Crests', c.k]]; T.forEach(([n, v], i) => { const x = i % 2 ? 140 : 40, y = 27 + (i >> 1) * 13; text(g, n, x, y, '#8a6a78'); textR(g, v, i % 2 ? 230 : 128, y, TEAL); });
     c.p.forEach(([k, lv], i) => { const x = 3 + i % 3 * 79, y = 73 + (i / 3 | 0) * 46, id = plainId(k); panel(g, x, y, 76, 44); const m = sprite(k, 'mini'); for (const f of k !== id ? [false, true] : [false]) { if (k !== id) shinyHalo(g, x + 38, y + 20, 15, 11, .36, f); if (!f) g.drawImage(m, x + 38 - (m.width >> 1), y + 32 - m.height); } if (k !== id) shinyStar(g, x + 6, y + 5); textR(g, lv, x + 71, y + 5, TEAL); textC(g, clip_(DEX[id].name, 70), x + 38, y + 33); }); if (c.x) textC(g, 'Used cheat codes on this save', 120, 166, PAPER, '#0f5450');
   } }); }); done();
@@ -15521,9 +15615,9 @@ ACTS.LIVE_tween = (ms, fn) => LIVE.tween(ms / ACTS.hurry(), fn);
 THINGS.fuser = () => [[P([[1, 40], [3, 32], [45, 32], [47, 40]], '#4a4478', { o: [T([[3, 36], [46, 36]], .7, .7, '#7a70b8')] }), S([[4, 33], [4, 16], [9, 10], [15, 10], [19, 16], [19, 33]], '#ff9a8a', { o: [E(9, 18, 2, 5, '#ffffff', { flat: 1 }), E(13, 27, 2.4, 2.4, '#ffe0a0', { flat: 1 })] }), S([[29, 33], [29, 16], [33, 10], [39, 10], [44, 16], [44, 33]], '#7ac8f8', { o: [E(34, 18, 2, 5, '#ffffff', { flat: 1 }), E(39, 26, 2.4, 2.4, '#e0f0ff', { flat: 1 })] }), T([[11, 10], [13, 3], [24, 0], [35, 3], [37, 10]], 1.8, 1.8, '#f4b41a'), E(24, 1, 5, 5, '#ffe28a', { o: [P([[24, -6], [30, -6], [30, 8], [24, 8]], '#b08af8', { flat: 1 }), E(22, -1, 1.4, 1.4, '#ffffff', { flat: 1 })] }), P([[20, 26], [28, 26], [28, 33], [20, 33]], '#f4b41a')], 52, 16, 26, 40];
 const fusable = b => !isFused(b.id) && !b.lent;
 const bestMoves = (a, b, type) => [{ n: TWINS[type[0]] }, ...[...new Set([...a.moves, ...b.moves].map(m => m.n))].filter(n => MOVES[n]).sort((p, q) => w_(q) - w_(p)).slice(0, 3).map(n => ({ n }))].map(m => ({ n: m.n, u: MOVES[m.n][3] })), w_ = n => MOVES[n][1] * MOVES[n][2] / 100 || 30;
-const kept = b => { const { id, lv, exp, iv, moves, shiny } = b; return { id, lv, exp, iv, moves: moves.map(m => ({ n: m.n, u: MOVES[m.n][3] })), ...(shiny ? { shiny: 1 } : {}), pal: b.pal || 0 }; };
+const kept = b => { const { id, lv, exp, iv, moves, shiny } = b; return { id, lv, exp, iv, moves: moves.map(m => ({ n: m.n, u: MOVES[m.n][3] })), ...(shiny ? { shiny: 1 } : {}), ...(b.lit ? { lit: 1 } : {}), pal: b.pal || 0 }; };
 function fused(a, b) {
-  const id = `${a.id}0${b.id}`, lv = Math.max(a.lv, b.lv), q = makeBeast(id, lv, a.iv.map((v, i) => Math.max(v, b.iv[i]))); q.exp = Math.max(a.exp, b.exp); q.moves = bestMoves(a, b, DEX[id].type); if (a.shiny || b.shiny) q.shiny = 1; q.halves = [kept(a), kept(b)]; q.pal = Math.max(a.pal || 0, b.pal || 0); if (a.wear || b.wear) q.wear = a.wear || b.wear; q.hp = stat(q, 'hp'); return q;
+  const id = `${a.id}0${b.id}`, lv = Math.max(a.lv, b.lv), q = makeBeast(id, lv, a.iv.map((v, i) => Math.max(v, b.iv[i]))); q.exp = Math.max(a.exp, b.exp); q.moves = bestMoves(a, b, DEX[id].type); if (a.shiny || b.shiny) q.shiny = 1; if (a.lit || b.lit) q.lit = 1; q.halves = [kept(a), kept(b)]; q.pal = Math.max(a.pal || 0, b.pal || 0); if (a.wear || b.wear) q.wear = a.wear || b.wear; q.hp = stat(q, 'hp'); return q;
 }
 const takeOut = b => { for (const L of [S_.party, S_.box]) { const i = L.indexOf(b); if (i >= 0) { L.splice(i, 1); return [L, i]; } } };
 async function pickHalf(L, title, a) {
@@ -15650,7 +15744,7 @@ const WEAR = {
   const H = KIT.HATS, o = q => KIT.norm({ c: '#8a6a50', ...q }), as = (k, q = {}, y = 0) => () => H[k](o(q), 0, y, 1).flat(3).filter(Boolean);
   for (const [n, f] of [['Night cap', as('night')], ['Rose feather', as('feather', { plume: '#f0609a' })], ['Lucky top hat', as('top', { hat2: '#3a8a44' })], ['Rain hat', as('straw', { hat2: '#ffd84a' })], ['Tiara', as('tiara')], ['Straw hat', as('straw')], ['Pirate hat', as('pirate')], ['Headphones', as('phones', { hat2: '#4ac0f0' })], ['Graduate cap', as('mortar')], ['Candle hat', as('candle', { wax: '#c8a0f0' })], ['Fedora', as('fedora', { hat2: '#8a5a3a' })], ['Ear muffs', as('muffs', { hat2: '#d83a3a' })]]) WEAR.hat.push([n, 0, f, 'Season']);
 }
-const PARTS = ['hat', 'face', 'back'], WEARS = /^[0-9a-o][0-3][0-5]$/, wearOf = b => WEARS.test(b?.wear || '') && b.wear !== '000' ? b.wear : '', goodSkin = k => typeof k === 'string' && /^[a-z0-9]+\*?(_[0-9a-o][0-3][0-5])?$/.test(k) && isBeast(plainId(k));
+const PARTS = ['hat', 'face', 'back'], WEARS = /^[0-9a-t][0-3][0-5]$/, wearOf = b => WEARS.test(b?.wear || '') && b.wear !== '000' ? b.wear : '', goodSkin = k => typeof k === 'string' && /^[a-z0-9]+\*?(_[0-9a-t][0-3][0-5])?$/.test(k) && isBeast(plainId(k));
 // The shapes of a beast, dressed.
 function dressed(id, L, code) {
   const r = RIG.of(id), [h, f, k] = [...code].map(c => parseInt(c, 36)), H_ = r.head, hw = (H_ ? H_.w : r.body.w * .8), q = clamp(hw / 26, .55, 1.5), top = H_ ? [H_.x, H_.y0 + 2.4 * q] : [r.body.x, r.body.y0 + 3 * q], put = (p, s, x, y) => FUSER.move(p, s, x, y), out = [...L];
@@ -15929,6 +16023,462 @@ async function siegePage() {
 }
 function siegeHud(g) { const s = SIEGE.on; if (!s || S_.map !== 'siege' || scene !== 'world') return; panel(g, W / 2 - 62, 3, 124, 20, '#ffe9e0'); const n = Math.max(0, Math.ceil(s.t / 60)); text(g, s.boss ? 'THE LEADER!' : `Left: ${s.left}`, W / 2 - 53, 10, CORAL); textR(g, `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`, W / 2 + 54, 10, n < 30 && tick % 30 < 15 ? CORAL : INK); }
 FUN.push(['Save the town', () => todays('siege') ? 'Saved' : MAPS[SIEGE.today()].name, 'A town is under attack, every single day.', siegePage, 0], ['This month', () => S_.tamed[SEASON.id()] ? 'Tamed' : SEASON.name(), 'A beast, a story and a hat that only come out this month.', SEASON.page, 0]);
+</script><script>
+// ---- dark beasts, and Beast Burst ----
+
+// ---- dark beasts: wild ones whose light was stolen. Beat one, and it gets its light back. ----
+// b.dark: the light is gone. b.lit: it came back, and it has glowed ever since.
+FADED.dark = c => { const v = lumOf(rgbOf(c)) / 255; return v > .93 ? '#ff7ad0' : hexOf([lerp(16, 104, v), lerp(8, 58, v), lerp(34, 150, v)]); };
+const DARK = {
+  odds: .045, // about one in twenty-two, and never more than fifty meetings apart
+  maybe(b) { const d = DEX[b.id]; if (!F_().crest1 || S_.room || d.legend || d.ultimate) return b; S_.sinceDark = (S_.sinceDark || 0) + 1; if (Math.random() < DARK.odds || S_.sinceDark > 50) { S_.sinceDark = 0; DARK.take(b); } return b; },
+  take(b) { b.dark = 1; b.lv = Math.min(100, b.lv + 2); b.exp = expAt(b.lv); b.hp = stat(b, 'hp'); return b; },
+  // The light comes home. r: 'win' or 'tamed'.
+  async relight(b, r) {
+    const V = { fx: [], bg: 'void' }, w = LIVE.make(skin(b), { x: 120, y: 118, s: 1.25, s1: 1.25 }), was = b.dark; delete b.dark; b.lit = 1; mend(b); const z = LIVE.make(skin(b), { x: 120, y: 118, s: 1.25, s1: 1.25, lit: 1 }); let k = 0, white = 0, now = w; w.gloom = was; w.mood = 'low';
+    const l = push({ full: true, key() {}, update() { ACTS.step(V); }, draw(g) {
+      fill(g, k > .5 ? '#3a3a80' : '#140e2a'); for (let i = 0; i < 60; i++) if (hash(i, 7, 3) < .25 + k) rect(g, -VX + hash(i, 1, 3) * VW, hash(i, 2, 3) * 120, 1 + (i % 9 === 0), 1 + (i % 9 === 0), (tick / 20 + i | 0) % 7 ? '#fff6d0' : '#8a80c0');
+      for (let i = 0; i < 26; i++) { const u = (i / 26 + tick / 260) % 1, a = i * 2.4; if (k) rect(g, 120 + Math.cos(a) * (1 - u) * 170 * (1.2 - k * .4), 80 + Math.sin(a) * (1 - u) * 110, 2, 2, i % 2 ? '#ffe28a' : '#ffffff'); }
+      g.fillStyle = k > .5 ? '#5a58a8' : '#241a44'; g.beginPath(); g.ellipse(120, 118, 58, 12, 0, 0, 7); g.fill(); ACTS.cast(g, V, [now]); if (white) { g.globalAlpha = white; rect(g, -VX, 0, VW, H, '#fffbe0'); g.globalAlpha = 1; } } });
+    Sound.stop(); await fadeIn(300); const n = DEX[b.id].name; await say(r === 'tamed' ? `The dark hangs off ${n} like a wet coat. It looks up at you, and something begins to shine.` : `${n} sits down. The dark is coming off it in long black ribbons.`, { auto: 1300 }); ACTS.on(V); Sound.fx('evolve'); void ACTS.to(w, { by: -2, hy: 5, eye: .4 }, 600);
+    await tween(CALM ? 700 : 1700, t => { k = t; w.wash = ['#ffe9a0', t * .9]; }); await tween(220, t => white = t); now = z; Sound.play('win'); ACTS.on(V); ACTS.burst(120, 80, 26, 4.2, () => ACTS.D.twinkle(undefined, 5), { life: 34 }); await tween(600, t => white = 1 - t); white = 0; void ACTS.cry(z).then(() => ACTS.cheer(z, V)); S_.relit = (S_.relit || 0) + 1; TROPHY.add('dark');
+    await say(S_.relit === 1 ? [`${n} has its light back! It's GLOWING!`, 'A beast that got its light back glows for the rest of its life, and it hits a little harder.'] : `${n} has its light back! It's glowing!`);
+    if (r === 'win') { if (await ask(`${n} would like to come along with you. Take it?`, 'Of course!', 'Let it go')) { const first = !S_.tamed[b.id]; S_.seen[b.id] = S_.tamed[b.id] = 1; noteShiny(b); const team = S_.party.length < 6; (team ? S_.party : S_.box).push(b); Sound.fx('tame'); await say(`${n} ${team ? 'joined your team' : 'is waiting at the Lodge sanctuary'}!${first ? ' It\'s new in your Fieldbook, too.' : ''}`); } else await say(`${n} runs off, and the whole field lights up as it goes by.`); }
+    await fadeOut(); drop(l);
+  },
+};
+// The glow round a beast on a stage: what is behind it first, and what is in front of it after.
+function aura_(g, a, X, Y, front) {
+  if (!a.lit && !a.gloom && !a.aura || a.tint || a.big < .5) return; const s = a.sz, h = clamp(a.r.all.h, 24, 62) * s, w = clamp(a.r.all.w * .5, 18, 40) * s, cy = Y - h * .5;
+  if (a.lit && !front) for (const [r, o] of [[1.25, .1], [1, .14], [.7, .16]]) { g.fillStyle = `rgba(255,226,138,${o})`; g.beginPath(); g.ellipse(X, cy, w * r + 5, h * .55 * r + 6, 0, 0, 7); g.fill(); }
+  if (a.lit && front) for (let i = 0; i < 6; i++) { const u = (tick / 110 + i / 6) % 1, q = i * 2.1 + u * 2; g.globalAlpha = Math.sin(u * 3.14); const x = Math.round(X + Math.cos(q) * w), y = Math.round(Y - 4 - u * h * 1.05); rect(g, x, y - 1, 1, 3, '#fff6c0'); rect(g, x - 1, y, 3, 1, '#fff6c0'); }
+  if (a.gloom) for (let i = front ? 0 : 7; i < (front ? 7 : 16); i++) { const u = (tick / 70 + hash(i, 4, 1)) % 1, x = X + (hash(i, 5, 1) - .5) * w * 2.2 + Math.sin(tick / 16 + i) * 3, y = Y - u * h * 1.15, r = (1 - u) * 4 * s + 1; g.globalAlpha = (1 - u) * (front ? .5 : .75); disc_(g, x, y, Math.round(r), i % 3 ? '#2a1450' : '#5a2a90'); }
+  if (a.aura) { const c = a.aura; if (!front) for (const [r, o] of [[1.35, .16], [1.05, .2]]) { g.globalAlpha = o + .06 * Math.sin(tick / 5); g.fillStyle = c; g.beginPath(); g.ellipse(X, cy, w * r + 7, h * .62 * r + 6, 0, 0, 7); g.fill(); } for (let i = front ? 0 : 9; i < (front ? 9 : 24); i++) { const u = (tick / 34 + hash(i, 8, 2)) % 1, x = X + (hash(i, 9, 2) - .5) * w * 2.3, y = Y + 3 - u * h * 1.2; g.globalAlpha = 1 - u; rect(g, x, y, 2, 5 * (1 - u) + 2, i % 3 ? c : '#ffffff'); } }
+  g.globalAlpha = 1;
+}
+const litMark = (g, x, y) => { rect(g, x + 2, y, 3, 7, INK); rect(g, x, y + 2, 7, 3, INK); rect(g, x + 1, y + 1, 5, 5, INK); rect(g, x + 2, y + 2, 3, 3, '#fff6a0'); rect(g, x + 3, y + 1, 1, 5, '#ffd04a'); rect(g, x + 1, y + 3, 5, 1, '#ffd04a'); };
+
+// ---- Beast Burst: once in every battle, for three turns ----
+const BURST = { big: 1.3, turns: 3, hit: 1.35, guard: .78 };
+const burstK = (a, d) => (a.burst ? BURST.hit : 1) * (d.burst ? BURST.guard : 1) * (a.b.lit ? 1.06 : 1);
+async function burstOn(f) {
+  const w = f.act, s = w.s, s1 = w.s1, c = TYPES[DEX[f.b.id].type[0]], [x, y] = mid(f); f.burst = BURST.turns; ACTS.on(B); Sound.fx('evolve'); void ACTS.to(w, { by: -5, hy: -5, eye: 1 }, 260); await tween(420, t => { B.dark = t * .5; if (tick % 2) { const q = Math.random() * 6.3, d = 70; spark(x + Math.cos(q) * d, y + Math.sin(q) * d * .7, { vx: -Math.cos(q) * 3.4, vy: -Math.sin(q) * 2.4, life: 20, max: 20, d: dot([c, '#ffffff'], 2) }); } });
+  B.shake = 5; Sound.fx('crest'); w.tint = '#ffffff'; w.aura = c; await tween(420, t => { const q = 1 + (BURST.big - 1) * t + Math.sin(t * 9.4) * .07; w.s = s * q; w.s1 = s1 * q; w.now = 1; B.flash = (1 - t) * .5; }); w.s = s * BURST.big; w.s1 = s1 * BURST.big; w.now = 1; w.tint = null; B.shake = 0; B.flash = 0;
+  for (let i = 0; i < 26; i++) { const q = i / 26 * 6.3; spark(x, y, { vx: Math.cos(q) * 4.4, vy: Math.sin(q) * 3.4, life: 26, max: 26, d: dot(['#ffffff', c], 3) }); } void ACTS.cry(w); await tween(260, t => B.dark = .5 * (1 - t)); B.dark = 0; await note(`${nm(f)} BURSTS with light! It's a GIANT!`, 700); void ACTS.calm(w);
+}
+async function burstOff(f, quiet) { const w = f.act, s = w.s, s1 = w.s1; f.burst = 0; w.aura = null; Sound.fx('down'); await tween(300, t => { const q = lerp(1, 1 / BURST.big, t); w.s = s * q; w.s1 = s1 * q; w.now = 1; }); w.s = s / BURST.big; w.s1 = s1 / BURST.big; if (!quiet) await note(`${nm(f)} is back to its normal size.`); }
+async function burstTick(...F) { for (const f of F) if (f.burst && f.b.hp > 0 && --f.burst === 0) await burstOff(f); }
+async function tryBurst() {
+  if (B.burst) { await note('One Burst for each battle! Your team needs to get its breath back.'); return; } if (!F_().tip_burst) { F_().tip_burst = 1; await say(['BEAST BURST! Once in every battle, one beast can swell up into a GIANT.', 'For three turns it hits harder, and it gets hurt less. It goes back to normal if you swap it out, so pick your moment.']); if (!await ask(`Burst ${DEX[B.me.b.id].name} now?`, 'BURST!', 'Not yet')) return; }
+  B.burst = B.me.b; await burstOn(B.me);
+}
+// A Warden saves theirs for the last beast.
+async function wardenBurst() { const t = B.tamer; if (!t?.warden || t.warden === 'crest1' || B.burst2 || B.team.filter(q => q.hp > 0).length > 1 || B.foe.b.hp <= 0 || B.me.b.hp <= 0) return; B.burst2 = 1; await say('All right. You\'ve earned this one. BURST!', { who: t.name }); await burstOn(B.foe); }
+</script><script>
+// ---- the four season fairs, and every holiday of the year ----
+const NOW = () => new Date(NOW.at ?? Date.now()), md_ = d => (d.getMonth() + 1) * 100 + d.getDate(); // NOW.at: another day, for trying things out
+
+// ---- a fair for each season, with three beasts that come out for nothing else ----
+const FAIR = (() => {
+  const A = { K: { halloween: ['Halloween Fair', 'sweet', '#f08a2a', 25, 'Lantern hat', [8, 9, 10]], winter: ['Winter Fair', 'snowflake', '#8ad8f8', 26, 'Winter helm', [11, 0, 1]], spring: ['Spring Fair', 'petal', '#ff9ac8', 27, 'Flower crown', [2, 3, 4]], summer: ['Summer Fair', 'seashell', '#ffd08a', 28, 'Beach goggles', [5, 6, 7]] } };
+  A.on = () => Object.keys(A.K).find(k => A.K[k][5].includes(NOW().getMonth())); A.info = () => A.K[A.on()];
+  A.key = () => { const d = NOW(); return A.on() + (d.getFullYear() + (d.getMonth() === 11 ? 1 : 0)); };
+  A.bag = () => { const f = S_.fair ||= {}; if (f.k !== A.key()) { f.k = A.key(); f.n = 0; } return f; }; A.beasts = () => FAIRB[A.on()].map(k => k);
+  A.comes = lv => { if (lv < 4 || farOut() || !F_().starter) return ''; const h = HOLIDAY.today().find(q => q.id); return h && Math.random() < .1 ? h.id : Math.random() < .05 ? pick(A.beasts()) : ''; };
+  A.win = n => { const f = A.bag(), k = n * (HOLIDAY.today().length ? 2 : 1); f.n += k; return `${k} ${k > 1 ? many(k, A.info()[1]).replace(/^\d+ /, '') : A.info()[1]}`; };
+  A.wares = () => { const [a, b, c] = A.beasts(), i = A.info(); return [[a, 40], [b, 50], [c, 60], ['hat', 35, i[4], i[3]], ['lcharm', 12], ['gcharm', 6], ['bcandy', 15], ['fern', 8]]; };
+  A.page = async () => {
+    let at = 0; for (;;) {
+      const i = A.info(), f = A.bag(), L = A.wares(), own = q => q[0] === 'hat' && S_.wears?.['hat' + q[3]], left = q => own(q) ? 'Yours' : String(q[1]);
+      const back = push({ full: true, draw(g) { page(g, i[0], many(f.n, i[1])); } }), j = await choose([...L.map(q => ({ t: DEX[q[0]]?.name || q[2] || ITEMS[q[0]].n, r: left(q), off: own(q) || f.n < q[1] })), { t: 'Back' }], { x: 6, y: 22, w: 132, rows: 8, lh: 13, at, frame: (g, s) => {
+        const q = L[s]; panel(g, 142, 22, 94, 92, '#cfeadf'); if (q) { if (DEX[q[0]]) { breathe(g, sprite(q[0]), 153, 28); typeChips(g, q[0], 148, 101); } else if (q[0] === 'hat') hatPic(g, q[3], 189, 74, 2.2); else g.drawImage(itemArt(q[0]), 165, 44, 48, 48); }
+        panel(g, 3, 143, 234, 31); wrap(!q ? `Win battles to earn ${i[1]}s. ${HOLIDAY.today().length ? 'You get double today!' : 'You get double on holidays.'}` : DEX[q[0]] ? DEX[q[0]].note : q[0] === 'hat' ? 'A hat for your beasts, only from this fair. Find it under Team, then Care.' : ITEMS[q[0]].note, 214).slice(0, 2).forEach((r, n) => text(g, r, 13, 149 + n * 11)); } }); drop(back);
+      if (j < 0 || j === L.length) return; at = j; const q = L[j]; if (!await ask(`Swap ${many(q[1], i[1])} for ${DEX[q[0]] ? DEX[q[0]].name : q[2] || ITEMS[q[0]].n}?`)) continue; f.n -= q[1]; TROPHY.fair(A.on());
+      if (DEX[q[0]]) await newFriend(q[0], clamp(topLv() - 2, 5, 60)); else if (q[0] === 'hat') { (S_.wears ||= {})['hat' + q[3]] = 1; Sound.fx('crest'); await say(`You got the ${q[2]}! Any of your beasts can wear it.`); } else await give(q[0], 1); saveGame();
+    }
+  };
+  return A;
+})();
+// A beast that comes along without a battle: the fair, the workbench, the trade.
+async function newFriend(id, lv, b = rollShiny(makeBeast(id, lv, [12, 12, 12, 12]), SHINY_ODDS * 2), words) {
+  const first = !S_.tamed[b.id], team = S_.party.length < 6; mend(b); S_.seen[b.id] = S_.tamed[b.id] = 1; noteShiny(b); (team ? S_.party : S_.box).push(b); saveGame();
+  const l = push({ full: true, draw(g) { fill(g, '#2c1a48'); aurora(g, 1.2); breathe(g, sprite(skin(b)), 84, 34); if (b.shiny) shinyStar(g, 160, 30); } }); Sound.fx('tame'); await say([words || `${DEX[b.id].name} is coming with you!${b.shiny ? ' And it\'s SHINY!' : ''}`, first ? DEX[b.id].note : '', team ? 'It joined your team!' : 'It\'s waiting at the Lodge sanctuary.'].filter(Boolean)); drop(l); return b;
+}
+const hatPic = (g, n, x, y, s = 1) => { const c = hatPic[n] ||= sculpt(WEAR.hat[n][2]().map(p => FUSER.move(p, 1, 24, 32)), { size: 48 }); g.drawImage(c, x - 24 * s, y - 30 * s, 48 * s, 48 * s); };
+{ // five more hats for beasts: one from each fair, and one that is dug up
+  const H = KIT.HATS, o = q => KIT.norm({ c: '#8a6a50', ...q }), as = (k, q = {}) => () => H[k](o(q), 0, 0, 1).flat(3).filter(Boolean);
+  for (const [n, f, w] of [['Lantern hat', as('lamp'), 'Fair'], ['Winter helm', as('helm', { hat2: '#bfe4ff' }), 'Fair'], ['Flower crown', () => [...[-9, -4.5, 0, 4.5, 9].map((x, i) => E(x, -1 - (2 - Math.abs(i - 2)) * 1.1, 3.4, 3.4, ['#ff9ac8', '#fff0a0', '#c8a0ff', '#8ae0f0', '#ffb06a'][i], { o: [E(x, -1 - (2 - Math.abs(i - 2)) * 1.1, 1.2, 1.2, '#fffbe0', { flat: 1 })] }))], 'Fair'], ['Beach goggles', as('goggles'), 'Fair'], ['Miner helmet', as('miner'), 'Digging']]) WEAR.hat.push([n, 0, f, w]);
+}
+
+// ---- holidays ----
+const HOLIDAY = (() => {
+  const Y0 = 2026, tab = L => y => L[y - Y0], nth = (m, wd, n) => y => { const f = new Date(y, m - 1, 1).getDay(); return m * 100 + 1 + (wd - f + 7) % 7 + (n - 1) * 7; };
+  const easter = y => { const a = y % 19, b = y / 100 | 0, c = y % 100, d = b / 4 | 0, e = b % 4, f = (b + 8) / 25 | 0, g = (b - f + 1) / 3 | 0, h = (19 * a + b - d - g + 15) % 30, i = c / 4 | 0, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = (a + 11 * h + 22 * l) / 451 | 0, q = h + l - 7 * m + 114; return (q / 31 | 0) * 100 + q % 31 + 1; };
+  // name, the day (month and day as one number, or how to work it out), days before, days after, the beast, a present, what people say, what is in the air
+  const L = [
+    ['New Year', 101, 1, 1, 'countdowl', ['hcandy', 1], 'Ten! Nine! Eight! The whole valley is counting, and nobody can agree where to stop. HAPPY NEW YEAR!', 'fireworks'],
+    ['Lunar New Year', tab([217, 207, 126, 213, 203, 123, 211, 131, 219, 208, 128, 215, 204, 124, 212]), 0, 4, 'lunyan', ['lcharm', 2], 'Red lanterns on every door, and dumplings on every table! Somebody has put a small red envelope in your hand.', 'lanterns'],
+    ['Groundhog Day', 202, 0, 0, '', ['treat', 3], 'A Molemitt puts its head out of the ground, looks at its shadow, and goes back in. Six more weeks of soup!', 'snow'],
+    ['Valentine\'s Day', 214, 2, 1, 'cupidove', ['treat', 5], 'There\'s a card under your door. It only says "I like your beasts. From, somebody."', 'hearts'],
+    ['St. Patrick\'s Day', 317, 1, 1, 'shamrockit', ['gcharm', 4], 'Everything in the valley is green today. The river\'s green. The soup is green. The goat isn\'t happy about it.', 'clovers'],
+    ['April Fools\' Day', 401, 0, 0, 'whoopsie', ['candy', 4], 'Your bootlaces are tied together. So are everybody else\'s. Somebody behind a bush is laughing so hard that the bush is shaking.', 'confetti'],
+    ['Passover', tab([402, 422, 411, 331, 418, 408, 327, 414, 404, 424, 412, 331, 420, 409, 329]), 0, 7, '', ['soup', 2], 'There\'s a long table tonight, and an old story, and a chair kept free by the door. You\'re very welcome to sit in it.', 'petals'],
+    ['Easter', easter, 2, 1, 'eggsplorer', ['bcandy', 2], 'There are painted eggs hidden all over the valley! The hens would like it to be known that they had nothing to do with it.', 'eggs'],
+    ['Earth Day', 422, 0, 0, '', ['fern', 2], 'Everybody\'s planting a tree today. The trees are standing very still, and trying not to look too pleased.', 'petals'],
+    ['Cinco de Mayo', 505, 0, 0, '', ['salve', 5], 'Music in the square, and paper flags from one roof to the next! Somebody has given you a maraca. You\'re in the band now.', 'confetti'],
+    ['Mother\'s Day', nth(5, 0, 2), 0, 0, '', ['treat', 4], 'Every beast in the valley is carrying one slightly chewed flower home to its mother.', 'hearts'],
+    ['Juneteenth', 619, 0, 0, '', ['soup', 2], 'There\'s singing in the square, and red cake, and everybody\'s family is here. It\'s a day for freedom, and for remembering how long it took.', 'confetti'],
+    ['Father\'s Day', nth(6, 0, 3), 0, 0, '', ['treat', 4], 'All over the valley, dads are being given socks. They\'re delighted. Nobody knows how they do it.', 'confetti'],
+    ['Midsummer', 621, 1, 1, '', ['lcharm', 1], 'It\'s the longest day of the year. There\'s a fire on the hill, and nobody at all has gone to bed.', 'fireflies'],
+    ['Canada Day', 701, 0, 0, '', ['bsalve', 2], 'Pancakes for everybody! Somebody has been terribly polite, and left you the last one.', 'fireworks'],
+    ['Fourth of July', 704, 1, 1, 'yankeeagle', ['bcandy', 2], 'BANG! WHEEE! The whole sky\'s gone red, white and blue! Every beast in the valley says OOOH at once.', 'fireworks'],
+    ['Friendship Day', 730, 0, 0, '', ['gcharm', 3], 'Everybody\'s tying ribbons round each other\'s wrists. By lunchtime you can\'t bend yours.', 'hearts'],
+    ['Labor Day', nth(9, 1, 1), 0, 0, '', ['soup', 1], 'Nobody\'s working today. Even the windmill has sat down.', 'confetti'],
+    ['Rosh Hashanah', tab([912, 1002, 921, 910, 928, 918, 906, 924, 914, 1004, 922, 910, 930, 919, 908]), 0, 1, '', ['treat', 5], 'Apples and honey, for a sweet new year! Somebody\'s blowing a horn. All the goats have stood up.', 'petals'],
+    ['Pirate Day', 919, 0, 0, '', ['bell', 2], 'Arrr! Everybody be talkin\' like this today, matey, and nobody be knowin\' why.', 'confetti'],
+    ['Moon Festival', tab([925, 915, 1003, 922, 912, 1001, 919, 908, 927, 916, 1004, 924, 913, 1002, 920]), 1, 1, 'mooncake', ['bcandy', 2], 'Everybody\'s out on the hill with lanterns, looking up. It\'s the roundest moon of the whole year.', 'lanterns'],
+    ['Halloween', 1031, 3, 0, 'candicorn', ['candy', 6], 'Trick or treat! There are eleven ghosts at the door. Ten of them are wearing sheets.', 'bats'],
+    ['Day of the Dead', 1102, 1, 0, 'calavero', ['fern', 2], 'There are candles on every step, and orange flowers on every door. Tonight everybody tells their best story about somebody they miss.', 'marigolds'],
+    ['Diwali', tab([1108, 1029, 1017, 1105, 1026, 1114, 1102, 1022, 1110, 1030]), 1, 2, 'diyaluna', ['lcharm', 2], 'There\'s a little lamp in every window, and then a thousand more. For one night, the valley is brighter than the sky.', 'fireworks'],
+    ['Bonfire Night', 1105, 0, 0, '', ['soup', 1], 'Remember, remember, to bring a warm coat. There\'s a very big fire, and a potato with your name on it.', 'fireworks'],
+    ['Remembrance Day', 1111, 0, 0, '', ['treat', 1], 'At eleven o\'clock, the whole valley stops, and is quiet for two minutes. Even the goat.', 'petals'],
+    ['Thanksgiving', nth(11, 4, 4), 1, 1, 'pumpkinpie', ['feast', 1], 'There\'s a table that goes all the way down the road. Everybody says one thing they\'re thankful for. Yours is six beasts long.', 'leaves'],
+    ['Hanukkah', tab([1205, 1225, 1213, 1202, 1221, 1210, 1128, 1217, 1207, 1226, 1214, 1203, 1222, 1212, 1130]), 0, 7, '', ['candy', 4], 'One more candle tonight, and one more after that. There are potato pancakes, and a spinning top that nobody can catch.', 'lanterns'],
+    ['Christmas', 1225, 4, 1, 'giftle', ['hcandy', 1], 'Snow on the roofs, and a light in every window! There\'s a parcel with your name on it, and it just moved.', 'snow'],
+  ];
+  const at = (y, k, d = 0) => new Date(y, (k / 100 | 0) - 1, k % 100 + d), show = d => `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]} ${d.getDate()}`; let memo = null;
+  const A = { L };
+  A.year = y => L.map(([n, k, a, b, id, gift, words, air]) => { const m = typeof k === 'function' ? k(y) : k; return m && { n, key: n + y, day: at(y, m), from: at(y, m, -a), to: at(y, m, b + 1), id, gift, words, air }; }).filter(Boolean);
+  A.today = () => { const d = NOW(), k = d.toDateString(); if (memo?.k !== k) { const y = d.getFullYear(); memo = { k, L: [...A.year(y), ...A.year(y + 1)].filter(h => d >= h.from && d < h.to) }; } return memo.L; };
+  A.next = () => { const d = NOW(), y = d.getFullYear(); return [...A.year(y), ...A.year(y + 1)].filter(h => h.to > d).sort((p, q) => p.day - q.day).slice(0, L.length); };
+  A.air = () => A.today()[0]?.air || '';
+  A.present = async h => { (S_.holi ||= {})[h.key] = 1; await say(`HAPPY ${h.n.toUpperCase()}!`.replace('HAPPY DAY OF THE DEAD', 'DAY OF THE DEAD').replace('HAPPY REMEMBRANCE DAY', 'REMEMBRANCE DAY')); await say(h.words); await give(...h.gift); const c = 100 + topLv() * 8; S_.coins += c; await say(`And ${c} coins, in a little bag.`); TROPHY.add('holiday'); saveGame(); };
+  A.page = async () => {
+    let at = 0; for (;;) {
+      const N = A.next(), T_ = A.today(), on = h => T_.some(q => q.key === h.key), back = push({ full: true, draw(g) { page(g, 'Holidays', 'Back'); taps.push([190, 0, 50, 17, () => key('b')]); } });
+      const i = await choose([...N.map(h => ({ t: h.n, r: on(h) ? 'Today!' : show(h.day), rc: on(h) ? CORAL : undefined })), { t: 'Back' }], { x: 6, y: 22, w: 140, rows: 8, lh: 13, at, frame: (g, s) => { const h = N[s]; panel(g, 150, 22, 86, 92, '#cfeadf'); if (h?.id) { g.save(); g.beginPath(); g.rect(152, 24, 82, 88); g.clip(); breathe(g, sprite(h.id + (S_.tamed[h.id] ? '' : ':gray')), 157, 28); g.restore(); textC(g, S_.tamed[h.id] ? DEX[h.id].name : '???', 193, 101, TEAL); } else if (h) g.drawImage(itemArt(h.gift[0]), 169, 44, 48, 48);
+        panel(g, 3, 143, 234, 31); wrap(!h ? 'Back to Adventures.' : on(h) ? S_.holi?.[h.key] ? h.id ? `${DEX[h.id].name} is about today! Choose it to go and look.` : 'You\'ve had your present. Everybody\'s still dancing!' : 'Your present is waiting! Choose it to open it.' : `${h.id ? 'A beast comes out for it, and there' : 'There'}'s a present for you on the day.`, 214).slice(0, 2).forEach((r, n) => text(g, r, 13, 149 + n * 11)); } }); drop(back);
+      if (i < 0 || i === N.length) return; at = i; const h = N[i]; if (!on(h)) { await say(`${h.n} is on ${h.day.toLocaleDateString('en', { month: 'long', day: 'numeric' })}. Come back then!`); continue; }
+      if (!S_.holi?.[h.key]) { await A.present(h); continue; } if (!h.id) { await say(h.words); continue; } if (todays('holi' + h.id)) { await say(`You've already seen ${DEX[h.id].name} today. It comes out in the tall grass, too.`); continue; } if (!alive().length) { await say('Your team needs a rest first.'); continue; }
+      raidLeft = 1; didToday('holi' + h.id); await say(`You go out to look for it. There, behind the bakery! It's ${DEX[h.id].name}!`); const r = await battle({ foes: [rollShiny(makeBeast(h.id, clamp(topLv() - 1, 5, 100), [12, 12, 12, 12]), SHINY_ODDS * 4)], bg: M.bg, rise: 'came out for the holiday!' }); if (r === 'lose') return blackout(); await backToWorld(); saveGame(); return;
+    }
+  };
+  return A;
+})();
+// What drifts through the air: the season in the green places, and more of it on a holiday.
+const AIR = { fireworks: 0, hearts: 'heart', clovers: 'clover', confetti: 'confetti', petals: 'petal', eggs: 'petal', fireflies: 'firefly', snow: 'snow', lanterns: 'lantern', bats: 'batlet', marigolds: 'marigold', leaves: 'leaf' };
+const AIRM = { heart: [9, .1, -.22, .4], clover: [10, .2, .3, .4], confetti: [22, .1, .5, .5], lantern: [9, .06, -.16, .2], batlet: [7, .8, 0, .7], marigold: [12, .15, .3, .4] };
+const moteOf = () => { const k = M?.th?.mote; return M?.room || k !== 'petal' || farOut() ? k : AIR[HOLIDAY.air()] || { halloween: 'leaf', winter: 'snow', spring: 'petal', summer: 'shine' }[FAIR.on()]; };
+function drift2(g, k, m) {
+  const x = Math.round(m.x), y = Math.round(m.y), c = m.n; if (k === 'heart') { const q = c > .5 ? '#ff5a8a' : '#ffa0c0'; rect(g, x, y, 2, 2, q); rect(g, x + 3, y, 2, 2, q); rect(g, x, y + 1, 5, 2, q); rect(g, x + 1, y + 3, 3, 1, q); rect(g, x + 2, y + 4, 1, 1, q); }
+  if (k === 'clover') for (const [a, b] of [[0, 0], [2, 0], [0, 2], [2, 2]]) rect(g, x + a, y + b, 2, 2, (a + b) % 4 ? '#5ac06a' : '#3a9a50'); if (k === 'confetti') rect(g, x, y, 1 + (Math.sin(m.a * 4) > 0), 2, ['#ff5a8a', '#ffd84a', '#4ac0f0', '#6ad05a', '#b07af0'][c * 5 | 0]);
+  if (k === 'lantern') { rect(g, x, y, 5, 6, c > .5 ? '#e2403f' : '#ff9a3a'); rect(g, x + 1, y + 1, 3, 4, '#ffd86a'); rect(g, x + 1, y - 1, 3, 1, '#8a3a2a'); rect(g, x + 2, y + 6, 1, 2, '#ffd86a'); } if (k === 'batlet') { const u = Math.sin(m.a * 9 + c * 9) > 0 ? 1 : -1; rect(g, x + 2, y, 2, 2, '#241a38'); rect(g, x, y - u, 2, 1, '#241a38'); rect(g, x + 4, y - u, 2, 1, '#241a38'); } if (k === 'marigold') { rect(g, x, y, 3, 3, '#ff8a2a'); rect(g, x + 1, y + 1, 1, 1, '#ffd84a'); }
+}
+// Fireworks over the roofs, on the nights that ask for them.
+function festive(g) {
+  if (!M || M.room || farOut() || CALM || HOLIDAY.air() !== 'fireworks') return;
+  for (let i = 0; i < 4; i++) { const T_ = 130 + i * 23, t = (tick + i * 47) % T_, n = (tick + i * 47) / T_ | 0, x = -VX + hash(n, i, 5) * VW, y = 18 + hash(n, i, 6) * 50, c = ['#ff5a6a', '#ffffff', '#6aa0ff', '#ffd84a', '#8af0a0', '#ff9af0'][hash(n, i, 7) * 6 | 0]; if (t < 26) { rect(g, x, lerp(H * .7, y, t / 26), 1, 4, '#fff0c0'); continue; } const u = (t - 26) / 44; if (u > 1) continue; g.globalAlpha = 1 - u; for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283, r = (1 - (1 - u) ** 2) * (20 + k % 3 * 7); rect(g, x + Math.cos(a) * r, y + Math.sin(a) * r + u * u * 12, 2, 2, k % 3 ? c : '#ffffff'); } g.globalAlpha = 1; }
+}
+
+// ---- the stall in Fernhollow ----
+const STALLC = { halloween: ['#f08a2a', '#3a2a50'], winter: ['#d83a4a', '#ffffff'], spring: ['#ff9ac8', '#fff6e4'], summer: ['#3ab0e0', '#ffe28a'] };
+THINGS.fairstall = (k = 'spring') => { const [a, b] = STALLC[k] || STALLC.spring; return [[P([[2, 24], [42, 24], [42, 38], [2, 38]], '#a8703c', { o: [T([[2, 30], [42, 30]], .7, .7, '#7a4c28')] }), T([[4, 25], [4, 8]], 1.3, 1.3, '#8a5a34'), T([[40, 25], [40, 8]], 1.3, 1.3, '#8a5a34'), ...[0, 1, 2, 3, 4].map(i => P([[1 + i * 8.4, 4], [9.4 + i * 8.4, 4], [9.4 + i * 8.4, 13], [5.2 + i * 8.4, 16], [1 + i * 8.4, 13]], i % 2 ? b : a)), E(12, 22, 3.4, 3, a), E(20, 21.6, 3, 3, b === '#ffffff' ? '#8ad8f8' : b), E(29, 22, 3.6, 3, a)], 44, 14, 24]; };
+THINGS.pumpk = () => [[E(12, 14, 10, 8, '#f08a2a', { o: [T([[8, 7], [7, 21]], .8, .8, '#c8602a'), T([[16, 7], [17, 21]], .8, .8, '#c8602a'), P([[6, 13], [9, 10], [11, 14]], '#ffe27a', { flat: 1 }), P([[13, 14], [15, 10], [18, 13]], '#ffe27a', { flat: 1 }), P([[6, 17], [18, 17], [14, 20], [10, 20]], '#ffe27a', { flat: 1 })] }), T([[12, 7], [14, 3]], 1.4, 1, '#4a8a3a')], 24, 4, 8, 30];
+THINGS.snowman = () => [[E(12, 23, 9, 7.4, '#f4f8ff'), E(12, 12, 6.6, 6, '#ffffff'), E(10, 11, .9, .9, '#241c38', { flat: 1 }), E(14, 11, .9, .9, '#241c38', { flat: 1 }), P([[12, 13], [5, 14.4], [12, 14.6]], '#f08a2a'), T([[6, 17], [18, 17]], 1.6, 1.6, '#e2403f'), P([[7, 7], [7, 1], [17, 1], [17, 7]], '#3a3458')], 24, 4, 16];
+THINGS.eggpile = () => [[E(7, 17, 5, 6, '#ff9ac8', { o: [T([[2, 16], [12, 16]], .9, .9, '#fff0a0', { flat: 1 })] }), E(17, 17, 5, 6, '#8ad8f0', { o: [T([[12, 18], [22, 18]], .9, .9, '#ffffff', { flat: 1 })] }), E(12, 12, 5, 6, '#c8a0ff', { o: [T([[7, 12], [17, 12]], .9, .9, '#a8f0a0', { flat: 1 })] })], 24, 4, 8];
+THINGS.sandcast = () => [[P([[3, 22], [3, 10], [6, 10], [6, 12], [9, 12], [9, 5], [15, 5], [15, 12], [18, 12], [18, 10], [21, 10], [21, 22]], '#ecd08a', { o: [P([[10, 22], [10, 17], [12, 15], [14, 17], [14, 22]], '#a88448', { flat: 1 })] }), T([[12, 5], [12, 0]], .7, .7, '#8a5a34'), P([[12, 0], [18, 1.6], [12, 3.4]], '#e2403f')], 24, 4, 8];
+for (const [k, th, words] of [['halloween', 'pumpk', 'It\'s grinning at you. You grin back. It wins.'], ['winter', 'snowman', 'It\'s a snowman. It\'s got your scarf on. When did it get your scarf?'], ['spring', 'eggpile', 'Three painted eggs. One of them is snoring.'], ['summer', 'sandcast', 'It\'s a sandcastle, in the middle of a meadow. The nearest beach is four days away.']]) {
+  const when = () => FAIR.on() === k; NPCS.town.push({ x: 28, y: 11, dir: 'down', thing: 'fairstall:' + k, name: 'Fair stall', when, talk: async () => { await say(HOLIDAY.today().length ? `Welcome to the ${FAIR.info()[0]}! Happy ${HOLIDAY.today()[0].n}! It's double ${FAIR.info()[1]}s all day!` : `Welcome to the ${FAIR.info()[0]}! Win battles, collect ${FAIR.info()[1]}s, and swap them for lovely things!`, { who: 'Fair stall' }); await FAIR.page(); } });
+  for (const x of [26, 31]) NPCS.town.push({ x, y: 11, dir: 'down', thing: th, name: A_NAME(th), when, talk: () => words });
+}
+function A_NAME(k) { return { pumpk: 'A pumpkin', snowman: 'A snowman', eggpile: 'Painted eggs', sandcast: 'A sandcastle' }[k]; }
+FUN.push(['Season fair', () => many(FAIR.bag().n, FAIR.info()[1]), 'Three beasts that only come out this season, and a stall full of prizes.', FAIR.page, 0], ['Holidays', () => HOLIDAY.today()[0] ? S_.holi?.[HOLIDAY.today()[0].key] ? HOLIDAY.today()[0].n : 'Collect!' : `Next: ${HOLIDAY.next()[0].n}`, 'Every holiday of the year, each with a present, and beasts that come out just for the day.', HOLIDAY.page, 0]);
+</script><script>
+// ---- two new ways to play: One Life, and Random ----
+const MODE = { one: () => !!S_?.one && !S_.room, mix: () => !!S_?.mix && !S_.room };
+async function modePage() {
+  const L = [['The usual', 'The whole big story, just as it is.', {}], ['One Life', 'If a beast faints, it goes home for good. If nobody is left, the adventure is over. It counts from your second beast on.', { one: 1 }], ['Random', 'Every wild beast and every trainer\'s team is shuffled. It\'s different each time you start.', { mix: 1 }], ['One Life and Random', 'Both at once. Good luck. Take a sandwich.', { one: 1, mix: 1 }]];
+  const i = await choose(L.map(q => q[0]).concat('Go back'), { x: 50, y: 40, w: 140, lh: 15, title: 'How do you want to play?', frame: (g, s) => { panel(g, 3, 134, 234, 40); wrap(L[s]?.[1] || 'Back to the title.', 214).slice(0, 3).forEach((r, q) => text(g, r, 13, 139 + q * 11)); } });
+  if (i < 0 || i === 4) return null; const m = { ...L[i][2] }; if (m.mix) m.mix = rnd(1, 99999); if (m.one && !await ask('One Life is hard, and a lost beast can\'t come back. Are you ready?', 'I\'m ready', 'Go back')) return modePage(); return m;
+}
+// ---- Random: the same shuffle for the whole of one adventure, so that a road keeps its own beasts ----
+const MIX = {
+  root(id, salt = 0) { const L = wildRoots(); return L[hash(DEX[rootOf(id)].no, S_.mix % 997, 40 + salt) * L.length | 0]; },
+  wild: (id, lv) => !MODE.mix() || DEX[id].legend || DEX[id].ultimate || DEX[id].light ? id : grownAt(MIX.root(id), lv),
+  team(o) { if (!MODE.mix() || !o.tamer || o.mirror || TW.on || GROUP) return; o.foes.forEach((f, i) => { const d = DEX[f.id]; if (d.legend || d.ultimate || d.light || d.fuse || f.mixed) return; const b = makeBeast(grownAt(MIX.root(f.id, 1 + i + o.tamer.name.length), f.lv), f.lv, f.iv); Object.assign(f, b, { mixed: 1 }); }); },
+};
+{ const was = whereabouts; whereabouts = id => MODE.mix() && S_.seen[id] ? 'Random mode: it could be anywhere at all!' : was(id); }
+// ---- after every battle ----
+async function afterBattle(o, r) {
+  const f = o.foes[0], wild = !o.tamer && !o.boss && !f.raid, won = r === 'win' || r === 'tamed'; if (TW.on) return;
+  if (won) { const got = []; if (Math.random() < (wild ? .55 : .35)) got.push(MEAL.pick(f)); if (F_().starter) got.push('+' + FAIR.win(o.tamer?.warden || o.boss ? 5 : o.tamer ? 2 : 1)); if (got.length && F_().crest1) tell(got.join('  ')); if (lastB.burst) TROPHY.add('burst'); if (lastB.warden && S_.party.length === 1) TROPHY.add('solo'); }
+  if (won && f.dark) await DARK.relight(f, r);
+  if (MODE.one() && S_.party.length + S_.box.length > 1) {
+    const out = S_.party.filter(b => b.hp <= 0); if (!out.length) return; const say_ = b => ({ id: b.id, k: skin(b), lv: b.lv, by: o.tamer?.name || DEX[f.id].name });
+    if (out.length < S_.party.length || S_.box.length) { S_.party = S_.party.filter(b => b.hp > 0); (S_.bye ||= []).push(...out.map(say_)); for (const b of out) if (b.item) S_.bag[b.item] = (S_.bag[b.item] || 0) + 1; if (S_.ride) S_.ride = 0; while (!S_.party.length && S_.box.length || S_.party.length < 6 && !S_.party.some(b => b.hp > 0) && S_.box.length) S_.party.push(S_.box.shift()); }
+    else { S_.over = 1; (S_.bye ||= []).push(...out.map(say_)); }
+  }
+}
+// Things that wait until nobody is in the middle of anything.
+function extras() {
+  if (S_.over) { script(runOver); return true; } if (S_.bye?.length) { script(goodbye); return true; } if (tick % 90 === 0) TROPHY.check(); if (!S_.room && F_().starter && !F_()['hd_' + HOLIDAY.today()[0]?.key] && HOLIDAY.today()[0]) { F_()['hd_' + HOLIDAY.today()[0].key] = 1; tell(`Holiday: ${HOLIDAY.today()[0].n}!`); } return false;
+}
+async function goodbye() { const L = S_.bye; S_.bye = null; (S_.home_ ||= []).push(...L); saveGame(); Sound.play('sad'); const l = push({ full: true, draw(g) { fill(g, '#2c2450'); aurora(g, .5); L.slice(0, 6).forEach((q, i, a) => breathe(g, sprite(q.k), 84 + (i - (a.length - 1) / 2) * Math.min(60, 170 / a.length), 44, i)); } }); await say([`${joinAnd(L.map(q => DEX[q.id].name))} can't go on. It's time to go home.`, L.length > 1 ? 'They look back once, at the top of the hill. Then they go on, side by side.' : 'It looks back once, at the top of the hill, and it wags whatever it\'s got.']); drop(l); Sound.play(songNow()); }
+const joinAnd = L => L.length < 2 ? L[0] || '' : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
+async function runOver() {
+  const all = [...(S_.home_ || []), ...(S_.bye || [])], h = Math.floor(S_.time / 3600), m = Math.floor(S_.time / 60) % 60, best = Math.max(1, ...all.map(q => q.lv)); Sound.play('sad'); await new Promise(res => { const l = push({ full: true, key(k) { if (k === 'a' || k === 'b') { Sound.fx('ok'); drop(l); res(); } }, draw(g) {
+    fill(g, '#1c1638'); aurora(g, .7); textC(g, 'The end of the road', 120, 12, GOLD, INK, 2); textC(g, `${h}:${String(m).padStart(2, '0')}   ${crests()} crests   ${Object.keys(S_.tamed).length} kinds tamed   best level ${best}`, 120, 36, PAPER, INK); all.slice(-14).forEach((q, i) => { const x = 18 + i % 7 * 31, y = 62 + (i / 7 | 0) * 42; g.drawImage(sprite(q.k, 'mini'), x, y); textC(g, String(q.lv), x + 13, y + 28, '#c8b8f0'); }); textC(g, 'Thank you for looking after us.', 120, 152, '#e8dcff', INK); if (tick % 60 < 42) textC(g, 'Tap to go on', 120, 164, PAPER, INK); } }); });
+  await eraseSave(); await fadeOut(); cutS = null; S_ = null; scene = 'title'; void title(); await fadeIn();
+}
+// ---- what is new in this version ----
+const NEWS = [['Volcano Island', 'calderox', 'Cross the lava on stones that sink, turn off three taps, and wake the mountain. It\'s under Adventures, Explore.'], ['Beast Burst', 'pyrowulf', 'Once a battle, choose Burst. Your beast turns into a giant for three turns!'], ['Dark beasts', 'umbralynx:dark', 'They\'ve lost their light, and they fight harder. Win, and give it back.'], ['Season fairs', 'candicorn', 'Three beasts that only come out in their own season, and a stall full of prizes in Fernhollow.'], ['Holidays', 'yankeeagle', 'A present on every one of 29 holidays, and beasts that come out just for the day.'], ['Digging', 'rexcavate', 'Chip fossils out of the rock, and bring ancient beasts back to life.'], ['Cooking', 'gingerbear', 'Beasts drop berries. Cook three to bring certain types, or more shinies.'], ['Photo mode', 'galecrest', 'Pose your team, add stickers and frames, and save the picture.'], ['Mystery Trade', 'giftle', 'Send a beast away, and get a surprise from another player.'], ['25 trophies', 'countdowl', 'Goals to reach. Each one is a title to wear, and some are outfits.'], ['One Life and Random', 'kindlit', 'Two new ways to play. Choose one when you start a new game, or both.'], ['41 new beasts', 'lavapup', 'That makes 665 in all. How many have you met?']];
+async function newsPage() {
+  me_().news = VERSION; saveMe(); let at = 0; for (;;) {
+    const back = push({ full: true, draw(g) { page(g, 'New in ' + VERSION, 'Back'); taps.push([190, 0, 50, 17, () => key('b')]); } }), i = await choose([...NEWS.map(q => q[0]), 'Back'], { x: 6, y: 22, w: 134, rows: 8, lh: 13, at, frame: (g, s) => { const q = NEWS[s]; panel(g, 144, 22, 92, 92, '#cfeadf'); if (q) { g.save(); g.beginPath(); g.rect(146, 24, 88, 88); g.clip(); breathe(g, sprite(q[1]), 154, 32); g.restore(); } panel(g, 3, 134, 234, 40); wrap(q ? q[2] : 'Back to the title.', 214).slice(0, 3).forEach((r, n) => text(g, r, 13, 139 + n * 11)); } }); drop(back); if (i < 0 || i === NEWS.length) return; at = (i + 1) % NEWS.length;
+  }
+}
+</script><script>
+// ---- cooking: berries go in, and for a while the right beasts come sniffing round ----
+const BERRY = { Ember: ['Blazeberry', '#ff6a3a'], Tide: ['Splashberry', '#3a9ae8'], Bloom: ['Leafberry', '#5ac050'], Volt: ['Zapberry', '#ffd83a'], Stone: ['Cobbleberry', '#a88a78'], Gale: ['Breezeberry', '#8ae0e8'], Wild: ['Plainberry', '#f0a878'], Shade: ['Duskberry', '#8a5ac8'] };
+const berryArt = t => berryArt[t] ||= sculpt([E(6, 10, 4.4, 4.4, BERRY[t][1], { o: [E(4.8, 8.6, 1.2, 1, '#ffffff', { flat: 1 })] }), E(11, 11, 4, 4, BERRY[t][1], { o: [E(10, 9.8, 1, .8, '#ffffff', { flat: 1 })] }), T([[7, 6], [9, 2], [11, 7]], .7, .7, '#5a8a3a'), S([[9, 3], [14, 1], [13, 5]], '#6ac05a')], { size: 16 });
+const MEAL = {
+  store: () => S_.pantry ||= {}, pick(b) { const t = pick(DEX[b.id].type), p = MEAL.store(); p[t] = Math.min(99, (p[t] || 0) + 1); return '+1 ' + BERRY[t][0]; },
+  luck: () => S_.meal?.left > 0 ? S_.meal.s : 1, on: () => S_.meal?.left > 0 ? S_.meal : null,
+  comes(lv) { const m = MEAL.on(); if (!m?.t || Math.random() > m.k || farOut() && S_.map !== 'volcano') return ''; const L = wildRoots().filter(k => DEX[k].type.includes(m.t)); return grownAt(pick(L), lv); },
+  step() { const m = S_.meal; if (m?.left > 0 && --m.left === 0) { tell(`The ${m.n} has worn off.`); S_.meal = null; } },
+  // What three berries turn into.
+  of(P) {
+    if (P.length < 3) return null; const c = {}; for (const t of P) c[t] = (c[t] || 0) + 1; const top = Object.keys(c).sort((a, b) => c[b] - c[a])[0], F_n = { Ember: 'Hot pot', Tide: 'Fish stew', Bloom: 'Garden salad', Volt: 'Fizzy pie', Stone: 'Rock cakes', Gale: 'Cloud puffs', Wild: 'Picnic buns', Shade: 'Midnight snack' };
+    if (c[top] === 3) return { n: F_n[top], t: top, k: .6, s: 1, say: `${top} beasts turn up much more often.` }; if (c[top] === 2) return { n: 'Mixed ' + F_n[top].toLowerCase(), t: top, k: .32, s: 2, say: `More ${top} beasts, and shinies are twice as likely.` }; return { n: 'Rainbow soup', t: '', k: 0, s: 4, say: 'Shinies are four times as likely!' };
+  },
+};
+function potPic(g, x, y, col, bob = 0) { g.fillStyle = 'rgba(20,10,30,.35)'; g.beginPath(); g.ellipse(x, y + 26, 34, 7, 0, 0, 7); g.fill(); for (let i = 0; i < 7; i++) { const h = 5 + Math.abs(Math.sin(tick / 6 + i * 1.7)) * 9; rect(g, x - 21 + i * 6, y + 30 - h, 5, h, i % 2 ? '#ff8a2a' : '#ffd84a'); } pill(g, x - 32, y - 8, 64, 34, INK); pill(g, x - 30, y - 6, 60, 30, '#4a4466'); rect(g, x - 30, y - 2, 4, 14, '#7a74a0'); g.fillStyle = INK; g.beginPath(); g.ellipse(x, y - 5, 33, 9, 0, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.ellipse(x, y - 5, 29, 6.5, 0, 0, 7); g.fill(); for (let i = 0; i < 5; i++) { const u = (tick / 50 + i / 5) % 1; g.globalAlpha = 1 - u; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x - 18 + i * 9, y - 6 - bob * u * 8, 1 + u * 2.4, 0, 7); g.fill(); } g.globalAlpha = 1; for (let i = 0; i < 4; i++) { const u = (tick / 90 + i / 4) % 1; pill(g, x - 16 + i * 10 + Math.sin(tick / 20 + i) * 4, y - 16 - u * 30, 8 * (1 - u) + 2, 6 * (1 - u) + 2, `rgba(255,255,255,${.35 * (1 - u)})`); } }
+const kitchen = g => { fill(g, '#5a3a34'); for (let y = 0; y < 112; y += 14) for (let x = -VX - 20; x < VW; x += 28) rect(g, x + (y / 14 % 2) * 14, y, 26, 12, '#7a4e42'); rect(g, -VX, 112, VW, H, '#a8703c'); rect(g, -VX, 112, VW, 3, '#d8a060'); for (let x = -VX; x < VW; x += 34) rect(g, x, 115, 1, H, '#8a5a30'); };
+async function cookPage() {
+  const T_ = Object.keys(BERRY); let sel = 0, pot = []; const p = MEAL.store();
+  for (;;) {
+    const act = await new Promise(res => {
+      const end = v => { drop(l); res(v); }, use = i => { if (i < 8) { const t = T_[i]; if (pot.length > 2 || !p[t]) return Sound.fx('bump'); p[t]--; pot.push(t); Sound.fx('splash'); } else if (i === 8) { if (pot.length < 3) return Sound.fx('bump'); end('cook'); } else { for (const t of pot) p[t]++; pot = []; Sound.fx('back'); } };
+      const l = push({ full: true, key(k) { if (k === 'b') { for (const t of pot) p[t]++; pot = []; Sound.fx('back'); return end(''); } const was = sel; if (k === 'left' && sel % 2) sel--; if (k === 'right' && !(sel % 2)) sel++; if (k === 'up') sel = (sel + 8) % 10; if (k === 'down') sel = (sel + 2) % 10; if (sel !== was) Sound.fx('move'); if (k === 'a') use(sel); }, draw(g) {
+        kitchen(g); rect(g, -VX, 0, VW, 17, INK); rect(g, -VX, 17, VW, 1, GOLD); text(g, 'Cooking', 8, 5, PAPER); textR(g, 'Back', W - 8, 5, GOLD); taps.push([190, 0, 50, 17, () => key('b')]); const m = MEAL.of(pot);
+        T_.forEach((t, i) => { const x = 4 + i % 2 * 66, y = 22 + (i >> 1) * 24, n = p[t] || 0; panel(g, x, y, 64, 23, sel === i ? '#ffe2a0' : PAPER, sel === i ? CORAL : INK); g.globalAlpha = n ? 1 : .35; g.drawImage(berryArt(t), x + 5, y + 3); g.globalAlpha = 1; text(g, BERRY[t][0].replace('berry', ''), x + 23, y + 4, n ? INK : '#a89a98'); text(g, 'x' + n, x + 23, y + 13, n ? TEAL : '#a89a98'); taps.push([x, y, 64, 23, () => { sel = i; use(i); }]); });
+        [['Cook!', pot.length === 3], ['Empty it', pot.length > 0]].forEach(([s, on], i) => { const x = 4 + i * 66; pill(g, x, 121, 64, 17, INK); pill(g, x + 1, 122, 62, 15, sel === 8 + i ? GOLD : on ? '#58ac46' : '#8a7a78'); textC(g, s, x + 32, 126, sel === 8 + i ? INK : PAPER); taps.push([x, 120, 64, 19, () => { sel = 8 + i; use(8 + i); }]); });
+        potPic(g, 188, 88, pot.length ? BERRY[pot[pot.length - 1]][1] : '#8ac8e0', 1); for (let i = 0; i < 3; i++) { pill(g, 157 + i * 22, 24, 20, 20, INK); pill(g, 158 + i * 22, 25, 18, 18, pot[i] ? '#fff0d0' : '#6a4a44'); if (pot[i]) g.drawImage(berryArt(pot[i]), 159 + i * 22, 26); }
+        panel(g, 3, 142, 234, 32); const on = MEAL.on(); if (m) { text(g, m.n, 13, 148, CORAL); text(g, clip_(m.say, 214), 13, 159); } else wrap(on ? `Your team has had ${on.n}. ${on.left} steps left. A new meal takes its place.` : 'Pick three berries. Beasts drop them when you win.', 214).slice(0, 2).forEach((r, i) => text(g, r, 13, 148 + i * 11)); } }); });
+    if (!act) return; const m = MEAL.of(pot), col = BERRY[pot[0]][1], q = await stirIt(m, col); pot = []; S_.meal = { n: m.n, t: m.t, k: m.k, s: m.s, left: 120 + q * 45 }; TROPHY.add('meal'); for (const b of S_.party) palAdd(b, 1 + (q === 3)); Sound.play(songNow()); saveGame(); await say([['A bit burnt round the edges. Everybody eats it anyway.', 'Not bad! Somebody\'s asked for seconds.', 'Delicious! They\'re licking the spoon.', 'PERFECT! Nobody says a word until it\'s all gone.'][q], `${m.n}! ${m.say} It lasts ${S_.meal.left} steps.`]);
+  }
+}
+// Three stirs: tap when the spoon goes through the golden part.
+async function stirIt(m, col) {
+  let a = 0, good = 0, n = 0, at = rnd(0, 628) / 100, msg = '', mt = 0; Sound.fx('ok'); return new Promise(res => { let over = 0; const l = push({ full: true, key(k) { if (k !== 'a' || over || mt > 24) return; const d = Math.abs(((a - at) % 6.283 + 9.425) % 6.283 - 3.1416); if (d < .42) { good++; msg = d < .16 ? 'Perfect!' : 'Lovely!'; Sound.fx('star'); } else { msg = 'Oops! A bit went on the floor.'; Sound.fx('bump'); } mt = 46; n++; at = a + 2 + Math.random() * 2.4; if (n === 3) over = 60; }, update() { a += (.048 + n * .012); if (mt) mt--; if (over && --over === 0) { drop(l); res(good); } }, draw(g) {
+    taps.push([-VX, 0, VW, H, () => key('a')]); kitchen(g); textC(g, m.n, 120, 10, PAPER, INK, 2); const X = 120, Y = 84, R_ = 50; g.save(); g.translate(X, Y); g.scale(1, .62); g.lineWidth = 9; g.strokeStyle = INK; g.beginPath(); g.arc(0, 0, R_, 0, 7); g.stroke(); g.lineWidth = 7; g.strokeStyle = '#6a5a80'; g.beginPath(); g.arc(0, 0, R_, 0, 7); g.stroke(); if (!over) { g.strokeStyle = GOLD; g.beginPath(); g.arc(0, 0, R_, at - .4, at + .4); g.stroke(); g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, R_, at - .15, at + .15); g.stroke(); } g.fillStyle = col; g.beginPath(); g.arc(0, 0, R_ - 6, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(0, 0, 12 + i * 11, a + i, a + i + 2); g.stroke(); } g.restore();
+    const sx = X + Math.cos(a) * R_, sy = Y + Math.sin(a) * R_ * .62; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(sx, sy); g.lineTo(lerp(sx, X, .2), sy - 42); g.stroke(); g.strokeStyle = '#c88a4a'; g.lineWidth = 3; g.beginPath(); g.moveTo(sx, sy); g.lineTo(lerp(sx, X, .2), sy - 42); g.stroke(); pill(g, sx - 5, sy - 4, 10, 8, INK); pill(g, sx - 4, sy - 3, 8, 6, '#e8b070'); for (let i = 0; i < 3; i++) { pill(g, 98 + i * 16, 126, 12, 12, INK); pill(g, 99 + i * 16, 127, 10, 10, i < good ? GOLD : i < n ? '#8a5a5a' : '#6a4a44'); } panel(g, 3, 146, 234, 27); textC(g, mt ? msg : over ? 'Dinner!' : 'Tap when the spoon crosses the gold!', 120, 156, mt && !msg.startsWith('Oops') ? '#2c9456' : INK); } }); });
+}
+FUN.push(['Cooking', () => MEAL.on() ? `${MEAL.on().left} steps` : `${Object.values(MEAL.store()).reduce((a, b) => a + b, 0)} berries`, 'Cook berries into food that brings certain beasts, or shinies.', cookPage, 3]);
+</script><script>
+// ---- digging: chip the wall away, find a fossil, and bring it back to life ----
+const DIG = {
+  EACH: 5, W: 13, H: 8, C: 14, left() { const d = S_.dig ||= {}; if (d.d !== QUEST.day()) { d.d = QUEST.day(); d.n = 0; } return DIG.EACH - d.n; }, bag: () => S_.fossils ||= {},
+  SHAPE: { shell: ['111', '111', '011'], leaf: ['0110', '1111', '0110'], tusk: ['110', '011', '001'], egg: ['11', '11', '11'], fang: ['11', '11', '01'], skull: ['1111', '1111', '0110'], ribs: ['11111', '01110'], tail: ['11000', '01110', '00011'], candy: ['1'], bcandy: ['11'], coins: ['11', '11'], lcharm: ['1'], fern: ['1', '1'] },
+  art(k) { return DIG.art[k] ||= sculpt({ // drawn on a square of 48
+    shell: [E(24, 24, 20, 19, '#d8b48a', { o: [KIT.spiral(24, 24, 15, 2.4, 1.6, '#8a6242', 2.6)] })], leaf: [S([[4, 24], [16, 12], [36, 10], [46, 24], [34, 36], [14, 36]], '#9ab88a', { o: [T([[6, 24], [44, 24]], 1.2, 1, '#5a7a50'), ...[14, 22, 30, 37].flatMap(x => [T([[x, 24], [x + 5, 14]], .9, .6, '#5a7a50'), T([[x, 24], [x + 5, 34]], .9, .6, '#5a7a50')])] })], tusk: [T([[6, 8], [24, 10], [38, 22], [42, 42]], 6, 2, '#fff4dc')], egg: [E(24, 25, 15, 20, '#e8dcc4', { o: [E(18, 18, 3, 3, '#b8a07a', { flat: 1 }), E(29, 26, 3.6, 3.6, '#b8a07a', { flat: 1 }), E(20, 34, 2.6, 2.6, '#b8a07a', { flat: 1 })] })], fang: [P([[10, 6], [36, 6], [38, 16], [28, 44], [20, 24]], '#fff4dc', { o: [P([[10, 6], [36, 6], [38, 14], [11, 14]], '#c8a07a')] })],
+    skull: [S([[4, 22], [12, 10], [32, 6], [44, 16], [44, 30], [34, 32], [32, 38], [6, 36]], '#f0e4c8', { o: [E(32, 18, 5, 5, '#3a2a30', { flat: 1 }), E(9, 24, 2, 2, '#3a2a30', { flat: 1 }), ...[9, 14, 19, 24, 29].map(x => P([[x - 2, 31], [x + 2, 31], [x, 36]], '#ffffff'))] })], ribs: [T([[4, 14], [44, 14]], 3, 3, '#f0e4c8'), ...[9, 17, 25, 33, 40].map(x => T([[x, 14], [x - 3, 26], [x + 2, 36]], 2, 1.2, '#f0e4c8'))], tail: [T([[4, 12], [18, 14], [32, 24], [44, 38]], 5, 1.4, '#f0e4c8', { o: [10, 18, 26, 33].map((x, i) => T([[x, 6 + i * 5], [x - 1, 22 + i * 4]], .7, .7, '#a8906a')) })],
+    coins: [E(18, 28, 10, 10, '#ffd84a'), E(30, 22, 10, 10, '#f4b41a', { o: [E(30, 22, 5, 5, '#ffe27a')] })] }[k], { size: 48 }); },
+  // The biggest piece of the king that you still need comes up a little more often.
+  deal() { const old = ['shell', 'leaf', 'tusk', 'egg', 'fang'], king = ['skull', 'ribs', 'tail'].filter(k => !DIG.bag()[k]), L = [Math.random() < .3 && king.length ? pick(king) : pick(old), Math.random() < .25 ? pick(old) : 'coins', 'candy', pick(['coins', 'bcandy', 'fern', 'lcharm', 'candy'])]; return L; },
+};
+async function digSite() {
+  const { W: GW, H: GH, C } = DIG, X0 = (W - GW * C) / 2, Y0 = 22, rock = Array.from({ length: GH }, (_, y) => Array.from({ length: GW }, (_, x) => 1 + Math.round(vnoise(x / 2.4, y / 2.4, tick % 997) * 3))), items = [];
+  for (const k of DIG.deal()) { const s = DIG.SHAPE[k], w = s[0].length, h = s.length; for (let t = 0; t < 60; t++) { const x = rnd(0, GW - w), y = rnd(0, GH - h), cells = s.flatMap((r, j) => [...r].flatMap((c, i) => c === '1' ? [[x + i, y + j]] : [])); if (items.some(q => q.cells.some(([a, b]) => cells.some(([c, d]) => Math.abs(a - c) < 1 && Math.abs(b - d) < 1)))) continue; items.push({ k, x, y, w, h, cells, got: 0 }); break; } }
+  DIG.left(); let wall = 100, tool = 0, cx = 6, cy = 4, sh = 0, over = 0, bits_ = []; S_.dig.n++; saveGame(); Sound.play('cave');
+  await new Promise(res => { const hit = (x, y) => { if (over || x < 0 || y < 0 || x >= GW || y >= GH) return; cx = x; cy = y; const K = tool ? [[0, 0, 2], [1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 1], [-1, 1, 1], [1, -1, 1], [-1, -1, 1]] : [[0, 0, 2], [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1]]; for (const [a, b, n] of K) if (rock[y + b]?.[x + a] > 0) { rock[y + b][x + a] = Math.max(0, rock[y + b][x + a] - n); for (let i = 0; i < 3; i++) bits_.push({ x: X0 + (x + a + .5) * C, y: Y0 + (y + b + .5) * C, vx: (Math.random() - .5) * 3, vy: -Math.random() * 2.6, l: 22 }); } wall -= tool ? 5.4 : 2.4; sh = tool ? 7 : 4; Sound.fx(tool ? 'weak' : 'hit');
+      for (const q of items) if (!q.got && q.cells.every(([a, b]) => rock[b][a] <= 0)) { q.got = 1; Sound.fx('item'); tell(`${q.k === 'coins' ? 'Old coins' : FOSSILS[q.k]?.[0] || ITEMS[q.k].n}!`); } if (items.every(q => q.got)) { over = 80; Sound.fx('crest'); } else if (wall <= 0) { over = 90; Sound.fx('faint'); sh = 20; } };
+    const l = push({ full: true, key(k) { if (k === 'b') { tool ^= 1; Sound.fx('move'); } if (k === 'start') { over ||= 1; } const d = DIR[k]; if (d) { cx = clamp(cx + d[0], 0, GW - 1); cy = clamp(cy + d[1], 0, GH - 1); } if (k === 'a') hit(cx, cy); }, update() { if (sh) sh--; bits_ = bits_.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += .2; return --b.l > 0; }); if (over && --over === 0) { drop(l); res(); } }, draw(g) {
+      fill(g, '#2a2036'); const ox = sh && !CALM ? Math.round(Math.sin(tick * 2.4) * sh / 3) : 0; g.save(); g.translate(ox, 0); rect(g, X0 - 3, Y0 - 3, GW * C + 6, GH * C + 6, '#1a1222'); for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { rect(g, X0 + x * C, Y0 + y * C, C, C, (x + y) % 2 ? '#8a5e42' : '#84583e'); if (hash(x, y, 4) > .6) rect(g, X0 + x * C + 4, Y0 + y * C + 6, 3, 2, '#744a34'); }
+      for (const q of items) { const c = DIG.SHAPE[q.k] && (FOSSILS[q.k] || q.k === 'coins') ? DIG.art(q.k) : itemArt(q.k); g.drawImage(c, X0 + q.x * C, Y0 + q.y * C, q.w * C, q.h * C); if (q.got && tick % 20 < 10) { g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(X0 + q.x * C + .5, Y0 + q.y * C + .5, q.w * C - 1, q.h * C - 1); } }
+      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const r = rock[y][x]; if (!r) continue; const c = ['', '#b08a66', '#94704e', '#7a7488', '#5e586e'][r], X = X0 + x * C, Y = Y0 + y * C; rect(g, X, Y, C, C, css(ramp(c)[1])); rect(g, X, Y, C - 1, C - 1, c); rect(g, X + 1, Y + 1, C - 4, 2, css(ramp(c)[3])); if (r > 2) { rect(g, X + 3, Y + 6, 4, 1, css(ramp(c)[1])); rect(g, X + 7, Y + 9, 3, 1, css(ramp(c)[1])); } }
+      if (!over) { g.strokeStyle = tick % 30 < 18 ? '#ffffff' : GOLD; g.lineWidth = 2; g.strokeRect(X0 + cx * C, Y0 + cy * C, C, C); } for (const b of bits_) rect(g, b.x, b.y, 2, 2, '#c8a888'); g.restore(); taps.push([X0, Y0, GW * C, GH * C, () => {}]); for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) taps.unshift([X0 + x * C, Y0 + y * C, C, C, () => hit(x, y)]);
+      text(g, 'The wall', 6, 6, PAPER); bar(g, 54, 7, 120, wall / 100, wall < 30 ? CORAL : '#4cc46a', wall < 30 ? '#a83a30' : '#2c9456'); textR(g, `${items.filter(q => q.got).length} of ${items.length}`, W - 6, 6, GOLD); [['Pick', 0], ['Hammer', 1]].forEach(([s, i]) => { pill(g, 6 + i * 66, 146, 62, 20, INK); pill(g, 7 + i * 66, 147, 60, 18, tool === i ? GOLD : '#5a4a6a'); textC(g, s, 37 + i * 66, 152, tool === i ? INK : PAPER); taps.push([4 + i * 66, 143, 64, 26, () => { tool = i; Sound.fx('move'); }]); }); pill(g, 172, 146, 62, 20, INK); pill(g, 173, 147, 60, 18, '#8a4a4a'); textC(g, 'Leave', 203, 152, PAPER); taps.push([170, 143, 66, 26, () => { over ||= 1; }]);
+      if (over > 1) { panel(g, 60, 66, 120, 26); textC(g, wall <= 0 ? 'The wall came down!' : 'That\'s everything!', 120, 75, wall <= 0 ? CORAL : TEAL); } } }); });
+  const got = items.filter(q => q.got); TROPHY.add('dig'); Sound.play(songNow()); if (!got.length) return say('Nothing this time. There\'s a lot of dust in your hair.'); let c = 0; for (const q of got) { if (q.k === 'coins') c += 60 + topLv() * 4; else if (FOSSILS[q.k]) { DIG.bag()[q.k] = (DIG.bag()[q.k] || 0) + 1; const l = push({ draw(g) { panel(g, 90, 40, 60, 60, '#cfeadf'); g.drawImage(DIG.art(q.k), 96, 46); } }); Sound.fx('crest'); await say(`You dug up a fossil: the ${FOSSILS[q.k][0]}!${F_().fossil1 ? '' : ' Take it to the workbench, under Digging, to wake it up.'}`); F_().fossil1 = 1; drop(l); } else await give(q.k, 1); } if (c) { S_.coins += c; await say(`And ${c} coins that somebody dropped a thousand years ago.`); } saveGame();
+}
+async function wakePage() {
+  const KS = Object.keys(FOSSILS); let at = 0; for (;;) {
+    const B_ = DIG.bag(), back = push({ full: true, draw(g) { page(g, 'Workbench', 'Back'); taps.push([190, 0, 50, 17, () => key('b')]); } }), able = k => FOSSILS[k][2] === 3 ? ['skull', 'ribs', 'tail'].every(q => B_[q] > 0) : B_[k] > 0;
+    const i = await choose([...KS.map(k => ({ t: FOSSILS[k][0], r: 'x' + (B_[k] || 0), rc: able(k) ? CORAL : undefined })), { t: 'Back' }], { x: 6, y: 22, w: 130, rows: 9, lh: 12, at, frame: (g, s) => { const k = KS[s]; panel(g, 142, 22, 94, 92, '#cfeadf'); if (k) { g.globalAlpha = B_[k] ? 1 : .25; g.drawImage(DIG.art(k), 153, 32, 72, 72); g.globalAlpha = 1; } panel(g, 3, 143, 234, 31); wrap(!k ? 'Back to the digging.' : FOSSILS[k][2] === 3 ? able(k) ? 'All three pieces of the king! Put it together!' : 'One of three pieces: a skull, some ribs and a tail.' : able(k) ? `Wake it up! It will be ${S_.seen[FOSSILS[k][1]] ? DEX[FOSSILS[k][1]].name : 'something very old'}.` : 'You haven\'t got one yet. Go and dig!', 214).slice(0, 2).forEach((r, n) => text(g, r, 13, 149 + n * 11)); } }); drop(back);
+    if (i < 0 || i === KS.length) return; at = i; const k = KS[i]; if (!able(k)) { Sound.fx('bump'); continue; } const id = FOSSILS[k][1]; if (!await ask(FOSSILS[k][2] === 3 ? 'Put the three great pieces together?' : `Wake up the ${FOSSILS[k][0]}?`, 'Yes!', 'Not yet')) continue; for (const q of FOSSILS[k][2] === 3 ? ['skull', 'ribs', 'tail'] : [k]) B_[q]--; saveGame(); await wakeUp(k, id);
+  }
+}
+async function wakeUp(k, id) {
+  let t0 = 0, white = 0, sh = 0; const l = push({ full: true, key() {}, draw(g) { fill(g, '#1c2a44'); for (let i = 0; i < 34; i++) { const u = (i / 34 + tick / 300 * (1 + t0 * 5)) % 1, a = i * 2.4 + tick / 60; rect(g, 120 + Math.cos(a) * (1 - u) * 150, 70 + Math.sin(a) * (1 - u) * 100, 2, 2, i % 2 ? '#8affd8' : '#ffe28a'); } g.fillStyle = '#3a5070'; g.beginPath(); g.ellipse(120, 116, 50, 11, 0, 0, 7); g.fill(); g.globalAlpha = .2 + t0 * .4; g.fillStyle = '#8affd8'; g.beginPath(); g.arc(120, 78, 24 + t0 * 30 + Math.sin(tick / 4) * 3, 0, 7); g.fill(); g.globalAlpha = 1; const j = sh ? Math.round(Math.sin(tick * 1.9) * sh) : 0; g.drawImage(DIG.art(k), 84 + j, 40, 72, 72); if (white) { g.globalAlpha = white; rect(g, -VX, 0, VW, H, '#ffffff'); g.globalAlpha = 1; } } });
+  Sound.fx('door'); await say('You put it on the stone, and turn the big brass key. It gets warm.', { auto: 1100 }); for (const n of [2, 3, 5]) { sh = n; Sound.fx('shake'); await wait(420); sh = 0; t0 = n / 5; await wait(330); } Sound.fx('evolve'); await tween(700, t => white = t); drop(l); TROPHY.add('wake'); if (!S_.wears?.hat29) { (S_.wears ||= {}).hat29 = 1; tell('New hat for beasts: Miner helmet!'); }
+  await newFriend(id, clamp(topLv() - 3, 5, id === 'rexcavate' ? 70 : 60), undefined, `CRACK! It's awake! It's ${DEX[id].name}, and it hasn't had breakfast for ten thousand years!`);
+}
+async function digPage() {
+  for (;;) { const n = DIG.left(), i = await choose([{ t: 'Dig', r: `${n} left today`, off: n <= 0 }, { t: 'Workbench', r: `${Object.values(DIG.bag()).reduce((a, b) => a + b, 0)} fossils` }, 'Back'], { x: 40, y: 50, w: 160, lh: 17, title: 'Digging', frame: g => { panel(g, 3, 134, 234, 40); wrap('Chip the rock away before the wall falls down. The pick is gentle. The hammer is quick, and the wall doesn\'t like it.', 214).slice(0, 3).forEach((r, q) => text(g, r, 13, 139 + q * 11)); } }); if (i === 0) await digSite(); else if (i === 1) await wakePage(); else return; }
+}
+FUN.push(['Digging', () => `${DIG.left()} left today`, 'Find fossils in the rock, and bring ancient beasts back to life.', digPage, 2]);
+</script><script>
+// ---- trophies: things to be proud of. They stay with you, whatever adventure you are on. ----
+const TROPHY = (() => {
+  let T_ = null; try { T_ = JSON.parse(localStorage.getItem('tamewild.trophies')); } catch {} if (!T_ || typeof T_ !== 'object') T_ = {}; T_.got ||= {}; T_.n ||= {}; T_.fairs ||= {}; const keep = () => { try { localStorage.setItem('tamewild.trophies', JSON.stringify(T_)); } catch {} };
+  const n = k => T_.n[k] || 0, kinds = () => Object.keys(S_.tamed).length, top = () => Math.max(0, ...S_.party.map(b => b.lv)), have = L => L.filter(k => S_.tamed[k]).length, ANC = Object.values({ a: 'trilobop', b: 'fernosaur', c: 'mammuffin', d: 'dodough', e: 'sabrekit', f: 'rexcavate' });
+  // id, name (also the title you can wear), what to do, how far along, how many, what else you get. New ones go at the end: a title travels as a number.
+  const L = [
+    ['kinds10', 'Beast Friend', 'Tame 10 kinds of beast.', kinds, 10], ['kinds100', 'Collector', 'Tame 100 kinds of beast.', kinds, 100], ['kinds300', 'Living Fieldbook', 'Tame 300 kinds of beast.', kinds, 300], ['shiny10', 'Star Finder', 'Find 10 kinds of shiny.', () => Object.keys(S_.shiny || {}).length, 10, 'top:halo'],
+    ['solo', 'Lone Star', 'Beat a Warden with only one beast on your team.', () => n('solo'), 1, 'face:starry'], ['story', 'Sky Mender', 'Finish the story.', () => F_().won_all ? 1 : 0, 1, 'top:laurel'], ['crests16', 'Crest Keeper', 'Win all 16 crests.', () => crests(), 16], ['dark10', 'Light Bringer', 'Give 10 dark beasts their light back.', () => n('dark'), 10, 'face:moon'],
+    ['burst20', 'Big Hitter', 'Win 20 battles where you used Beast Burst.', () => n('burst'), 20], ['volcano', 'Lava Walker', 'Tame the heart of Volcano Island.', () => have(['calderox']), 1, 'top:horns'], ['world', 'World Wanderer', 'Tame the rulers of the sky, the sea, the caves and the volcano.', () => have(['zenithryx', 'abyssaur', 'gravelord', 'calderox']), 4], ['tower20', 'High Climber', 'Reach floor 20 of the Endless Tower.', () => S_.tower?.best || 0, 20],
+    ['meal15', 'Master Chef', 'Cook 15 meals.', () => n('meal'), 15, 'top:chef'], ['dig20', 'Deep Digger', 'Go digging 20 times.', () => n('dig'), 20, 'top:miner'], ['ancient6', 'Bone Boss', 'Wake all six kinds of ancient beast.', () => have(ANC), 6], ['fairs4', 'All Year Round', 'Win a prize at all four season fairs.', () => Object.keys(T_.fairs).length, 4, 'top:party'],
+    ['holiday8', 'Life of the Party', 'Open 8 holiday presents.', () => n('holiday'), 8], ['photo5', 'Snap Happy', 'Take 5 photos.', () => n('photo'), 5], ['swap5', 'Pen Pal', 'Make 5 mystery trades.', () => n('swap'), 5], ['one3', 'Unbroken', 'Win 3 crests in One Life mode.', () => MODE.one() ? crests() : 0, 3, 'top:knight'],
+    ['mix3', 'Shuffler', 'Win 3 crests in Random mode.', () => MODE.mix() ? crests() : 0, 3, 'top:jester'], ['coins', 'Money Bags', 'Have 50,000 coins at once.', () => S_.coins, 50000], ['lv100', 'Top of the World', 'Raise a beast to level 100.', top, 100], ['fuse5', 'Mad Scientist', 'Make 5 fused beasts.', () => Object.keys(S_.fused || {}).length, 5], ['fish20', 'Gone Fishing', 'Catch 20 things with a rod.', () => S_.fish || 0, 20],
+  ];
+  const A = { L }; A.off = () => !S_ || S_.room || S_.cheated || S_.admin || ADMIN.on; A.add = k => { if (A.off()) return; T_.n[k] = n(k) + 1; keep(); }; A.fair = k => { if (A.off()) return; T_.fairs[k] = 1; keep(); }; A.has = id => !!T_.got[id]; A.count = () => L.filter(q => T_.got[q[0]]).length;
+  A.check = () => { if (A.off()) return; for (const q of L) if (!T_.got[q[0]] && q[3]() >= q[4]) { T_.got[q[0]] = 1; keep(); Sound.fx('crest'); tell(`Trophy: ${q[1]}!`); return; } };
+  // Outfits that have to be won. '' when it is yours, or the name of the trophy.
+  A.lock = (part, v) => { const q = L.find(q => q[5] === part + ':' + v); return !q || T_.got[q[0]] ? '' : q[1]; };
+  A.title = i => L[i - 1]?.[1] || ''; A.mine = () => A.title(num(me_().title, 0, L.length));
+  A.page = async () => {
+    let at = 0; for (;;) {
+      const back = push({ full: true, draw(g) { page(g, 'Trophies', `${A.count()} of ${L.length}`); } }), i = await choose([...L.map((q, i) => ({ t: q[1], icon: cupPic(!!T_.got[q[0]]), r: num(me_().title, 0, 99) === i + 1 ? 'Worn' : T_.got[q[0]] ? 'Won!' : A.off() ? '' : `${Math.min(q[4], q[3]())}/${q[4]}`, rc: T_.got[q[0]] ? CORAL : undefined })), { t: 'Back' }], { x: 6, y: 21, w: 228, rows: 7, lh: 16, at, frame: (g, s) => { const q = L[s], w = q?.[5]?.split(':'); panel(g, 3, 144, 234, 30); if (!q) return text(g, 'Back to Adventures.', 13, 150); wrap(q[2], 214).slice(0, 1).forEach(r => text(g, r, 13, 149)); text(g, w ? `Prize: the title, and ${{ halo: 'a halo', starry: 'star face paint', laurel: 'a golden wreath', moon: 'moon face paint', horns: 'horns', chef: 'a chef hat', miner: 'a miner helmet', party: 'a party hat', knight: 'a knight helmet', jester: 'a jester hat' }[w[1]]} to wear` : 'Prize: the title', 13, 160, TEAL); } }); drop(back);
+      if (i < 0 || i === L.length) return; at = i; const q = L[i]; if (!T_.got[q[0]]) { Sound.fx('bump'); if (A.off()) await say(S_?.room ? 'Trophies are won in your own adventure.' : 'A game that used cheat codes can\'t win trophies.'); continue; } const on = num(me_().title, 0, 99) === i + 1; me_().title = on ? 0 : i + 1; saveMe(); if (NET.on) NET.at(); BOARD.touch(); Sound.fx('ok'); await say(on ? 'You put the title away.' : `You are now ${me_().name || 'a tamer'}, ${q[1]}! Everybody can see it.`);
+    }
+  };
+  return A;
+})();
+const cupPic = on => cupPic[+on] ||= sculpt([P([[3, 2], [13, 2], [11.6, 9], [4.4, 9]], on ? '#f4c02a' : '#a89cb0'), T([[3, 3], [1, 5], [4, 7]], .8, .8, on ? '#f4c02a' : '#a89cb0'), T([[13, 3], [15, 5], [12, 7]], .8, .8, on ? '#f4c02a' : '#a89cb0'), P([[7, 9], [9, 9], [9, 12], [7, 12]], on ? '#d89a1a' : '#8a8094'), P([[4, 12], [12, 12], [12, 14], [4, 14]], on ? '#8a5a34' : '#6a6074')], { size: 16 });
+FUN.push(['Trophies', () => `${TROPHY.count()} of ${TROPHY.L.length}`, 'Goals to reach. Each one is a title to wear, and some are outfits.', TROPHY.page, 0]);
+</script><script>
+// ---- photo mode: put your team where you like, add stickers, and keep the picture ----
+const PHOTO = (() => {
+  const POSES = [['Standing', () => ({}), ''], ['Proud', r => ACTS.POSE.proud(r), ''], ['Roaring', r => ACTS.POSE.roar(r), ''], ['Rearing up', r => ACTS.POSE.rise(r), ''], ['Ready', r => ACTS.POSE.low(r), ''], ['Shy', r => ACTS.POSE.small(r), ''], ['Calling', r => ACTS.POSE.call(r), ''], ['Asleep', () => ({}), 'sleep']];
+  const star = (x, y, r, c, k = 5) => P(KIT.star(x, y, r, k, .48), c), STICK = { // on a square of 32
+    Star: () => [star(16, 17, 14, '#ffd84a')], Heart: () => [S([[16, 29], [3, 15], [6, 5], [16, 10], [26, 5], [29, 15]], '#ff5a8a', { o: [E(10, 11, 2.4, 2, '#ffd0e0', { flat: 1 })] })], Sun: () => [star(16, 16, 15, '#ffb03a', 9), E(16, 16, 8, 8, '#ffe27a', { o: [E(13, 15, 1, 1.4, '#241c38', { flat: 1 }), E(19, 15, 1, 1.4, '#241c38', { flat: 1 }), T([[13, 18.5], [16, 20], [19, 18.5]], .6, .6, '#241c38', { flat: 1 })] })], Moon: () => [S([[20, 3], [9, 7], [5, 17], [10, 27], [22, 29], [15, 21], [14, 11]], '#ffe9a0')], Flower: () => [0, 1, 2, 3, 4].map(i => E(16 + Math.cos(i * 1.257) * 8, 16 + Math.sin(i * 1.257) * 8, 6, 6, '#ff9ac8')).concat(E(16, 16, 5, 5, '#ffe27a')), Note: () => [E(9, 25, 5, 4, '#7a55c8'), E(24, 22, 5, 4, '#7a55c8'), T([[13, 24], [13, 7], [28, 4], [28, 21]], 1.2, 1.2, '#7a55c8')], Crown: () => [P([[4, 26], [2, 8], [10, 16], [16, 4], [22, 16], [30, 8], [28, 26]], '#f4c02a', { o: [E(16, 21, 2.4, 2.4, '#e2503f', { flat: 1 }), E(8, 21, 1.6, 1.6, '#4ac0f0', { flat: 1 }), E(24, 21, 1.6, 1.6, '#4ac0f0', { flat: 1 })] })], Balloon: () => [T([[16, 21], [14, 26], [17, 32]], .6, .6, '#8a8094'), E(16, 11, 9, 11, '#e2403f', { o: [E(13, 7, 2, 3, '#ffc0c0', { flat: 1 })] })], Ghost: () => [S([[6, 28], [6, 12], [16, 3], [26, 12], [26, 28], [21, 24], [16, 29], [11, 24]], '#f0ecff', { o: [E(12, 13, 2, 3, '#241c38', { flat: 1 }), E(20, 13, 2, 3, '#241c38', { flat: 1 })] })], Bolt: () => [P([[18, 1], [6, 18], [14, 18], [11, 31], [26, 12], [17, 12], [22, 1]], '#ffe04a')] };
+  const WORDS = ['WOW!', 'BEST FRIENDS', 'HELLO!', 'OOPS!', 'GOOD MORNING', 'WE DID IT!'], stick = k => stick[k] ||= sculpt(STICK[k](), { size: 32 }), FRAMES = ['None', 'White card', 'Film', 'Gold', 'Night sky'], SCALE = 4;
+  const BACK = () => ['meadow', 'wood', 'ridge', 'summit', ...Object.keys(SCENES)].filter((k, i, a) => a.indexOf(k) === i), nice = k => Object.values(MAPS).find(m => m.bg === k)?.name || k[0].toUpperCase() + k.slice(1);
+  const A = { album: () => { try { const L = JSON.parse(localStorage.getItem('tamewild.album')); return Array.isArray(L) ? L.filter(s => typeof s === 'string' && s.startsWith('data:image/png')).slice(0, 12) : []; } catch { return []; } } };
+  const store = L => { for (; ;) { try { localStorage.setItem('tamewild.album', JSON.stringify(L)); return; } catch { if (!L.length) return; L.pop(); } } };
+  function drawThing(g, q) {
+    if (q.t === 'you') { const c = tamerArt(LOOK.you, !!q.back), s = q.s * 1.1, w = c.width * s, h = c.height * s; g.save(); g.translate(q.x, q.y); if (q.flip) g.scale(-1, 1); g.fillStyle = 'rgba(30,20,50,.2)'; g.beginPath(); g.ellipse(0, 0, 20 * s, 4 * s, 0, 0, 7); g.fill(); g.drawImage(c, Math.round(-w / 2), Math.round(-h + 4 * s), Math.round(w), Math.round(h)); g.restore(); return; }
+    if (q.t === 'b') { const a = q.act; a.x = q.x; a.y = q.y; a.s = a.s1 = q.s; a.face = q.flip ? 1 : -1; a.hot = tick + 9; const p = POSES[q.pose]; a.A = p[1](a.r); a.mood = p[2]; a.live = 1; LIVE.shadow(g, a); LIVE.draw(g, a); return; }
+    if (q.t === 's') { const w = 32 * q.s; g.drawImage(stick(q.k), Math.round(q.x - w / 2), Math.round(q.y - w), Math.round(w), Math.round(w)); return; } const k = Math.max(1, Math.round(q.s * 1.5)), w = textW(q.k) * k; pill(g, q.x - w / 2 - 6, q.y - 10 * k - 6, w + 12, 10 * k + 7, INK); pill(g, q.x - w / 2 - 5, q.y - 10 * k - 5, w + 10, 10 * k + 5, '#ffffff'); text(g, q.k, Math.round(q.x - w / 2), q.y - 9 * k - 1, CORAL, null, k);
+  }
+  const boxOf = q => q.t === 'b' ? [q.act.r.all.w * .5 * q.s, q.act.r.all.h * q.s] : q.t === 'you' ? [16 * q.s, 62 * q.s] : q.t === 's' ? [16 * q.s, 32 * q.s] : [textW(q.k) * q.s * .8 + 6, 18 * q.s];
+  function scene_(g, z) {
+    g.drawImage(battleBg(z.bg), -PAD, 0); for (const q of [...z.L].sort((p, q) => (p.t === 's' || p.t === 'w') - (q.t === 's' || q.t === 'w') || p.y - q.y)) drawThing(g, q);
+    const f = z.frame, X = -VX, Wd = VW; if (f === 1) { rect(g, X, 0, Wd, 8, '#fffaf0'); rect(g, X, 0, 8, H, '#fffaf0'); rect(g, X + Wd - 8, 0, 8, H, '#fffaf0'); rect(g, X, H - 24, Wd, 24, '#fffaf0'); } if (f === 2) { rect(g, X, 0, Wd, 13, '#17131f'); rect(g, X, H - 13, Wd, 13, '#17131f'); for (let x = X + 5; x < X + Wd; x += 13) { rect(g, x, 4, 7, 5, '#f4efe4'); rect(g, x, H - 9, 7, 5, '#f4efe4'); } } if (f === 3) for (const [a, c] of [[0, '#7a4c1a'], [1, '#f4c02a'], [4, '#ffe89a'], [5, '#c8902a'], [7, '#7a4c1a']]) { g.strokeStyle = c; g.lineWidth = a === 1 ? 3 : 1; g.strokeRect(X + a + .5, a + .5, Wd - a * 2 - 1, H - a * 2 - 1); }
+    if (f === 4) for (let i = 0; i < 90; i++) { const a = i % 4, u = hash(i, 1, 6), v = hash(i, 2, 6) ** 2 * 18, x = a < 2 ? X + u * Wd : a === 2 ? X + v : X + Wd - v, y = a > 1 ? u * H : a ? H - v : v; rect(g, x, y, 2, 2, '#1c1a48'); rect(g, x, y, 1, 1, i % 3 ? '#fff6c0' : '#a8c8ff'); } if (z.name) { const s = `${me_().name || 'Me'}${TROPHY.mine() ? ', ' + TROPHY.mine() : ''}`; text(g, s, X + 13, H - 14, f === 1 ? '#5a4a6a' : PAPER, f === 1 ? null : INK); }
+  }
+  A.scene = scene_;
+  // The picture, four times as large, without any of the buttons.
+  function shoot(z) { const c = document.createElement('canvas'); c.width = Math.round(VW) * SCALE; c.height = H * SCALE; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.scale(SCALE, SCALE); g.translate(VX, 0); scene_(g, z); return c; }
+  // One of: 'saved' (the phone's gallery), 'down' (a download), 'album' (this app can only keep it inside the game).
+  function out(c) {
+    const name = `beast-light-${NOW().getFullYear()}-${String(md_(NOW())).padStart(4, '0')}-${Date.now() % 100000}.png`, url = c.toDataURL('image/png'); if (globalThis.Photos?.save) { try { return Photos.save(name, url.slice(22)) ? 'saved' : 'album'; } catch { return 'album'; } } if (/; wv\)/.test(navigator.userAgent)) return 'album';
+    try { const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); return 'down'; } catch { return 'album'; }
+  }
+  const needApp = () => globalThis.Photos ? '' : ' To save photos to your phone as well, install the newest app from the website.';
+  A.page = async () => {
+    const T_ = S_.party.filter(b => b.hp > -1), z = { bg: BACK().includes(M?.bg) ? M.bg : 'meadow', frame: 0, name: 1, L: [{ t: 'you', x: 120, y: 142, s: 1 }, ...T_.slice(0, 6).map((b, i) => ({ t: 'b', b, act: LIVE.make(skin(b), { lit: b.lit }), x: [72, 170, 38, 204, 100, 142][i], y: [146, 146, 126, 126, 164, 164][i], s: .8, pose: [1, 0, 3, 2, 5, 0][i], flip: i % 2 === 0 }))] }; let sel = 1, clean = 0, flash = 0;
+    const wasSong = M?.song; Sound.play('home' in MAPS ? 'dream' : wasSong); const wide = VW / 2 - 6;
+    for (;;) {
+      const act = await new Promise(res => { const end = v => { drop(l); res(v); }, move = (a, b) => { const q = z.L[sel]; if (!q) return; q.x = clamp(q.x + a, 120 - wide, 120 + wide); q.y = clamp(q.y + b, 30, H - 2); }; const l = push({ full: true, key(k) { if (k === 'b') return end('out'); if (k === 'a') return end('menu'); const d = DIR[k]; if (d) move(d[0] * 4, d[1] * 4); }, draw(g) {
+        scene_(g, z); const q = z.L[sel]; if (q) { const [w, h] = boxOf(q), u = tick % 40 < 26 ? '#ffffff' : GOLD; for (const [a, b] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { const x = Math.round(q.x + a * w), y = Math.round(q.y - b * h); rect(g, a < 0 ? x : x - 5, y - (b ? 0 : 1), 6, 1, u); rect(g, x, b ? y : y - 5, 1, 6, u); } }
+        taps.push([-VX, 0, VW, H, () => tapped_(...tapAt.at)]); const B_ = [['Menu', () => key('a')], ['Pose', () => pose()], ['Flip', () => { if (q) q.flip = !q.flip; }], ['+', () => size(1)], ['-', () => size(-1)], ['Next', () => { sel = (sel + 1) % Math.max(1, z.L.length); }], ['SNAP', () => end('snap')], ['Done', () => key('b')]]; let x = 2; const pose = () => { if (q?.t === 'b') q.pose = (q.pose + 1) % POSES.length; else if (q?.t === 'you') q.back = !q.back; }, size = d => { if (q) q.s = clamp(q.s + d * .1, .4, 2.4); };
+        for (const [s, fn] of B_) { const w = textW(s) + 11, red = s === 'SNAP'; pill(g, x, 2, w, 15, INK); pill(g, x + 1, 3, w - 2, 13, red ? CORAL : '#fff6e4'); text(g, s, x + 6, 6, red ? '#ffffff' : INK); taps.unshift([x - 1, 0, w + 1, 20, () => { Sound.fx('move'); fn(); }]); x += w + 1; }
+        const tapped_ = (X, Y) => { let best = -1; z.L.forEach((q, i) => { const [w, h] = boxOf(q); if (Math.abs(X - q.x) < w + 2 && Y < q.y + 4 && Y > q.y - h - 2 && (best < 0 || Math.abs(X - q.x) < Math.abs(X - z.L[best].x))) best = i; }); if (best >= 0 && best !== sel) { sel = best; Sound.fx('move'); } else if (z.L[sel]) { z.L[sel].x = X; z.L[sel].y = clamp(Y + (best === sel ? 0 : 6), 30, H - 2); } };
+      } }); });
+      if (act === 'out') { const l3 = push({ full: true, draw(g) { scene_(g, z); } }), yes = await ask('Put the camera away?', 'Yes', 'Keep playing'); drop(l3); if (!yes) continue; break; }
+      if (act === 'snap') {
+        const c = shoot(z), small = document.createElement('canvas'); small.width = Math.round(VW); small.height = H; const sg = small.getContext('2d'); sg.imageSmoothingEnabled = false; sg.drawImage(c, 0, 0, small.width, small.height); const l = push({ full: true, key() {}, draw(g) { scene_(g, z); g.globalAlpha = flash; rect(g, -VX, 0, VW, H, '#ffffff'); g.globalAlpha = 1; } }); Sound.fx('ok'); flash = 1; await tween(420, t => flash = 1 - t); drop(l);
+        store([small.toDataURL('image/png'), ...A.album()].slice(0, 12)); TROPHY.add('photo'); const how = out(c), l3 = push({ full: true, draw(g) { scene_(g, z); } }); await say({ saved: 'Click! It\'s in your phone\'s gallery, and in your album.', down: 'Click! The picture is in your downloads, and in your album.', album: 'Click! It\'s in your album.' + needApp() }[how]); drop(l3); continue;
+      }
+      const has = z.L[sel], L = ['Backdrop', 'Frame', 'Add a sticker', 'Add some words', 'Add a beast', ...(has ? ['Remove this one'] : []), z.name ? 'Hide my name' : 'Show my name', 'My album', 'Back'], l2 = push({ full: true, draw(g) { scene_(g, z); } }), i = await choose(L, { x: 130, y: 22, w: 106, rows: 9, lh: 14 }), k = L[i];
+      const pickOne = async (names, at, live) => { const was = at; const j = await choose(names, { x: 6, y: 22, w: 112, rows: 9, at, onMove: live }); if (j < 0) live?.(was); return j; };
+      if (k === 'Backdrop') { const N = BACK(), w = z.bg; await pickOne(N.map(nice), N.indexOf(w), j => z.bg = N[j]); } if (k === 'Frame') await pickOne(FRAMES, z.frame, j => z.frame = j); if (k === 'Add a sticker' || k === 'Add some words') { if (z.L.length > 24) await say('That\'s plenty of things for one picture!'); else { const N = k === 'Add a sticker' ? Object.keys(STICK) : WORDS, j = await pickOne(N, 0); if (j >= 0) { z.L.push({ t: k === 'Add a sticker' ? 's' : 'w', k: N[j], x: 120, y: 60, s: 1 }); sel = z.L.length - 1; } } }
+      if (k === 'Add a beast') { const have_ = z.L.map(q => q.b), N = [...S_.party, ...S_.box].filter(b => !have_.includes(b)); if (z.L.filter(q => q.t === 'b').length > 8) await say('It\'s getting crowded in here!'); else if (!N.length) await say('Everybody\'s already in the picture!'); else { const j = await pickOne(N.map(b => DEX[b.id].name), 0); if (j >= 0) { z.L.push({ t: 'b', b: N[j], act: LIVE.make(skin(N[j]), { lit: N[j].lit }), x: 120, y: 150, s: .8, pose: 0, flip: false }); sel = z.L.length - 1; } } } if (k === 'Remove this one') { z.L.splice(sel, 1); sel = Math.max(0, Math.min(sel, z.L.length - 1)); } if (k === 'Hide my name' || k === 'Show my name') z.name ^= 1; drop(l2); if (k === 'My album') await A.book();
+    } if (M) Sound.play(songNow());
+  };
+  A.book = async () => {
+    let L = A.album(), i = 0; if (!L.length) return say('Your album is empty. Say cheese!'); const im = []; const get = j => im[j] ||= Object.assign(new Image(), { src: L[j] });
+    for (;;) { const what = await new Promise(res => { const end = v => { drop(l); res(v); }, l = push({ full: true, key(k) { if (k === 'b') { Sound.fx('back'); end(''); } if (k === 'left' || k === 'right') { i = (i + (k === 'left' ? L.length - 1 : 1)) % L.length; Sound.fx('move'); } if (k === 'a') end('menu'); }, draw(g) { page(g, 'My album', 'Back'); taps.push([190, 0, 50, 17, () => key('b')], [-VX, 20, 40 + VX, 130, () => key('left')], [200, 20, 40 + VX, 130, () => key('right')]); const c = get(i), r = Math.min(1, 190 / (c.width || 240), 128 / 176), w = (c.width || 240) * r, h = 176 * r; rect(g, 120 - w / 2 - 5, 22, w + 10, h + 14, '#fffaf0'); if (c.complete) g.drawImage(c, 120 - w / 2, 27, w, h); text(g, '<', 6, 84, GOLD); textR(g, '>', 235, 84, GOLD); textC(g, `${i + 1} of ${L.length}`, 120, 164, PAPER, '#0f5450'); } }); });
+      if (!what) return; const j = await choose(['Save it again', 'Throw it away', 'Back'], { x: 70, y: 60, w: 100 }); if (j === 0) { const c = get(i), b = document.createElement('canvas'); b.width = c.width * 4; b.height = c.height * 4; const g = b.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, b.width, b.height); const how = out(b); await say(how === 'album' ? 'It couldn\'t be saved outside the game.' + needApp() : 'Saved!'); } if (j === 1 && await ask('Throw this picture away?')) { L.splice(i, 1); im.length = 0; store(L); if (!L.length) return; i = Math.min(i, L.length - 1); } }
+  };
+  return A;
+})();
+FUN.push(['Photo mode', () => { const n = PHOTO.album().length; return n ? `${n} photos` : 'New'; }, 'Pose your team, add stickers, and save the picture.', PHOTO.page, 3]);
+</script><script>
+// ---- Mystery Trade: leave a beast in the basket, and take home one that somebody else left ----
+// The basket is on the relays. Every beast in it lies in a place of its own, and stays there until somebody takes it. Nobody has to wait for anybody.
+const SWAP = (() => {
+  const TOP = 'beastlight/1/swap/', enc = new TextEncoder(), dec = new TextDecoder(), DAY = 6, OLD = 45 * 864e5, MAX = 400;
+  const left = () => { const d = S_.swaps ||= {}; if (d.d !== QUEST.day()) { d.d = QUEST.day(); d.n = 0; } return DAY - d.n; }, mine = () => { try { return JSON.parse(localStorage.getItem('tamewild.swaps')) || []; } catch { return []; } }, keep = id => { try { localStorage.setItem('tamewild.swaps', JSON.stringify([id, ...mine()].slice(0, 60))); } catch {} };
+  // What somebody left. Nothing in it is believed: it is built again from its name, level and moves.
+  function read(d) { try { if (d.length < 5 || d.length > 1200) return null; const o = JSON.parse(dec.decode(d)); if (!Number.isFinite(o?.t) || o.t > Date.now() + 864e5 || o.t < Date.now() - OLD) return null; const b = unpacked(o.b); if (!b || codeOnly(b) || DEX[b.id].fuse) return null; delete b.item; return { b, n: cleanName(o.n) }; } catch { return null; } }
+  const put = (L, topic, b) => { for (const l of L) if (l.up) l.put(topic, b); };
+  // Looks in the basket for a few seconds, takes one, and leaves yours. null: nobody could be reached.
+  async function basket(b) {
+    if (!globalThis.WebSocket) return null; const seen = new Map(), own = new Set(mine()); let L = []; try { L = NET.line(TOP + '+', (d, topic) => { const id = topic.slice(TOP.length); if (!/^[0-9a-z]{16}$/.test(id) || own.has(id)) return; if (!d.length) return void seen.delete(id); if (seen.size < MAX || seen.has(id)) { const q = read(d); if (q) seen.set(id, q); } }, () => {}); } catch { return null; }
+    const t0 = Date.now(); while (Date.now() - t0 < 9000 && !(L.some(l => l.up) && Date.now() - t0 > 3600)) await new Promise(r => setTimeout(r, 100)); if (!L.some(l => l.up)) { L.forEach(l => l.stop()); return null; }
+    const ids = [...seen.keys()], id = ids.length ? pick(ids) : '', got = id ? seen.get(id) : null, me = Array.from(crypto.getRandomValues(new Uint8Array(16)), v => 'abcdefghijklmnopqrstuvwxyz234567'[v % 32]).join(''), { it, ...p } = packed(b); if (id) put(L, TOP + id, new Uint8Array(0)); put(L, TOP + me, enc.encode(JSON.stringify({ t: Date.now(), n: me_().name, b: p }))); keep(me); setTimeout(() => L.forEach(l => l.stop()), 2500); return { got };
+  }
+  // The basket was empty: one of the travelers puts something in, so that nobody goes home with nothing.
+  function travelers(b) { const g = pick(GUESTS), lv = clamp(b.lv + rnd(-2, 2), 3, 100), id = grownAt(pick(wildRoots()), lv); return { b: rollShiny(makeBeast(id, lv), SHINY_ODDS * 3), n: g }; }
+  async function page_() {
+    if (S_.room && isPublic()) return say('Mystery trades work in your own adventure, or in a room with friends.'); if (left() <= 0) return say('The basket is resting. You can make six mystery trades a day. Come back tomorrow!'); if (S_.party.length + S_.box.length < 2) return say('You need at least two beasts. You can\'t give away your only friend!');
+    const j = await pickBeast('Send which one?', { note: 'Somebody, somewhere, will look after it.', allow: b => b.lent ? 'This one is only here for the public server.' : S_.party.length < 2 ? 'You can\'t give away your only friend!' : DEX[b.id].fuse ? 'Fused beasts don\'t fit in the basket.' : MODE.one() && S_.party.filter(q => q.hp > 0).length < 2 ? 'You need this one!' : codeOnly(b) ? 'This one won\'t get in the basket.' : true }); if (j < 0) return; const b = S_.party[j];
+    if (!await ask(`Send ${DEX[b.id].name} away for a mystery beast? You can't have it back.`, 'Send it', 'Keep it')) return; S_.swaps.n++;
+    let t = 0, off = 0, got = null, white = 0, came = 0; const L = push({ full: true, key() {}, draw(g) { fill(g, '#2a2a5c'); aurora(g, 1); for (let i = 0; i < 50; i++) rect(g, -VX + hash(i, 1, 2) * VW, hash(i, 2, 2) * 100, 1, 1, '#fff6d0'); for (let i = 0; i < 7; i++) pill(g, -VX + (hash(i, 3, 2) * VW + tick * .3 * (1 + i % 3)) % (VW + 80) - 60, 100 + hash(i, 4, 2) * 60, 60, 12, 'rgba(200,200,255,.16)');
+      const by = Math.sin(tick / 22) * 5, y = lerp(56, -70, came ? 1 - came : off) + by, who = came ? got.b : b; g.strokeStyle = '#8a6a44'; g.lineWidth = 1; for (const u of [-13, 13]) { g.beginPath(); g.moveTo(120 + u * 1.5, y + 14); g.lineTo(120 + u, y + 44); g.stroke(); } for (let k = -2; k < 3; k++) { g.fillStyle = k % 2 ? '#ffd84a' : '#e2503f'; g.beginPath(); g.ellipse(120 + k * 9, y - 6, 9, 27 - Math.abs(k) * 4, 0, 0, 7); g.fill(); } if (!came || white < .5) breathe(g, sprite(skin(who), 'mini'), 107, y + 24); rect(g, 104, y + 44, 32, 14, '#7a4c28'); rect(g, 105, y + 45, 30, 12, '#c89a5a'); for (let k = 0; k < 5; k++) rect(g, 106 + k * 6, y + 45, 1, 12, '#8a5a30');
+      panel(g, 3, 146, 234, 27); textC(g, came ? 'Something is coming down!' : off >= 1 ? 'Looking for somebody\'s basket' + '.'.repeat(tick / 20 % 4 | 0) : `Goodbye, ${DEX[b.id].name}! Be good!`, 120, 156); if (white) { g.globalAlpha = white; rect(g, -VX, 0, VW, H, '#ffffff'); g.globalAlpha = 1; } } });
+    const job = basket(b).catch(() => null); Sound.play('dream'); Sound.fx('whoosh'); await tween(2200, q => off = q * q); const r = await job; got = r?.got || travelers(b); got.b.lv = Math.min(got.b.lv, topLv() + 3); got.b.exp = expAt(got.b.lv); while (DEX[got.b.id].of && Object.values(DEX).some(d => d.evo?.[1] === got.b.id && d.evo[0] > got.b.lv + 3)) got.b.id = Object.values(DEX).find(d => d.evo?.[1] === got.b.id).id; if (!r?.got) got.b.moves = makeBeast(got.b.id, got.b.lv).moves;
+    if (b.item) S_.bag[b.item] = (S_.bag[b.item] || 0) + 1; const at = S_.party.indexOf(b); if (at >= 0) S_.party.splice(at, 1); if (at === 0 && S_.ride) S_.ride = 0; TROPHY.add('swap'); const box_ = S_.party.length >= 6; Sound.fx('bell'); await tween(1700, q => came = Math.max(.01, 1 - (1 - q) * (1 - q))); await tween(260, q => white = q); drop(L); const nb = await newFriend(got.b.id, got.b.lv, got.b, `It's ${DEX[got.b.id].name}, from ${got.n}!${got.b.shiny ? ' And it\'s SHINY!' : ''}`);
+    if (!box_ && at >= 0) { const i = S_.party.indexOf(nb); if (i >= 0) { S_.party.splice(i, 1); S_.party.splice(at, 0, nb); } } Sound.play(songNow()); saveGame(); if (r === null) await say('Nobody could be reached just now, so one of the travelers filled the basket for you.');
+  }
+  return { page: page_, left, basket, read };
+})();
+FUN.push(['Mystery Trade', () => `${SWAP.left()} left today`, 'Send a beast away, and get a surprise from another player.', SWAP.page, 3]);
+</script><script>
+// ---- Volcano Island: a sea of lava, stones that sink, and three great taps that somebody left on ----
+FAR.push('volcano');
+THEME.volcano = { ...THEME.fire, g: ['#6a4c4a', '#775654', '#87625c'], tall: ['#8a3422', '#cc5a28', '#ffb44e'], tree: 'vent', water: ['#ff8a2a', '#e85a20'], foam: '#ffe27a', wall: '~', mote: 'ash' }; PADS.volcano = PADS.fire;
+if (SCENES.fire) SCENES.volcano = SCENES.fire;
+const VOL = { src: q => { if (q[3]) return q[3]; const lava = (x, y) => [0, 1, -1].every(a => [0, 1, -1].every(b => at(MAPS.volcano, x + a, y + b) === '~')); for (let r = 2; r < 20; r++) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (lava(q[0] + a, q[1] + b)) return q[3] = [q[0] + a, q[1] + b]; return q[3] = [1, 1]; }, // the crossings: stones in the lava, [x, y, which beat they sink on]
+  far: [], id: 0, on: 1,
+  beat: () => (tick / 60 * (CALM ? .7 : 1)) % 7, // seconds
+  // 1: up. 0: under. In between it wobbles.
+  up(q) { const t = (VOL.beat() + q[2] * 2.4) % 7; return t < 5 ? 1 : t < 5.9 ? 1 - (t - 5) * .5 : t < 6.7 ? 0 : (t - 6.7) / .3; }, at: (x, y) => VOL.far.find(q => q[0] === x && q[1] === y),
+};
+MAPS.volcano = { id: 'volcano', name: 'Volcano Island', theme: 'volcano', bg: SCENES.volcano ? 'volcano' : 'fire', song: 'deep', noRoad: 1, build() {
+  const g = new Grid(54, 48, '~'); VOL.far = []; for (const [x, y, a, b] of [[27, 40, 9, 5], [9, 32, 7, 6], [45, 32, 7, 6], [27, 25, 7, 5], [10, 13, 7, 5], [44, 13, 7, 5]]) g.blob(x, y, a, b, '.');
+  for (const p of [[[27, 40], [18, 36], [9, 32]], [[27, 40], [36, 36], [45, 32]], [[27, 40], [27, 25]]]) { g.line(p, 1, '=', '~'); g.line(p, 1, ':', '.'); }
+  if ((S_?.taps || []).length >= 3) { g.blob(27, 8, 8, 5, '.'); g.line([[27, 25], [27, 8]], 2, ':', '~'); g.line([[27, 25], [27, 10]], 1, ':', '.'); }
+  // Stones over the lava: from the west shore to the north west, from the east shore to the north east, and in between.
+  const cross = (x0, y0, x1, y1, seed) => { let x = x0, y = y0, i = 0, n = 0; while ((x !== x1 || y !== y1) && n++ < 90) { if (g.a[y][x] === '~') { g.a[y][x] = '='; VOL.far.push([x, y, (i++ / 2 | 0) + seed]); } if (Math.abs(y1 - y) >= Math.abs(x1 - x) && y !== y1) y += Math.sign(y1 - y); else x += Math.sign(x1 - x); } };
+  g.line([[9, 32], [9, 24]], 1, ':', '.').line([[10, 18], [10, 11]], 1, ':', '.').line([[45, 32], [45, 24]], 1, ':', '.').line([[44, 18], [44, 11]], 1, ':', '.').line([[10, 13], [18, 13]], 1, ':', '.').line([[36, 13], [44, 13]], 1, ':', '.');
+  cross(9, 30, 10, 14, 0); cross(45, 30, 44, 14, 1); cross(12, 13, 42, 13, 2); for (const [x, y, a, b] of [[22, 42, 3, 1.6], [33, 42, 3, 1.6], [6, 34, 2.4, 2], [48, 34, 2.4, 2], [23, 26, 2.4, 1.8], [31, 24, 2.4, 1.8], [7, 11, 2.4, 1.6], [47, 11, 2.4, 1.6]]) g.blob(x, y, a, b, ',', '.');
+  g.sow('f', .05, '.', 8); for (let y = 1; y < 47; y++) for (let x = 1; x < 53; x++) if ('.f'.includes(g.a[y][x]) && hash(x, y, 71) < .09 && ![[0, 1], [1, 0], [-1, 0], [0, -1]].some(([a, b]) => ':=~'.includes(g.a[y + b][x + a]))) g.a[y][x] = hash(x, y, 72) < .5 ? 'T' : 'R'; g.spots = {}; g.way = [[27, 40], [27, 25]]; for (const n of NPCS.volcano || []) if ((n.y > 12 || (S_?.taps || []).length >= 3)) g.blob(n.x, n.y, 1.4, 1.4, '.', 'TR,'); return g; },
+  // The stones are drawn as they rise and sink. Under them the bridge pieces are painted over with lava.
+  under(g) { for (const q of VOL.far) { const c = VOL.src(q); g.drawImage(MAPS.volcano.ground, c[0] * 16, c[1] * 16 - 3, 16, 22, q[0] * 16, q[1] * 16 - 3, 16, 22); } for (const q of VOL.far) { const u = VOL.up(q), X = q[0] * 16, Y = q[1] * 16, w = u < 1 && u > 0 ? Math.round(Math.sin(tick * .9)) : 0;  if (u <= 0) { if (tick % 24 < 12) { rect(g, X + 5, Y + 8, 2, 2, '#ffe27a'); rect(g, X + 10, Y + 5, 2, 2, '#ffe27a'); } continue; } const r = 3 + 4 * u | 0; disc_(g, X + 8 + w, Y + 10, r, '#c8481c'); disc_(g, X + 8 + w, Y + 8 + (1 - u) * 3, r, '#3a2834'); disc_(g, X + 8 + w, Y + 7 + (1 - u) * 3, Math.max(1, r - 1), u < 1 ? '#8a4a3a' : '#7a6068'); rect(g, X + 5 + w, Y + 4, 4, 1, '#a08a8c'); } },
+  shut: (x, y) => { const q = VOL.at(x, y); return !!q && VOL.up(q) < .55; },
+  step: (x, y) => { const q = VOL.at(x, y); if (!q) { if (at(M, x, y) !== '~') VOL.shore = [x, y]; return false; } return false; },
+};
+// Standing on a stone when it goes under: OW. Back to the shore.
+const volWatch = () => { if (S_?.map !== 'volcano' || busy || UI.length || fade || scene !== 'world' || YOU.moving) return; const q = VOL.at(YOU.x, YOU.y); if (!q || VOL.up(q) > .05) return; script(async () => { Sound.fx('Ember'); const s = VOL.shore || [27, 40]; for (let i = 0; i < 14; i++) bits.push({ x: YOU.x * 16 + 8, y: YOU.y * 16 + 8, vx: (Math.random() - .5) * 4, vy: -2 - Math.random() * 3, life: 26 }); quake = 3; await wait(240); quake = 0; await fadeOut('white', 200); place('volcano', s[0], s[1], 'down'); banner = 0; syncPos(); const b = alive()[0]; if (b) b.hp = Math.max(1, b.hp - Math.ceil(stat(b, 'hp') * .12)); await fadeIn(240); await say(pick(['HOT! HOT! HOT! You run back to the shore, going "ooh, ooh, ooh."', 'The stone goes under! You\'re back on the shore before your feet know about it.', 'That\'s one pair of socks gone. Wait for the stones to come UP.'])); }); };
+setInterval(volWatch, 60);
+THINGS.hotpool = () => [[E(20, 15, 19, 13, '#8a7478'), E(20, 14, 15, 9.6, '#5ad0d8', { nl: 1, o: [E(15, 12, 5, 2, '#c8fff8', { flat: 1 }), E(26, 17, 4, 1.6, '#a8f0f0', { flat: 1 })] }), E(5, 21, 4, 3.4, '#a89094'), E(35, 20, 4, 3.6, '#a89094')], 40, 12, 6, 30];
+THINGS.lavatap ||= k => [[P([[4, 34], [6, 16], [26, 16], [28, 34]], '#6a5a6a', { o: [T([[7, 22], [25, 22]], .8, .8, '#4a3e4c')] }), T([[16, 16], [16, 8]], 2.2, 2.2, '#8a8494'), T([[6, 7], [26, 7]], 2.4, 2.4, '#d83a34'), T([[16, 2], [16, 12]], 2.4, 2.4, '#d83a34'), E(16, 7, 2.6, 2.6, '#ffd84a'), P([[11, 26], [21, 26], [20, 38], [12, 38]], k === 'off' ? '#3a2a34' : '#ff8a2a', { nl: k === 'off' ? 0 : 1 })], 40, 12, 24, k === 'off' ? 0 : 40];
+const lavaTap = (n, x, y) => [0, 1].map(off => ({ x, y, dir: 'down', thing: off ? 'lavatap:off' : 'lavatap', name: 'A great tap', when: () => !!off === (S_.taps || []).includes(n), talk: async () => { if (off) return say('It\'s off. It\'s still ever so warm.'); if (!await ask('An enormous tap, and lava is pouring out of it. Turn it off?', 'Turn it!', 'Leave it')) return; const L = S_.taps ||= []; L.push(n); Sound.fx('door'); quake = 2; await wait(700); quake = 0; if (L.length < 3) return say(['Squeak. Squeak. SQUEAK. Glup. The lava stops.', L.length === 1 ? 'Two more to go! Who puts a tap on a volcano?' : 'One more! You can hear the mountain gurgling.']);
+  await say('Squeak. Squeak. Glup. All three are off, and the whole sea of lava starts to go DOWN!'); const m = MAPS.volcano; m.a = m.ground = null; m.peopled = 0; const p = [YOU.x, YOU.y]; M = loadMap('volcano'); [YOU.x, YOU.y] = p; quake = 4; await wait(1100); quake = 0; await say('There\'s a road to the crater, straight up from the middle island. Something up there has just woken up without its blanket.'); saveGame(); } }));
+NPCS.volcano = [{ x: 24, y: 41, dir: 'down', thing: 'swirl', name: 'The way home', talk: async () => { if (await ask('Fly back home?')) return comeBack('Lovely, cool, boring grass!'); } },
+  { x: 30, y: 38, dir: 'left', look: LOOK.hiker, name: 'Professor Cinder', roam: 1, talk: () => S_.taps?.length >= 3 ? ['You turned off the VOLCANO! I\'ve been writing it letters!', 'Whatever was asleep in the crater is up now. It\'ll be cold, and it\'ll be cross. I\'d take a Tide beast.'] : ['Welcome to Volcano Island! Mind the floor. And the walls. And the air.', 'There are three great taps, and somebody left them all on. One\'s in the west, one\'s in the east, and one\'s in the middle.', 'The stones in the lava go up and down. When one starts to wobble, MOVE!'] },
+  { x: 33, y: 39, dir: 'down', thing: 'hotpool', name: 'A hot spring', talk: async () => { if (!await ask('It\'s a hot spring, and it\'s just the right kind of hot. Have a rest?')) return; await fadeOut(); if (MODE.one()) S_.party.forEach(b => b.hp > 0 && mend(b)); else S_.party.forEach(mend); Sound.fx('heal'); await fadeIn(); await say('Ahhhhh. Everybody comes out pink, wrinkly, and completely better.'); saveGame(); } },
+  ...lavaTap(1, 10, 11), ...lavaTap(2, 44, 11), ...lavaTap(3, 27, 23), troveAt('vol', 1, 5, 31, [['lcharm', 2], ['hcandy', 1], ['bsalve', 3]]), troveAt('vol', 2, 49, 31, [['gcharm', 4], ['bcandy', 2], ['fern', 2]]), troveAt('vol', 3, 14, 14, [['hcandy', 1], ['lcharm', 3], ['bcandy', 3]]),
+  farBoss('vol', 'calderox', 27, 6, ['The mountain stands up. It wasn\'t a mountain. The mountain is BEHIND it.', 'It was having a lovely hot bath, and somebody\'s turned off all the taps. It\'s looking at YOU.'], 'Calderox leans down, and rests one hot nose on your hat. You haven\'t got a hat any more. You\'ve got a Calderox.', () => S_.taps?.length >= 3)];
+async function volcanoTrip() {
+  if (S_.map === 'volcano') return say('You\'re standing on it! Keep standing. Don\'t sit down.'); const b = flier() || S_.party.find(b => b.hp > 0 && b.lv >= 15 && DEX[b.id].type.some(t => ['Ember', 'Tide'].includes(t))); if (!b) return say('It\'s a long way over the sea. You need a beast at level 15 or more that can fly, or an Ember or Tide type.'); if (!await ask(`Set off with ${DEX[b.id].name} for Volcano Island?`)) return; raidLeft = 1; VOL.shore = null;
+  farWild('volcano', [['lavapup', 28], ['stovetoise', 18], ['sootling', 24], ['bubblava', 18], ...wildRoots().filter(k => DEX[k].type.includes('Ember')).sort((p, q) => hash(p.length, p.charCodeAt(1), 11) - hash(q.length, q.charCodeAt(1), 11)).slice(0, 4).map(k => [k, 6])]); await setOff('volcano', 27, 42, 'up', async () => { if (flier() === b) return takeOff(b); await fadeOut(); }); await say('The ground is warm. The air is warm. Your pockets are warm. Mind where you put your feet.'); QUEST.hit('ride');
+}
+FUN.push(['Volcano Island', () => S_.tamed.calderox ? 'Done' : S_.taps?.length ? `${S_.taps.length} of 3 taps` : 'New', 'Cross the lava on stones that sink, and wake the mountain.', volcanoTrip, 2]);
 </script>
 <script>
 'use strict';
@@ -16014,7 +16564,7 @@ const gateAt = (x, y) => (M.gates || []).find(g => g[0] === x && g[1] === y && !
 const opened = k => k === 'white' ? !(F_().lightsTaken && bk() > 20 && bk() < LAST) : k.includes('.') ? done(k) : F_()[k]; // a crest, or a moment in one of the books
 const houseAt = (x, y) => (M.houses || []).find(h => h.door[0] === x && h.door[1] === y), doorAt = (x, y) => { const h = houseAt(x, y); return h?.to && (!h.need || done(h.need) || cheat('gates')) ? h : undefined; };
 const itemAt = (x, y) => (M.items || []).find(i => i[0] === x && i[1] === y && !F_()[`item_${S_.map}_${x}_${y}`]);
-const solid = (x, y) => x < 0 || y < 0 || x >= M.w || y >= M.h || (!doorAt(x, y) && SOLID.includes(at(M, x, y))) || !!npcAt(x, y) || shutAt(x, y);
+const solid = (x, y) => x < 0 || y < 0 || x >= M.w || y >= M.h || (!doorAt(x, y) && SOLID.includes(at(M, x, y))) || !!npcAt(x, y) || shutAt(x, y) || !!M.shut?.(x, y);
 // A gate goes right across the road. Somebody who is already behind one can still get back out.
 function shutAt(x, y) { const g = gateAt(x, y); return !!g && !(g[3] && YOU.x === x && (y - YOU.y) * g[3] > 0); }
 // An old save may have stopped where a house stands now: step to the nearest open ground.
@@ -16028,12 +16578,12 @@ function place(map, x, y, dir) {
 const syncPos = () => Object.assign(S_, { x: YOU.x, y: YOU.y, dir: YOU.dir });
 async function go(map, x, y, dir) { await fadeOut(); place(map, x, y, dir); syncPos(); if (CHAPTERS[map] && !F_()['ch_' + map]) await chapter(map); await fadeIn(); if (map === 'hall' && !F_().hallIntro) await hallIntro(); if (F_().starter) saveGame(); await taleEnter(); }
 async function backToWorld() { if (!alive().length && S_.party[0]) S_.party[0].hp = 1; Sound.play(cutS ? 'soft' : songNow()); calmSteps = 4; scene = cutS ? 'cut' : 'world'; await fadeIn(); }
-async function blackout() { cutS = null; S_.coins = Math.floor(S_.coins * .9); S_.party.forEach(mend); const r = S_.rest; if (r.out) S_.out = r.out; place(r.map, r.x, r.y, 'down'); await fadeIn(); await say('Everybody\'s rested. Everybody\'s cross. Go and try that again!'); syncPos(); saveGame(); }
+async function blackout() { cutS = null; S_.coins = Math.floor(S_.coins * .9); S_.party.forEach(mend); const r = S_.rest; if (r.out) S_.out = r.out; place(r.map, r.x, r.y, 'down'); await fadeIn(); if (!S_.over) await say('Everybody\'s rested. Everybody\'s cross. Go and try that again!'); syncPos(); saveGame(); }
 
 // ---- walking ----
 function worldUpdate() {
   if (scene !== 'world' || !M) return; ambient(); if (banner > 0) banner--;
-  const free = !busy && !UI.length && fade === 0; if (free) { S_.time += 1 / 60; autoSave(); raidNews(); } if (free && turned) { const next = turned; turned = 0; return void script(typeof next === 'function' ? next : taleEnter); }
+  const free = !busy && !UI.length && fade === 0; if (free) { S_.time += 1 / 60; autoSave(); raidNews(); if (extras()) return; } if (free && turned) { const next = turned; turned = 0; return void script(typeof next === 'function' ? next : taleEnter); }
   if (free && tick % 50 === 0) for (const n of npcs()) if (n.roam && Math.random() < .4) { const d = pick(['up', 'down', 'left', 'right']), [a, b] = DIR[d]; n.dir = d; if (at(M, n.x + a, n.y + b) === '.' && !solid(n.x + a, n.y + b) && !(YOU.x === n.x + a && YOU.y === n.y + b) && !beastBehind(n.x + a, n.y + b) && Math.abs(n.x + a - (n.hx ??= n.x)) < 4 && Math.abs(n.y + b - (n.hy ??= n.y)) < 3) step(n, d); }
   if (!free) tapped = null; if (!YOU.moving && free) tryWalk();
   if (YOU.moving) {
@@ -16059,7 +16609,7 @@ function arrive() {
   if (t === 'D') { Sound.fx('door'); const o = S_.out; script(() => go(o.map, o.x, o.y, 'down')); return true; }
   if (it) { F_()[`item_${S_.map}_${x}_${y}`] = 1; script(() => give(it[2], it[3])); return true; }
   for (const n of npcs()) if (n.sight && !F_()['won_' + n.id]) { const [a, b] = DIR[n.dir]; for (let k = 1; k <= n.sight; k++) { const X = n.x + a * k, Y = n.y + b * k; if (X === x && Y === y) { script(() => spotted(n, k)); return true; } if (solid(X, Y)) break; } }
-  if (taleStep(x, y)) return true; QUEST.hit('walk'); palStep(); if (riding()) QUEST.hit('ride'); if (eggStep()) return true;
+  if (taleStep(x, y)) return true; QUEST.hit('walk'); palStep(); MEAL.step(); if (riding()) QUEST.hit('ride'); if (eggStep()) return true;
   if (t === ',') { Sound.fx('grass'); for (let i = 0; i < 5; i++) bits.push({ x: x * 16 + 3 + i * 3, y: y * 16 + 10, vx: (Math.random() - .5) * 1.2, vy: -1 - Math.random(), life: 16 }); if (--calmSteps < 0 && !cheat('ghost') && !(S_.quiet > 0) && M.wild && alive().length && Math.random() < (riding() ? .07 : .125)) { script(encounter); return true; } }
   return false;
 }
@@ -16067,8 +16617,8 @@ async function encounter() {
   const total = M.wild.reduce((a, w) => a + w[1], 0); let r = Math.random() * total, w = M.wild[0]; for (const q of M.wild) if ((r -= q[1]) <= 0) { w = q; break; }
   let id = w[0], lv = rnd(w[2], w[3]); // once the lights are home, the wild grows bolder
   const old = { meadow: [26, 29], wood: [28, 31], ridge: [30, 34], summit: [34, 38] }[S_.map]?.map((q, i) => bk() === 23 || bk() === 24 ? 90 + i * 3 : q); if (F_().aurora || !old) { if (old) lv = rnd(...old); while (DEX[id].evo && lv >= DEX[id].evo[0] && Math.random() < .55) id = DEX[id].evo[1]; }
-  id = SEASON.comes(lv) || SKY.comes(lv) || id;
-  const res = await battle({ foes: [rollShiny(makeBeast(id, lv), SHINY_ODDS * (SKY.full() ? 2.5 : 1))], bg: M.bg }); if (res === 'lose') return blackout(); await backToWorld(); if (res === 'tamed') saveGame();
+  id = MEAL.comes(lv) || FAIR.comes(lv) || SEASON.comes(lv) || SKY.comes(lv) || MIX.wild(id, lv);
+  const res = await battle({ foes: [DARK.maybe(rollShiny(makeBeast(id, lv), SHINY_ODDS * (SKY.full() ? 2.5 : 1) * MEAL.luck()))], bg: M.bg }); if (res === 'lose') return blackout(); await backToWorld(); if (res === 'tamed') saveGame();
 }
 async function spotted(n, k) { Sound.fx('alert'); n.bang = 1; await wait(520); n.bang = 0; for (let i = 1; i < k; i++) await step(n, n.dir); YOU.dir = OPP[n.dir]; await fight(n); }
 function worldKey(k) {
@@ -16097,18 +16647,18 @@ async function teamMenu() {
 
 // ---- drawing the world ----
 // How each kind of drifting thing moves: how many, sideways, down, sway.
-const MOTE = {
+const MOTE = { ...AIRM,
   petal: [7, .35, .12, .2], firefly: [22, 0, 0, .25], dust: [16, -1.6, .25, 0], snow: [46, -.25, .55, .3], leaf: [12, .5, .4, .5], glint: [14, 0, -.06, .1], gull: [2, .7, 0, .15], bubble: [20, 0, -.45, .3], chaff: [20, .6, .05, .25], wisp: [9, .1, -.05, .35], ash: [24, .15, .32, .25], rain: [54, -1.4, 5.4, 0], shine: [12, 0, -.12, .1], lint: [14, .08, .1, .3], star: [16, 0, .04, .05], spark: [14, .1, -.5, .3], feather: [10, .1, .22, .5], mist: [9, .3, 0, .1],
 };
 function ambient() {
-  if (!M.room) { const [n, vx, vy, sway] = MOTE[M.th.mote] || MOTE.petal; if (!CALM && motes.length < n * VW / W) motes.push({ x: Math.random() * VW, y: Math.random() * H, a: Math.random() * 6.3, s: .5 + Math.random(), n: Math.random() }); for (const m of motes) { m.a += .02; m.x += vx * m.s + Math.cos(m.a) * sway; m.y += vy * m.s + Math.sin(m.a * 1.3) * sway * .7; m.x = (m.x + VW) % VW; m.y = (m.y + H) % H; } }
+  if (!M.room) { const [n, vx, vy, sway] = MOTE[moteOf()] || MOTE.petal; if (!CALM && motes.length < n * VW / W) motes.push({ x: Math.random() * VW, y: Math.random() * H, a: Math.random() * 6.3, s: .5 + Math.random(), n: Math.random() }); for (const m of motes) { m.a += .02; m.x += vx * m.s + Math.cos(m.a) * sway; m.y += vy * m.s + Math.sin(m.a * 1.3) * sway * .7; m.x = (m.x + VW) % VW; m.y = (m.y + H) % H; } }
   bits = bits.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += .14; return --b.life > 0; });
 }
 let glowC;
 function drawWorld(g) {
   const shake = quake && !CALM ? Math.round(Math.sin(tick * 2.6) * quake) : 0, px = YOU.x * 16 + YOU.ox + shake, py = YOU.y * 16 + YOU.oy, mw = M.w * 16, mh = M.h * 16; const cx = mw < VW ? (mw - VW) / 2 : clamp((CAM ? CAM.x * 16 : px) + 8 - VW / 2, 0, mw - VW), cy = mh < H ? (mh - H) / 2 : clamp((CAM ? CAM.y * 16 : py) + 4 - H / 2, 0, mh - H), X = Math.round(cx), Y = Math.round(cy); viewAt[0] = X; viewAt[1] = Y;
   const th = M.th, water = th?.foam || '#c4ecfa'; rect(g, 0, 0, VW, H, M.room ? '#2a1a30' : th.dark > .4 ? '#120e26' : css(ramp(th.wall === '#' ? th.rock[0] : th.g[0])[1])); g.save(); LIGHTS.length = 0; g.translate(-X, -Y); g.drawImage(M.ground, 0, 0); if (th?.car) { passing(g, M, X, Y); for (const [a, b] of M.sconce || []) if (a > X - 30 && a < X + VW + 30) LIGHTS.push([a, b + 4, 34]); } if (!M.room && mw < VW) for (let k = 1; k <= 5; k++) { g.drawImage(M.ground, 0, 0, 32, mh, -32 * k, 0, 32, mh); g.drawImage(M.ground, mw - 32, 0, 32, mh, mw + 32 * (k - 1), 0, 32, mh); } const x0 = (X >> 4) - 1, x1 = (X + VW >> 4) + 1, y0 = (Y >> 4) - 1, y1 = (Y + H >> 4) + 2, L = [];
-  if (M.sleepers && F_()[M.sleepers]) sleepers(g, M);
+  M.under?.(g); if (M.sleepers && F_()[M.sleepers]) sleepers(g, M);
   if (M.hearth) { const [hx, hy] = M.hearth; g.drawImage(campfire(tick >> 3 & 1 ? tick >> 4 & 1 ? 1 : 2 : 0), hx - 3, hy - 5); }
   if (!M.room) for (let y = Math.max(0, y0); y <= Math.min(M.h - 1, y1); y++) for (let x = x0; x <= x1; x++) {
     const t = M.a[y][x] ?? (th.wall || 'T'), bx = x * 16, by = y * 16;
@@ -16128,7 +16678,7 @@ function drawWorld(g) {
   // a beast walking behind its tamer. In a crowd, only the first dozen are drawn alive, to be kind to slow phones.
   let crowd = 0; const walker = (id, x0, y0, dir, moving, low = 12, b) => [y0 + low, () => {
     if (x0 < X - 30 || x0 > X + VW + 20 || y0 < Y - 20 || y0 > Y + H + 30) return; const c = sprite(id, dir === 'up' ? 'miniback' : 'mini'), x = Math.round(x0) - 5, y = Math.round(y0) - 11, tx = Math.round(x0 / 16), ty = Math.round(y0 / 16), live = crowd++ < 12, o = live ? pace_(c, moving, b) : null, put = (x, y) => live ? breathe(g, c, x, y, 1, 1, o) : g.drawImage(c, x, y - (moving && tick >> 2 & 1 ? 1 : 0));
-    g.fillStyle = 'rgba(20,20,50,.25)'; g.beginPath(); g.ellipse(x + 13, y0 + 13, 8, 2.6, 0, 0, 7); g.fill(); if (dir === 'right') { g.save(); g.translate(x + c.width, y); g.scale(-1, 1); put(0, 0); g.restore(); } else put(x, y); if (inTall(tx, ty)) g.drawImage(tallArt(th), 0, 8, 16, 8, tx * 16, ty * 16 + 8, 16, 8); const l = glows(plainId(id)); if (l) LIGHTS.push([x0 + 8, y0 + 4, l]);
+    g.fillStyle = 'rgba(20,20,50,.25)'; g.beginPath(); g.ellipse(x + 13, y0 + 13, 8, 2.6, 0, 0, 7); g.fill(); if (dir === 'right') { g.save(); g.translate(x + c.width, y); g.scale(-1, 1); put(0, 0); g.restore(); } else put(x, y); if (inTall(tx, ty)) g.drawImage(tallArt(th), 0, 8, 16, 8, tx * 16, ty * 16 + 8, 16, 8); if (b?.lit) for (let i = 0; i < 3; i++) { const u = (tick / 80 + i / 3) % 1; g.globalAlpha = Math.sin(u * 3.14); rect(g, Math.round(x0 + 8 + Math.cos(i * 2.1 + u * 3) * 9), Math.round(y0 + 13 - u * 20), 1, 2, '#fff0a0'); g.globalAlpha = 1; } const l = glows(plainId(id)) || (b?.lit ? 40 : 0); if (l) LIGHTS.push([x0 + 8, y0 + 4, l]);
   }];
   friendLayers(g, L, person_, walker);
   if (!M.noFollow) TEAM.forEach((f, i) => { const b = S_.party[i]; if (b && !f.hide && !(!i && riding())) L.push(walker(skin(b), f.x * 16 + f.ox, f.y * 16 + f.oy, f.dir, YOU.moving && f.go, 12 - i * .01, b)); });
@@ -16148,9 +16698,10 @@ function weather(g, X, Y, px, py) {
   if (k === 'wood') { if (!glowC) { glowC = mk(900, H * 2); const r = glowC.g.createRadialGradient(450, H, 30, 450, H, 190); r.addColorStop(0, 'rgba(10,24,50,0)'); r.addColorStop(.45, 'rgba(10,24,50,.22)'); r.addColorStop(1, 'rgba(8,16,44,.62)'); glowC.g.fillStyle = r; glowC.g.fillRect(0, 0, 900, H * 2); } g.drawImage(glowC, Math.round(px - 450), Math.round(py - H)); }
   if (k === 'ridge') rect(g, 0, 0, VW, H, 'rgba(70,40,90,.12)'); if (k === 'summit') { rect(g, 0, 0, VW, H, 'rgba(40,30,110,.24)'); if (F_().won_vesper && !F_().lightsTaken) aurora(g, 1); } if (climbing() && (M.id === 'whiteclimb' || M.id === 'summit')) rect(g, 0, 0, VW, H, `rgba(255,255,255,${M.id === 'summit' ? .4 : clamp(.06 + .42 * (1 - YOU.y / M.h), 0, .5)})`); if (th.tint) rect(g, 0, 0, VW, H, th.tint);
   if (th.storm) { const f = tick % 900; if (!CALM && (f < 4 || f > 9 && f < 13)) rect(g, 0, 0, VW, H, 'rgba(255,255,255,.3)'); if (f === 24) Sound.fx('thunder'); }
-  for (const m of motes) drift(g, th.mote, m);
+  for (const m of motes) drift(g, moteOf(), m); festive(g);
 }
 function drift(g, k, m) {
+  drift2(g, k, m);
   const x = m.x, y = m.y, tw = Math.sin(m.a * 2 + m.n * 9);
   if (k === 'petal') { rect(g, x, y, 2, 1, m.n > .5 ? '#ffe4f0' : '#fff6d0'); rect(g, x + (Math.sin(m.a * 3) > 0 ? 1 : 0), y + 1, 1, 1, '#ffc0d8'); }
   if (k === 'firefly' && tw > -.2) { rect(g, x - 1, y - 1, 3, 3, 'rgba(200,255,140,.25)'); rect(g, x, y, 1, 1, tw > .3 ? '#f4ffb0' : '#a8e070'); }
@@ -16193,7 +16744,7 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '5.1'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '6.0'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
   const sub = Math.round(Math.sin(tick / 50) * 1.5), sw = textW(SUBTITLE) + 18; pill(g, 120 - (sw >> 1), 52 + sub, sw, 13, INK); pill(g, 121 - (sw >> 1), 53 + sub, sw - 2, 11, '#5a2f6a'); textC(g, SUBTITLE, 120, 55 + sub, '#ffe27a', INK);
@@ -16202,10 +16753,10 @@ function drawTitle(g) {
 async function title() {
   scene = 'title'; Sound.play('town'); const hint = push({ key(k) { if (k === 'a' || k === 'start') { Sound.fx('ok'); drop(hint); hint.res(); } }, draw(g) { if (tick % 60 < 42) textC(g, 'Tap to start', 120, 78, PAPER, INK); } }); await new Promise(r => hint.res = r);
   for (;;) {
-    const s = bestSave(), L = [...(s ? ['Continue', 'New game'] : ['New game']), 'Multiplayer', 'My character', 'Leaderboard'], i = await choose(L.map((t, j) => ({ t, r: t === 'Continue' ? `${DEX[s.party[0]?.id]?.name || 'Day one'}${s.party[0] ? ' ' + s.party[0].lv : ''}` : '' })), { x: 50, y: 70, w: 140, lh: L.length > 4 ? 13 : 15, cancel: false }); 
-    if (L[i] === 'My character') { await characterPage(); continue; } if (L[i] === 'Leaderboard') { await boardPage(); continue; } if (L[i] === 'Multiplayer') { if (await multiTitle()) return; continue; } if (s && i === 0) { S_ = s; await fadeOut(); resume(); await fadeIn(); script(taleEnter); return; }
+    const s = bestSave(), L = [...(s ? ['Continue', 'New game'] : ['New game']), 'Multiplayer', 'My character', 'Leaderboard', 'New in ' + VERSION], i = await choose(L.map((t, j) => ({ t, r: t === 'Continue' ? `${DEX[s.party[0]?.id]?.name || 'Day one'}${s.party[0] ? ' ' + s.party[0].lv : ''}` : t.startsWith('New in') && me_().news !== VERSION ? 'Look!' : '', rc: t.startsWith('New in') ? CORAL : undefined })), { x: 50, y: 70, w: 140, lh: 13, cancel: false }); 
+    if (L[i].startsWith('New in')) { await newsPage(); continue; } if (L[i] === 'My character') { await characterPage(); continue; } if (L[i] === 'Leaderboard') { await boardPage(); continue; } if (L[i] === 'Multiplayer') { if (await multiTitle()) return; continue; } if (s && i === 0) { S_ = s; await fadeOut(); resume(); await fadeIn(); script(taleEnter); return; }
     if (s && !await ask('Start over? Your old adventure and its beasts will be replaced.', 'Start over', 'Go back')) continue; if (cloud.state === 'wait') { const b = push({ draw(g) { panel(g, 40, 74, 160, 22); textC(g, 'Checking for a saved game...', 120, 82); } }); await Promise.race([cloud.done, wait(8000)]); drop(b); if (!s && bestSave()) continue; }
-    S_ = newSave(); if (cloud.save) cloud.save = null; await prologue(); return;
+    const mode = await modePage(); if (!mode) continue; S_ = newSave(); if (cloud.save) cloud.save = null; Object.assign(S_, mode); await prologue(); return;
   }
 }
 function resume() { place(S_.map, S_.x, S_.y, S_.dir); void ADMIN.sweep(S_); }
