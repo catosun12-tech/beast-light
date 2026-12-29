@@ -4386,9 +4386,9 @@ const ITEMS = {
   gcharm: { n: 'Gold Charm', cost: 190, note: 'Twice as persuasive as a plain Charm.', art: ['#f4b41a', '#7a55c8'] },
   lcharm: { n: 'Light Charm', cost: 420, note: 'Three times as persuasive as a plain Charm.', art: ['#fff0a0', '#6a5ab0'], from: 6 },
   treat: { n: 'Honey Treat', cost: 35, note: 'Calms a wild beast, so Charms work better on it.', art: 'treat' },
-  candy: { n: 'XP Candy', cost: 80, note: 'Gives one beast 200 XP. Tastes of strawberries.', xp: 200, art: ['#f0719a', '#ffd0dc'], sweet: 1 },
-  bcandy: { n: 'Big XP Candy', cost: 400, note: 'Gives one beast 1500 XP. Tastes of blueberries.', xp: 1500, art: ['#4a8ae0', '#c8e4ff'], sweet: 1, crest: 1 },
-  hcandy: { n: 'Huge XP Candy', cost: 2000, note: 'Gives one beast 10000 XP. Tastes of absolutely everything.', xp: 10000, art: ['#f4b41a', '#fff0a0'], sweet: 1, from: 3 },
+  candy: { n: 'XP Candy', cost: 160, note: 'Gives one beast 200 XP. Tastes of strawberries.', xp: 200, art: ['#f0719a', '#ffd0dc'], sweet: 1 },
+  bcandy: { n: 'Big XP Candy', cost: 800, note: 'Gives one beast 1500 XP. Tastes of blueberries.', xp: 1500, art: ['#4a8ae0', '#c8e4ff'], sweet: 1, crest: 1 },
+  hcandy: { n: 'Huge XP Candy', cost: 4000, note: 'Gives one beast 10000 XP. Tastes of absolutely everything.', xp: 10000, art: ['#f4b41a', '#fff0a0'], sweet: 1, from: 3 },
   bell: { n: 'Quiet Bell', cost: 90, note: 'Keeps wild beasts away for 200 steps.', quiet: 200, art: 'bell' },
   salve: { n: 'Salve', cost: 45, note: 'Restores 30 HP.', heal: 30, art: 'salve' },
   bsalve: { n: 'Big Salve', cost: 130, note: 'Restores 90 HP.', heal: 90, art: 'bsalve' },
@@ -5480,8 +5480,9 @@ async function brighten(f, b) {
   B.shake = 4; await tween(700, t => { w.big = 1 + t * .25; w.now = 1; B.sky = (B.sky || 0) + .012; }); B.shake = 0; const n = fighter(b, true), v = n.act; Object.assign(v, { tint: '#ffffff', big: 1.25, seed: w.seed }); void ACTS.to(v, 'call', 10); Object.assign(f, n, { box: 0 }); S_.seen[b.id] ||= 1; B.last = 0;
   await tween(400, t => { v.big = 1.25 - t * .25; v.now = 1; }); v.big = 1; v.tint = null; void ACTS.cry(v); await tween(180, t => f.box = t); await say([`All the light in the world comes pouring into it. It's ${DEX[b.id].name} now!`, B.team[B.team.length - 1] === b ? 'You can\'t tell where it stops and the sky starts. There\'s nothing held back now. This is everything it\'s got.' : 'It still doesn\'t know who you are.']);
 }
-const pace = lv => { if (!F_().aurora || bk() > LAST) return 1; const d = lv - (BOOK_LV[bk()] || 30); return d > 6 ? 1 / (1 + (d - 6) * .25) : d < 1 ? 1 + Math.min(7, 1 - d) * .3 : 1; };
-const xpShare = (b, amount) => Math.max(1, Math.floor(amount * 2 * pace(b.lv) * (b.item === 'hstar' ? 1.5 : 1) * (palOf(b) >= 30 ? 1.1 : 1))); // the whole team learns from every fight, whoever fought it
+// A beast that is ahead of the story learns slowly; one that has fallen behind catches up. After the story, everything counts the same.
+const pace = lv => { const f = F_(); if (f.aurora && bk() > LAST) return 1; const d = lv - (f.aurora ? BOOK_LV[bk()] || 30 : [9, 16, 23, 29][['crest1', 'crest2', 'crest3'].filter(k => f[k]).length]); return d > 2 ? 1 / (1 + (d - 2) * .5) : f.aurora && d < 1 ? 1 + Math.min(7, 1 - d) * .3 : 1; };
+const xpShare = (b, amount) => Math.max(1, Math.floor(amount * pace(b.lv) * (b.item === 'hstar' ? 1.5 : 1) * (palOf(b) >= 30 ? 1.1 : 1))); // the whole team learns from every fight, whoever fought it
 async function gain(list, amount) {
   for (const b of S_.party) {
     if (b.hp <= 0 || b.lv >= 100) continue; const n = xpShare(b, amount), act_ = b === B.me.b; if (act_) await note(`${DEX[b.id].name} gained ${n} XP.`, 360);
@@ -16192,7 +16193,7 @@ function drawSky(g) {
   }
   g.drawImage(skyC, -PAD, 0); const T_ = CALM ? 0 : tick; for (let x = -PAD; x < W + PAD; x += 2) { const y = 20 + Math.sin(x / 34 + T_ / 110) * 10 + Math.sin(x / 15 - T_ / 70) * 4; for (const [o, h, c] of [[0, 14, 'rgba(116,224,192,.42)'], [10, 12, 'rgba(95,200,232,.28)'], [18, 16, 'rgba(160,128,240,.22)']]) rect(g, x, y + o, 2, h, c); }
 }
-const VERSION = '5.0'; // shown on the title screen; the same as in android/AndroidManifest.xml
+const VERSION = '5.1'; // shown on the title screen; the same as in android/AndroidManifest.xml
 function drawTitle(g) {
   drawSky(g); if (!logoC) { const w = textW('Beast Light') * 4, m = mk(w, 30), o = mk(w + 8, 40); text(m.g, 'Beast Light', 0, 0, '#fff', null, 4); m.g.globalCompositeOperation = 'source-atop'; ['#fff6c8', '#ffe27a', '#ffc83a', '#f4a01a', '#e2703a', '#e2503f', '#c83a4a'].forEach((c, i) => rect(m.g, 0, i * 4, w, 8, c)); const dk = silhouette(m, INK), md = silhouette(m, '#7a2f58'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 6; j++) o.g.drawImage(dk, 3 + i, 3 + j); for (let j = 1; j <= 4; j++) o.g.drawImage(md, 3, 3 + j); o.g.drawImage(m, 3, 3); logoC = o; }
   const sub = Math.round(Math.sin(tick / 50) * 1.5), sw = textW(SUBTITLE) + 18; pill(g, 120 - (sw >> 1), 52 + sub, sw, 13, INK); pill(g, 121 - (sw >> 1), 53 + sub, sw - 2, 11, '#5a2f6a'); textC(g, SUBTITLE, 120, 55 + sub, '#ffe27a', INK);
